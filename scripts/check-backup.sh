@@ -11,7 +11,7 @@ gzip -t "$FILE" || { echo "FAIL: the file is damaged (gzip test failed)." >&2; e
 gunzip -c "$FILE" | tail -1 | grep -q "Dump completed" || { echo "FAIL: the dump is incomplete." >&2; exit 1; }
 NAME="steadier-backup-check-$$"
 PW="check-$RANDOM$RANDOM"
-cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; }
+cleanup() { docker rm -fv "$NAME" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 docker run -d --name "$NAME" --network none -e MYSQL_ROOT_PASSWORD="$PW" -e MYSQL_DATABASE=steadier mysql:8.4 >/dev/null
 for _ in $(seq 1 60); do
