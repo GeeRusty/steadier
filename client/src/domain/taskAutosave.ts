@@ -128,13 +128,32 @@ export function buildCalendarDraftTask(
 }
 
 /**
+ * JSON with object keys sorted, so the same content always gives the same
+ * text. A draft built here and the copy parsed back from the server list
+ * their fields in different orders; a plain JSON.stringify compare then never
+ * matched, and capture waited for a confirmation that could not arrive.
+ */
+export function stableTaskJson(value: unknown): string {
+  return JSON.stringify(value, (_key, v) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(
+          Object.keys(v)
+            .sort()
+            .map(k => [k, (v as Record<string, unknown>)[k]])
+        )
+      : v
+  );
+}
+
+/**
  * Compare editable task content without treating audit timestamps/history as
- * user edits. The persisted/server acknowledgement check below remains exact.
+ * user edits. The persisted/server acknowledgement check below remains exact
+ * (same content, field order aside).
  */
 export function taskEditFingerprint(task: Task): string {
   // Photos are kept on their own (task sheet), never through a text draft.
   const { updatedAt: _updatedAt, history: _history, photos: _photos, ...editable } = task;
-  return JSON.stringify(editable);
+  return stableTaskJson(editable);
 }
 
 export function taskDraftChanged(draft: Task, saved: Task): boolean {
@@ -152,10 +171,10 @@ export function taskMatchesExpectedSnapshot(
   expected: Task
 ): boolean {
   if (!current || current.id !== expected.id) return false;
-  if (JSON.stringify(current) === JSON.stringify(expected)) return true;
+  if (stableTaskJson(current) === stableTaskJson(expected)) return true;
   // A photo added while a draft is open isn't a conflict: drafts never carry
   // photos (updateTask keeps the stored ones). Every other change still is.
-  return JSON.stringify(withoutPhotoChanges(current)) === JSON.stringify(withoutPhotoChanges(expected));
+  return stableTaskJson(withoutPhotoChanges(current)) === stableTaskJson(withoutPhotoChanges(expected));
 }
 
 export type TaskDraftApplyResult =
@@ -332,7 +351,7 @@ export function isServerConfirmedAutosave(
   return Boolean(
     serverTask &&
       serverTask.id === ticket.task.id &&
-      JSON.stringify(serverTask) === JSON.stringify(ticket.task)
+      stableTaskJson(serverTask) === stableTaskJson(ticket.task)
   );
 }
 

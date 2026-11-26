@@ -304,3 +304,17 @@ describe("task autosave safeguards", () => {
     expect(isServerConfirmedAutosave(ticket, syncedCloud, task, true)).toBe(false);
   });
 });
+
+describe("server copy with fields in a different order (capture never confirmed, 26 Nov)", () => {
+  it("still counts as the same task", async () => {
+    const { stableTaskJson, taskMatchesExpectedSnapshot, isServerConfirmedAutosave, taskEditFingerprint } = await import("./taskAutosave");
+    const draft = { id: "t1", title: "Trish windows", compass: { b: 1, a: [2, { y: 1, x: 0 }] }, schedule: { date: null }, actionConfirmed: true, history: [], updatedAt: "u" } as any;
+    const server = { history: [], updatedAt: "u", actionConfirmed: true, id: "t1", schedule: { date: null }, title: "Trish windows", compass: { a: [2, { x: 0, y: 1 }], b: 1 } } as any;
+    expect(stableTaskJson(draft)).toBe(stableTaskJson(server));
+    expect(taskEditFingerprint(draft)).toBe(taskEditFingerprint(server));
+    expect(taskMatchesExpectedSnapshot(server, draft)).toBe(true);
+    const cloud = { active: true, status: "synced", pending: false, revision: 2, lastSyncedAt: "later" } as any;
+    expect(isServerConfirmedAutosave({ task: draft, baseRevision: 1, baseLastSyncedAt: "before" } as any, cloud, server)).toBe(true);
+    expect(taskMatchesExpectedSnapshot({ ...server, title: "Other" }, draft)).toBe(false);
+  });
+});
