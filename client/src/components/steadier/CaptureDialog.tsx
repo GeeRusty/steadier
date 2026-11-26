@@ -329,11 +329,21 @@ export default function CaptureDialog({
     }
     const serialized = taskEditFingerprint(draftTask);
     if (savedDraftRef.current === serialized) {
-      if (autoSaveState === "saving") {
+      // Only a save the server hasn't confirmed yet is still waiting. The
+      // "saving" label alone can be left over from a refresh that changed
+      // nothing (26 Nov: Save then said "not confirmed" and wouldn't close).
+      if (pendingServerAutosaveRef.current) {
         setError("Still waiting for Steadier to confirm this save. Keep this draft open for now.");
         return false;
       }
-      return autoSaveState !== "not-saved";
+      if (autoSaveState === "not-saved") return false;
+      if (autoSaveState === "saving") {
+        setAutoSaveState("saved");
+        setAutoSaveDetail(
+          autosaveCloud.active ? "Saved to Steadier." : "Saved on this device; no shared server is connected."
+        );
+      }
+      return true;
     }
     if (voice.listening || voiceTranscriptPending) {
       setAutoSaveState("not-saved");
@@ -367,6 +377,7 @@ export default function CaptureDialog({
     return true;
   }, [
     autoSaveState,
+    autosaveCloud.active,
     command,
     draftTask,
     manualReviewOnly,
@@ -434,6 +445,8 @@ export default function CaptureDialog({
       setAutoSaveDetail("Speech is still an editable draft and was not autosaved.");
       return;
     }
+    // Nothing new since the last save (e.g. a server refresh rebuilt the draft): keep its state.
+    if (savedDraftRef.current === taskEditFingerprint(draftTask)) return;
     setAutoSaveState("saving");
     setAutoSaveDetail("Waiting for a short pause before saving.");
     const timeout = window.setTimeout(
