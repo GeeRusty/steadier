@@ -49,3 +49,16 @@ describe("ScheduleEditor repeating flexible window anchor", () => {
     expect(render(false)).not.toContain("Repeat anchor date (window opens)");
   });
 });
+
+describe("ScheduleEditor start time", () => {
+  it("leaves Start open on a new task with no day and not booked", () => {
+    vi.stubGlobal("React", React);
+    const task = createTask({ id: "synthetic-new", title: "Synthetic new task" });
+    const markup = renderToStaticMarkup(
+      createElement(ScheduleEditor, { task, onChange: () => {} })
+    );
+    const start = markup.match(/<input type="time"[^>]*>/)?.[0] ?? "";
+    expect(start).not.toBe("");
+    expect(start).not.toContain("disabled");
+  });
+});

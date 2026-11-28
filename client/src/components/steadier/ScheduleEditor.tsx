@@ -462,8 +462,14 @@ export default function ScheduleEditor({ task, onChange, onSkip }: Props) {
               type="time"
               step={300}
               value={s.time ?? ""}
-              disabled={!s.date || !s.fixed}
-              onChange={e => set({ time: e.target.value || null })}
+              onChange={e => {
+                const time = e.target.value || null;
+                if (!time) return set({ time: null });
+                // A start time makes this a booking: fill in the day and Booked.
+                const filled = [!s.date && "Day set to today", !s.fixed && "Booked switched on"].filter(Boolean);
+                set({ time, ...(s.date ? {} : { date: today }), fixed: true });
+                if (filled.length) setPhraseNote(`${filled.join(" · ")}, because a start time makes this a booking.`);
+              }}
               />
             </label>
             <fieldset className="field length-field">
