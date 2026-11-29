@@ -16,6 +16,7 @@ import {
   type ToneSettings,
 } from "../../lib/tones";
 import { formatAdelaide } from "../../../../shared/time";
+import WidgetPanel from "./WidgetPanel";
 
 type Store = ReturnType<typeof useSharedWorkspace>;
 type Voice = {
@@ -467,6 +468,7 @@ export default function RemindersPanel({
           </p>
         )}
       </section>
+      <WidgetPanel owner={owner} active={c.active} />
     </div>
   );
 }

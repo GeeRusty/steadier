@@ -97,7 +97,7 @@ Opens over the page when you tap a task.
 Job: change one task. It saves by itself: the line under the title says **Saving…**, then **Saved**.
 - Top: the done circle (left), the title, and the **i** (right), which opens voice: **Speak task update**, the dictation notes and **Read next step**.
 - Voice draft: anything you dictate waits in a dashed box, **Voice draft, not saved yet**. **Keep it** saves it; **Undo** puts the task back.
-- **When**: the summary (e.g. "Wed 25 Nov · 9am–4pm · 7h"), a box to type when in plain words, then **Day** (or **This one's day** on a repeat), **Start** and **Length** in hours and minutes. **Booked on the calendar** makes it a booking on Today and the Calendar. **Fixed date/time** or **Flexible time window** switches the kind of timing.
+- **When**: the summary (e.g. "Wed 25 Nov · 9am–4pm · 7h"), a box to type when in plain words, then **Day** (or **This one's day** on a repeat), **Start** and **Length** in hours and minutes. **Booked on the calendar** makes it a booking on Today and the Calendar. Picking a **Start** time on a task with no day sets the day to today and switches Booked on, and says so. **Fixed date/time** or **Flexible time window** switches the kind of timing.
 - **Repeat**: shows its summary (e.g. "Every Wed"); tap to open the settings, including **Skip this week's instance** and **Ends on** / **Maximum occurrences (optional)**.
 - **Reminders**: add one, for example 15 min before. They ring in Steadier while it's open, and as a phone notification when it's closed.
 - **Place**, then **Next physical step**: tick **Title is the step** when the title says it all; untick to write a different step.
@@ -395,4 +395,5 @@ Retired 17 Nov (off the menu; their data is kept and they can be brought back): 
 - Sign-in: your email and password.
 - Voice page (/voice): talk to Steadier. Hold the mic, then speak. It can also answer "How do I…" questions.
 - Download (/download): the Android app.
+- Home screen widget (Android app, version 3 or later): today's bookings as a strip with a red now line, then what you're on and its likely finish, the next booking with leave by, and the cushion (or "free" when the place has no travel allowance). It counts you as on something only when the focus timer is on it; a started booking without it shows "Scheduled now" with "not started", and an unmarked slip is named. It updates about every 15 minutes and shows "As of …" when older than 20 minutes. Tap it to open Calendar › Board. To connect: in Backups & trial, **Home screen widget**, tap **Connect widget**, then **Send to the widget**. **Disconnect** stops it.
 - Guide (/guide): the user guide; Screens (/guide/screens): this guide.

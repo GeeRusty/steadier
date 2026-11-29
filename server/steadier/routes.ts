@@ -1,6 +1,8 @@
 import type { Express, Request, Response } from "express";
 import type { CloudRecord } from "../../shared/cloud";
-import { COMPASS_READ_SCOPE, COMPASS_READ_WRITE_SCOPE } from "../../shared/compassConnection";
+import { COMPASS_READ_SCOPE, COMPASS_READ_WRITE_SCOPE, WIDGET_SCOPE } from "../../shared/compassConnection";
+import { widgetSnapshot } from "../../client/src/domain/widget";
+import { adelaideClock } from "../../client/src/domain/time";
 import { sdk } from "../_core/sdk";
 import { parseNear, searchPlaces } from "./placeSearch";
 import { compassContext, workspaceSheetCsv } from "./projections";
@@ -27,6 +29,7 @@ import {
   authenticateCompassToken,
   cloudRecordFromStored,
   createCompassKey,
+  createWidgetKey,
   emptyCloudRecord,
   saveWorkspace,
   type SteadierRepository,
@@ -353,9 +356,11 @@ export function registerSteadierRoutes(
     asyncRoute(async (request, response) => {
       const user = await requireSignedInUser(request, authenticateSession);
       requireExpectedOwner(request, user);
+      // The widget's key is managed on its own (Settings), not as a connector.
+      const keys = await repository.listCompassKeys(user.id);
       response
         .status(200)
-        .json({ keys: await repository.listCompassKeys(user.id) });
+        .json({ keys: keys.filter(key => key.scope !== WIDGET_SCOPE) });
     })
   );
 
@@ -394,6 +399,70 @@ export function registerSteadierRoutes(
       );
       // Owner-scoped and idempotent: never disclose whether another owner's id exists.
       response.status(200).json({ ok: true });
+    })
+  );
+
+  // ---- Home screen widget (Android): read-only picture of today ----
+  app.get(
+    "/api/steadier/widget-key",
+    asyncRoute(async (request, response) => {
+      const user = await requireSignedInUser(request, authenticateSession);
+      requireExpectedOwner(request, user);
+      const now = Date.now();
+      const active = (await repository.listCompassKeys(user.id)).find(
+        key => key.scope === WIDGET_SCOPE && key.revokedAt === null && Date.parse(key.expiresAt) > now
+      );
+      response.status(200).json({ key: active ?? null });
+    })
+  );
+
+  /** Makes the widget's key (any earlier one stops working). Shown once. */
+  app.post(
+    "/api/steadier/widget-key",
+    asyncRoute(async (request, response) => {
+      const user = await requireSignedInUser(request, authenticateSession);
+      requireExpectedOwner(request, user);
+      requireCookieWriteRequest(request);
+      response.status(201).json(await createWidgetKey(repository, user.id));
+    })
+  );
+
+  app.delete(
+    "/api/steadier/widget-key",
+    asyncRoute(async (request, response) => {
+      const user = await requireSignedInUser(request, authenticateSession);
+      requireExpectedOwner(request, user);
+      requireCookieWriteRequest(request);
+      const now = new Date();
+      for (const key of await repository.listCompassKeys(user.id)) {
+        if (key.scope === WIDGET_SCOPE && key.revokedAt === null)
+          await repository.revokeCompassKey(user.id, key.id, now);
+      }
+      response.status(200).json({ ok: true });
+    })
+  );
+
+  /** What the widget draws. Widget key only; reads, never writes. */
+  app.get(
+    "/api/widget/today",
+    asyncRoute(async (request, response) => {
+      response.set("Cache-Control", "private, no-store");
+      let userId: number;
+      try {
+        userId = (
+          await authenticateCompassToken(repository, request.get("authorization"), new Date(), "widget")
+        ).userId;
+      } catch (error) {
+        if (error instanceof Error && error.name === "CompassAuthenticationError")
+          throw new HttpError(401, { code: "UNAUTHORIZED", message: "Reconnect the widget in Steadier: Backups & trial." });
+        throw error;
+      }
+      const record = await cloudRecordForUser(repository, userId);
+      const now = new Date();
+      const { date, minutes } = adelaideClock(now);
+      response
+        .status(200)
+        .json(widgetSnapshot(record.workspace, record.workspace.tasks, date, minutes, now));
     })
   );
 

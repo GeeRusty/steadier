@@ -510,3 +510,50 @@ describe("Steadier private server routes", () => {
     expect(await compassCsv.text()).toContain("'=IMPORTXML");
   });
 });
+
+describe("Home screen widget key", () => {
+  it("reads only the widget picture, is refused everywhere else, and one key replaces the last", async () => {
+    const { baseUrl } = await setup();
+    await fetch(`${baseUrl}/api/steadier/workspace`, {
+      method: "PUT",
+      headers: writeHeaders,
+      body: JSON.stringify({ workspace: testWorkspace(), baseRevision: 0, clientId: "laptop" }),
+    });
+    expect((await fetch(`${baseUrl}/api/widget/today`)).status).toBe(401);
+
+    const made = await fetch(`${baseUrl}/api/steadier/widget-key`, { method: "POST", headers: writeHeaders });
+    expect(made.status).toBe(201);
+    const { token, info } = await made.json();
+    expect(info.scope).toBe("steadier:widget");
+    const bearer = { authorization: `Bearer ${token}` };
+
+    const today = await fetch(`${baseUrl}/api/widget/today`, { headers: bearer });
+    expect(today.status).toBe(200);
+    expect(today.headers.get("cache-control")).toContain("no-store");
+    const snap = await today.json();
+    expect(snap.version).toBe(1);
+    expect(Array.isArray(snap.frames)).toBe(true);
+
+    // Not a connector key: Compass context and MCP refuse it.
+    expect((await fetch(`${baseUrl}/api/compass/context`, { headers: bearer })).status).toBe(401);
+    // Not listed among connector keys.
+    const listed = await (await fetch(`${baseUrl}/api/steadier/compass-keys`, { headers: signedInHeaders })).json();
+    expect(listed.keys).toHaveLength(0);
+    const status = await (await fetch(`${baseUrl}/api/steadier/widget-key`, { headers: signedInHeaders })).json();
+    expect(status.key.label).toBe("Home screen widget");
+
+    // A connector key can't read the widget picture.
+    const connector = await (
+      await fetch(`${baseUrl}/api/steadier/compass-keys`, { method: "POST", headers: writeHeaders, body: JSON.stringify({ label: "My Compass" }) })
+    ).json();
+    expect((await fetch(`${baseUrl}/api/widget/today`, { headers: { authorization: `Bearer ${connector.token}` } })).status).toBe(401);
+
+    // A new widget key revokes the old; Disconnect revokes it too.
+    const second = await (await fetch(`${baseUrl}/api/steadier/widget-key`, { method: "POST", headers: writeHeaders })).json();
+    expect((await fetch(`${baseUrl}/api/widget/today`, { headers: bearer })).status).toBe(401);
+    const bearer2 = { authorization: `Bearer ${second.token}` };
+    expect((await fetch(`${baseUrl}/api/widget/today`, { headers: bearer2 })).status).toBe(200);
+    expect((await fetch(`${baseUrl}/api/steadier/widget-key`, { method: "DELETE", headers: writeHeaders })).status).toBe(200);
+    expect((await fetch(`${baseUrl}/api/widget/today`, { headers: bearer2 })).status).toBe(401);
+  });
+});

@@ -3,4 +3,6 @@
     <string name="app_name">Steadier</string>
     <string name="voice_short">Talk</string>
     <string name="voice_long">Talk to Steadier</string>
+    <string name="widget_name">Steadier day</string>
+    <string name="widget_description">Today\'s shape, what you are on, and the next booking</string>
 </resources>

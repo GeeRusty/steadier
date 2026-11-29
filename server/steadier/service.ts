@@ -1,6 +1,7 @@
 import { STEADIER_TIME_ZONE } from "../../shared/time";
 import {
   COMPASS_READ_SCOPE,
+  WIDGET_SCOPE,
   type CompassGrantedScope,
 } from "../../shared/compassConnection";
 import { randomBytes, createHash } from "node:crypto";
@@ -233,7 +234,10 @@ export async function createCompassKey(
 ): Promise<{ token: string; info: CompassKeyInfo }> {
   const existing = await repository.listCompassKeys(userId);
   const activeKeys = existing.filter(
-    key => key.revokedAt === null && Date.parse(key.expiresAt) > now.getTime()
+    key =>
+      key.revokedAt === null &&
+      Date.parse(key.expiresAt) > now.getTime() &&
+      key.scope !== WIDGET_SCOPE
   );
   if (activeKeys.length >= MAX_ACTIVE_COMPASS_KEYS) {
     const error = new Error("At most five active Compass keys are allowed.");
@@ -254,10 +258,38 @@ export async function createCompassKey(
   return { token, info };
 }
 
+/** A widget key lasts a year; the phone shows "Reconnect" when it lapses. */
+export const WIDGET_KEY_LIFETIME_MS = 365 * 24 * 60 * 60 * 1000;
+export const WIDGET_KEY_LABEL = "Home screen widget";
+
+/** One widget key per owner: making a new one revokes the old. Shown once. */
+export async function createWidgetKey(
+  repository: SteadierRepository,
+  userId: number,
+  now = new Date()
+): Promise<{ token: string; info: CompassKeyInfo }> {
+  for (const key of await repository.listCompassKeys(userId)) {
+    if (key.scope === WIDGET_SCOPE && key.revokedAt === null)
+      await repository.revokeCompassKey(userId, key.id, now);
+  }
+  const token = createCompassToken();
+  const info = await repository.createCompassKey({
+    userId,
+    tokenHash: hashCompassToken(token),
+    label: WIDGET_KEY_LABEL,
+    createdAt: now,
+    expiresAt: new Date(now.getTime() + WIDGET_KEY_LIFETIME_MS),
+    scope: WIDGET_SCOPE,
+  });
+  return { token, info };
+}
+
 export async function authenticateCompassToken(
   repository: SteadierRepository,
   authorization: string | undefined,
-  now = new Date()
+  now = new Date(),
+  /** "widget": accept ONLY a widget key. Default: never accept one. */
+  accept: "connector" | "widget" = "connector"
 ): Promise<{ userId: number; key: CompassKeyInfo }> {
   const match = /^Bearer (stdr_[A-Za-z0-9_-]{40,})$/.exec(authorization ?? "");
   if (!match) {
@@ -271,7 +303,8 @@ export async function authenticateCompassToken(
   if (
     !stored ||
     stored.revokedAt !== null ||
-    Date.parse(stored.expiresAt) <= now.getTime()
+    Date.parse(stored.expiresAt) <= now.getTime() ||
+    (stored.scope === WIDGET_SCOPE) !== (accept === "widget")
   ) {
     const error = new Error("Invalid Compass token.");
     error.name = "CompassAuthenticationError";

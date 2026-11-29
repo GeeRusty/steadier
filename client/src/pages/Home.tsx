@@ -422,7 +422,15 @@ export default function Home() {
   );
   const isConsent =
     !!consentTicket && /^[A-Za-z0-9_-]{32,128}$/.test(consentTicket);
-  const [view, setView] = useState<View>("attention");
+  // The home screen widget opens /?open=board: Calendar on the Board view.
+  const [openBoard] = useState(() => new URLSearchParams(window.location.search).get("open") === "board");
+  const [view, setView] = useState<View>(openBoard ? "calendar" : "attention");
+  useEffect(() => {
+    if (!openBoard) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("open");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, [openBoard]);
   const [appearance, setAppearance] = useState<Appearance>(() => readAppearance());
   const [context, setContext] = useState<Context>("anywhere");
   const [minutes, setMinutes] = useState(0);
@@ -2728,6 +2736,7 @@ export default function Home() {
                   />
                 ) : view === "calendar" ? (
                   <CalendarView
+                    {...(openBoard ? { initialMode: "board" as const } : {})}
                     workspace={store.workspace}
                     tasks={tasks}
                     projects={store.workspace.projects}

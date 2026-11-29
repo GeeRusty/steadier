@@ -15,6 +15,11 @@ export const COMPASS_RESOURCE_METADATA_PATH =
 export const COMPASS_READ_SCOPE = "steadier:read";
 export const COMPASS_WRITE_SCOPE = "steadier:write";
 export const COMPASS_OFFLINE_SCOPE = "offline_access";
+/**
+ * The home screen widget's key: reads today's widget picture and nothing
+ * else. Never accepted by the connector (MCP) or Compass read routes.
+ */
+export const WIDGET_SCOPE = "steadier:widget";
 /** Granted string for a connector that may read and make guarded changes. */
 export const COMPASS_READ_WRITE_SCOPE = "steadier:read steadier:write";
 export type CompassGrantedScope =
