@@ -1,6 +1,7 @@
 import WhyLine from "./WhyLine";
 import PhotoCountMark from "./PhotoCountMark";
 import ParentLists from "./ParentLists";
+import ProjectTemplates, { type TemplateScreen } from "./ProjectTemplates";
 import { chainsForProject, describeWhy } from "../../domain/goals";
 import { groupByStable } from "../../domain/accordionGroups";
 import React from "react";
@@ -217,6 +218,7 @@ function ProjectsView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusProjectId]);
   const [creating, setCreating] = useState(false);
+  const [templates, setTemplates] = useState<TemplateScreen | null>(null);
   const [projectError, setProjectError] = useState("");
   const [milestoneDrafts, setMilestoneDrafts] = useState<
     Record<string, string>
@@ -378,6 +380,26 @@ function ProjectsView({
     </button>
   );
 
+  if (templates)
+    return (
+      <ProjectTemplates
+        screen={templates}
+        onScreen={setTemplates}
+        workspace={workspace}
+        readOnly={readOnly}
+        onMutate={onMutate}
+        onClose={() => {
+          setTemplates(null);
+          window.scrollTo({ top: 0 });
+        }}
+        onCreated={id => {
+          setTemplates(null);
+          setOpenId(id);
+          window.scrollTo({ top: 0 });
+        }}
+      />
+    );
+
   return (
     <>
       {opened ? (
@@ -389,6 +411,10 @@ function ProjectsView({
           onToggleOutcome={() => setOutcomeOpen(v => !v)}
           onBack={() => setOpenId(null)}
           onEdit={() => setEditing(opened)}
+          onSaveTemplate={() => {
+            setTemplates({ kind: "save", projectId: opened.id });
+            window.scrollTo({ top: 0 });
+          }}
           onOpenTask={onOpenTask}
           onAddTask={onAddTask}
           onDoneTask={onDoneTask}
@@ -415,6 +441,9 @@ function ProjectsView({
               </button>
             </div>
             <span className="pj-spacer" />
+            <button type="button" className="tp-btn" onClick={() => setTemplates({ kind: "list" })}>
+              Templates
+            </button>
             <button type="button" className="tp-btn" onClick={() => setCreating(true)} disabled={readOnly}>
               + Project
             </button>
@@ -560,6 +589,8 @@ export function ProjectPage(p: {
   onToggleOutcome: () => void;
   onBack: () => void;
   onEdit: () => void;
+  /** Opens Save as template for this project. */
+  onSaveTemplate?: () => void;
   onOpenTask: (t: Task) => void;
   onAddTask: (projectId: string) => void;
   onDoneTask?: (id: string) => boolean | void;
@@ -582,6 +613,7 @@ export function ProjectPage(p: {
   const nextStep = project.status === "active" ? open.find(task => !task.parent?.suggested) : undefined;
   const rest = open.filter(task => task.id !== nextStep?.id);
   const milestonesDone = project.milestones.filter(m => m.done).length;
+  const [menu, setMenu] = useState(false);
   return (
     <div className="pj pj-page">
       <div className="pj-page-head">
@@ -589,9 +621,27 @@ export function ProjectPage(p: {
           <ChevronLeft size={20} aria-hidden="true" />
         </button>
         <span className="pj-spacer" />
-        <button type="button" className="tp-info-button" aria-label={`Edit project ${project.title}`} onClick={p.onEdit} disabled={p.readOnly}>
-          <MoreVertical size={18} aria-hidden="true" />
-        </button>
+        {p.onSaveTemplate ? (
+          <span className="pt-menu-wrap">
+            <button type="button" className="tp-info-button" aria-label={`Project menu for ${project.title}`} aria-expanded={menu} onClick={() => setMenu(v => !v)}>
+              <MoreVertical size={18} aria-hidden="true" />
+            </button>
+            {menu && (
+              <span className="pt-menu" role="menu">
+                <button type="button" role="menuitem" disabled={p.readOnly} onClick={() => { setMenu(false); p.onEdit(); }}>
+                  Edit project
+                </button>
+                <button type="button" role="menuitem" disabled={p.readOnly} onClick={() => { setMenu(false); p.onSaveTemplate!(); }}>
+                  Save as template
+                </button>
+              </span>
+            )}
+          </span>
+        ) : (
+          <button type="button" className="tp-info-button" aria-label={`Edit project ${project.title}`} onClick={p.onEdit} disabled={p.readOnly}>
+            <MoreVertical size={18} aria-hidden="true" />
+          </button>
+        )}
       </div>
       <div className={`pj-title${projectRowIsLinked(project, workspace) ? " pj-title--green" : ""}`}>
         <h2 className="tp-title">{project.title}</h2>

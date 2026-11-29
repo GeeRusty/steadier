@@ -1,3 +1,4 @@
+import type { ProjectTemplate } from "./projectTemplates";
 import type { PlanningSettings, ProjectSchedule, TaskSchedule } from "./time";
 import type { Imperative, ProjectCompass, TaskCompass } from "./compass";
 import type { WeeklyReview } from "./review";
@@ -401,6 +402,8 @@ export interface Workspace {
   invoiceSettings?: InvoiceSettings;
   /** Private business/customer invoice data; absent until used. */
   invoices?: InvoiceRecord[];
+  /** Saved project templates (29 Nov 2026); absent until the first one. */
+  projectTemplates?: ProjectTemplate[];
 }
 
 export interface SiteCard {

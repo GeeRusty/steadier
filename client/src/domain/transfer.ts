@@ -31,6 +31,7 @@ import {
   MAX_PERSON_RELATIONSHIP_LENGTH,
 } from "./people";
 import { credentialRenewalsField } from "./credentialRenewals";
+import { validateProjectTemplates, type ProjectTemplate } from "./projectTemplates";
 import {
   invoiceSettingsField,
   invoicesField,
@@ -1605,6 +1606,7 @@ function validateV2Workspace(value: JsonRecord): Workspace {
     "invoiceSettings",
     "invoices",
     "nextThing",
+    "projectTemplates",
   ] as const;
   const allowedKeys = new Set<string>([...WORKSPACE_KEYS, ...optionalKeys]);
   const hasKey = (key: string) =>
@@ -1725,6 +1727,14 @@ function validateV2Workspace(value: JsonRecord): Workspace {
     ? invoiceSettingsField(value.invoiceSettings)
     : undefined;
   const invoices = hasInvoices ? invoicesField(value.invoices) : undefined;
+  let projectTemplates: ProjectTemplate[] | undefined;
+  if (hasKey("projectTemplates")) {
+    try {
+      projectTemplates = validateProjectTemplates(value.projectTemplates);
+    } catch (error) {
+      fail(error instanceof Error ? error.message : "projectTemplates is not valid.");
+    }
+  }
   validateInvoiceSequence(invoiceSettings, invoices);
   assertUniqueAndAcyclic(tasks, []);
 
@@ -1785,6 +1795,7 @@ function validateV2Workspace(value: JsonRecord): Workspace {
           ...(hasCredentialRenewals ? { credentialRenewals } : {}),
           ...(hasInvoiceSettings ? { invoiceSettings } : {}),
           ...(hasInvoices ? { invoices } : {}),
+          ...(projectTemplates ? { projectTemplates } : {}),
         })
       )
     )

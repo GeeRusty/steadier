@@ -104,6 +104,13 @@ History of what you've finished. Good for looking back. It isn't your to-do list
 One compact row per project, grouped by Pillar (with **Not linked** and a folded **Achieved** group): title, "N open", grey chips only when something is off, and the green bar when it's linked to an Imperative. **List** or **Map** (by Goal Outcome).
 Tap a project to open its page: **Next step** first, then **Why**, **Outcome** (tap to read it all) and **Tasks** with round Done circles (**Done** folded). Milestones, Observed evidence and Purpose are folded below. Empty fields show "+ Add …". **Mark outcome achieved** is at the bottom; edit the project from ⋮. A project is achieved only when you decide it is.
 
+### Project templates
+For projects you repeat (a Kingston trip, tax time). Projects › **Templates**.
+- **Save as template:** open a project, ⋮ › **Save as template**. It keeps the outcome, Imperative and Goal Outcome links, milestones, lists, and each task with a day number (day 0 is the earliest planned day; days can be before it), its time, length, booking and reminders. Done marks, history, time logs, photos, progress notes, decisions, Notion links, links to bills and anything Claude suggested are left out. The project isn't changed.
+- **Change a template:** tap it on Templates. Changes save as you go and never touch projects already started from it. Lists are linked, not copied, so improving a list improves every future use.
+- **Start a project:** in a template, **Start a project from this**. Name it, say whether the date you pick is **the start date** (the first task's day) or **the big day** (day 0), and check every task's real date. Grey chips show days before today and bookings that overlap; nothing is moved for you. Untick anything you don't need this time. Nothing is made until you tap **Create project and N tasks**. A retired Imperative isn't linked.
+- Claude can't start a template.
+
 ### My life matrix
 **Balance, not ranking.** Four cells, each with a plain description: a chosen thing with a window; a chosen thing that grows through regular engagement; upkeep that falls due; upkeep that recurs. Each cell shows how many open tasks it holds, their estimated time, and time logged this week. The matrix only describes your work. It never changes the order of your suggestions.
 
