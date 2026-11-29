@@ -14,6 +14,7 @@
 import type { Task, Workspace } from "./types";
 import { clockAmPm, minutesToTime } from "./time";
 import { todayPlan, type TodayRow } from "./todayPlan";
+import { placesOf } from "./places";
 
 export const WIDGET_SNAPSHOT_VERSION = 1;
 /** How far ahead frames are worked out. Past this the phone needs a fetch. */
@@ -60,6 +61,23 @@ export interface WidgetBlock {
   clash: boolean;
 }
 
+/** One booking still ahead today, for the rest-of-day list. */
+export interface WidgetItem {
+  start: number;
+  /** Planned end. */
+  end: number;
+  /** Honest likely end (at least the planned end). */
+  likelyEnd: number;
+  title: string;
+  /** "at Bunnings", or null. */
+  place: string | null;
+  /** The next small step, or "". */
+  detail: string;
+  leaveBy: number | null;
+  /** Off-normal chips only, at most two, as on Today. */
+  chips: WidgetChip[];
+}
+
 export interface WidgetSnapshot {
   version: typeof WIDGET_SNAPSHOT_VERSION;
   day: string;
@@ -70,6 +88,11 @@ export interface WidgetSnapshot {
   stripTo: number;
   blocks: WidgetBlock[];
   frames: WidgetFrame[];
+  /**
+   * Every booking not done and not yet started, to the end of the day. The
+   * phone drops each one as its start passes and counts the gaps between.
+   */
+  rest: WidgetItem[];
 }
 
 const clock = (minute: number) => clockAmPm(minutesToTime(minute));
@@ -195,6 +218,25 @@ export function widgetSnapshot(
         ]
       : []
   );
+  const places = placesOf(workspace);
+  const rest: WidgetItem[] = plan.agenda.flatMap(entry => {
+    if (entry.kind !== "item" || !entry.fixed || entry.done || entry.row.start === null || entry.row.start <= minute) return [];
+    const r = entry.row;
+    const end = r.end ?? r.start! + entry.minutes;
+    const place = r.task.placeId ? places.find(p => p.id === r.task.placeId) : undefined;
+    return [
+      {
+        start: r.start!,
+        end,
+        likelyEnd: Math.max(end, r.likelyEnd ?? end),
+        title: r.task.title,
+        place: place ? `at ${place.name}` : null,
+        detail: (r.task.nextAction ?? "").trim(),
+        leaveBy: r.leaveBy,
+        chips: r.chips.slice(0, 2).map(c => ({ text: c.text, red: c.red })),
+      },
+    ];
+  });
   const frames: WidgetFrame[] = [widgetFrame(workspace, tasks, day, minute, nowMs)];
   const horizon = minute + WIDGET_FRAME_HORIZON_MINUTES;
   for (const at of changePoints(workspace, tasks, day, minute)) {
@@ -215,5 +257,6 @@ export function widgetSnapshot(
     stripTo,
     blocks,
     frames,
+    rest,
   };
 }

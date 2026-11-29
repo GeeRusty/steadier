@@ -27,6 +27,13 @@ public class TapActivity extends Activity {
         finish();
     }
 
+    /** For list rows: each row fills this in, so it must be mutable on Android 12+. */
+    static PendingIntent templateIntent(Context context) {
+        Intent intent = new Intent(context, TapActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+        return PendingIntent.getActivity(context, 2, intent, flags);
+    }
+
     static PendingIntent pendingIntent(Context context) {
         Intent intent = new Intent(context, TapActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);

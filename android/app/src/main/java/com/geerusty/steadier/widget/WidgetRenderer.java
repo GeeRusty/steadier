@@ -53,19 +53,52 @@ final class WidgetRenderer {
         return m == 0 ? h + "h" : h + "h " + m + "m";
     }
 
+    /** Whether the picture is fresh enough to list now / next (an hour at most, today's). */
+    static JSONObject usableSnapshot(Context context, long nowMs) {
+        WidgetStore store = new WidgetStore(context);
+        if (store.key() == null || store.needsReconnect()) return null;
+        try {
+            String raw = store.snapshot();
+            if (raw == null) return null;
+            JSONObject snap = new JSONObject(raw);
+            if (!today(nowMs).equals(snap.optString("day"))) return null;
+            if (nowMs - store.fetchedAt() > STALE_HIDE_MS) return null;
+            return snap;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** "Sun 29 Nov". */
+    static String dayTitle(long nowMs) {
+        Calendar c = Calendar.getInstance(ADELAIDE);
+        c.setTimeInMillis(nowMs);
+        String[] days = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+        String[] months = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+        return days[c.get(Calendar.DAY_OF_WEEK) - 1] + " " + c.get(Calendar.DAY_OF_MONTH) + " " + months[c.get(Calendar.MONTH)];
+    }
+
     static RemoteViews render(Context context, long nowMs) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_day);
         views.setOnClickPendingIntent(R.id.widget_root, TapActivity.pendingIntent(context));
+        views.setTextViewText(R.id.header, "Today · " + dayTitle(nowMs));
+        android.content.Intent service = new android.content.Intent(context, WidgetListService.class);
+        service.setData(android.net.Uri.parse("steadier-widget://list"));
+        views.setRemoteAdapter(R.id.list, service);
+        views.setEmptyView(R.id.list, R.id.empty);
+        views.setPendingIntentTemplate(R.id.list, TapActivity.templateIntent(context));
+
         WidgetStore store = new WidgetStore(context);
         int minute = minuteOfDay(nowMs);
         boolean night = (context.getResources().getConfiguration().uiMode
             & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
 
         if (store.key() == null || store.needsReconnect()) {
-            lines(views, null, null, null);
-            status(views, store.key() == null
+            onCard(views, null);
+            empty(views, store.key() == null
                 ? "Connect in Steadier: Backups & trial, Home screen widget"
                 : "Reconnect in Steadier: Backups & trial, Home screen widget");
+            views.setViewVisibility(R.id.status, View.GONE);
             views.setImageViewBitmap(R.id.strip, strip(context, null, minute, night));
             return views;
         }
@@ -77,8 +110,9 @@ final class WidgetRenderer {
             snap = null;
         }
         if (snap == null || !today(nowMs).equals(snap.optString("day"))) {
-            lines(views, null, null, null);
-            status(views, snap == null ? "Waiting for the first update" : "Open Steadier to update today");
+            onCard(views, null);
+            empty(views, snap == null ? "Waiting for the first update" : "Open Steadier to update today");
+            views.setViewVisibility(R.id.status, View.GONE);
             views.setImageViewBitmap(R.id.strip, strip(context, null, minute, night));
             return views;
         }
@@ -86,20 +120,115 @@ final class WidgetRenderer {
         long age = nowMs - store.fetchedAt();
         int fetchedMinute = minuteOfDay(store.fetchedAt());
         if (age > STALE_HIDE_MS) {
-            lines(views, null, null, null);
-            status(views, "As of " + clock(fetchedMinute) + " · open Steadier to update");
+            onCard(views, null);
+            empty(views, "Open Steadier to update");
+            status(views, "As of " + clock(fetchedMinute));
             return views;
         }
         JSONObject frame = frameAt(snap, minute);
-        if (frame == null) {
-            lines(views, null, null, null);
-            status(views, "Open Steadier to update");
-            return views;
-        }
-        lines(views, frame.optJSONObject("on"), frame.optJSONObject("next"), cushion(frame.optJSONObject("cushion"), minute));
+        onCard(views, frame == null ? null : frame.optJSONObject("on"));
+        empty(views, "Nothing else booked today");
         if (age > STALE_NOTE_MS) status(views, "As of " + clock(fetchedMinute));
         else views.setViewVisibility(R.id.status, View.GONE);
         return views;
+    }
+
+    private static void onCard(RemoteViews views, JSONObject on) {
+        if (on == null || on.optString("text").isEmpty()) {
+            views.setViewVisibility(R.id.on_row, View.GONE);
+            return;
+        }
+        views.setViewVisibility(R.id.on_row, View.VISIBLE);
+        views.setTextViewText(R.id.on_text, on.optString("text"));
+        chip(views, R.id.on_chip, on.optJSONObject("chip"));
+    }
+
+    private static void empty(RemoteViews views, String text) {
+        views.setTextViewText(R.id.empty, text);
+    }
+
+    static void chip(RemoteViews views, int chipId, JSONObject chip) {
+        if (chip == null || chip.optString("text").isEmpty()) {
+            views.setViewVisibility(chipId, View.GONE);
+            return;
+        }
+        views.setViewVisibility(chipId, View.VISIBLE);
+        views.setTextViewText(chipId, chip.optString("text"));
+        views.setInt(chipId, "setBackgroundResource", chip.optBoolean("red") ? R.drawable.widget_chip_red : R.drawable.widget_chip);
+    }
+
+    /** One row of the rest-of-day list: a gap, or a booking. */
+    static final class Row {
+        boolean gap;
+        String time = "", length = "", title = "", meta = "", text = "";
+        JSONObject chip;
+    }
+
+    /**
+     * Gaps and bookings from now to the end of the day. The first gap is the
+     * server's cushion (never confident when the finish is unknown); later ones
+     * run from a booking's likely finish to the next leave by (or start).
+     */
+    static java.util.List<Row> rows(JSONObject snap, int minute) {
+        java.util.List<Row> out = new java.util.ArrayList<>();
+        if (snap == null) return out;
+        JSONArray rest = snap.optJSONArray("rest");
+        if (rest == null) return out;
+        JSONObject frame = frameAt(snap, minute);
+        JSONObject first = frame == null ? null : cushion(frame.optJSONObject("cushion"), minute);
+        Integer prevEnd = null;
+        boolean firstDone = false;
+        for (int i = 0; i < rest.length(); i++) {
+            JSONObject item = rest.optJSONObject(i);
+            if (item == null || item.optInt("start") <= minute) continue;
+            int start = item.optInt("start");
+            boolean hasLeave = !item.isNull("leaveBy");
+            int target = hasLeave ? item.optInt("leaveBy") : start;
+            if (!firstDone) {
+                firstDone = true;
+                if (first != null && !first.optString("text").isEmpty()) {
+                    Row g = new Row();
+                    g.gap = true;
+                    g.text = first.optString("text");
+                    g.chip = first.optJSONObject("chip");
+                    out.add(g);
+                }
+            } else if (prevEnd != null) {
+                int left = target - Math.max(prevEnd, minute);
+                if (left != 0) {
+                    Row g = new Row();
+                    g.gap = true;
+                    String word = hasLeave ? "Cushion" : "Free";
+                    if (left > 0) {
+                        g.text = word + " " + length(left);
+                    } else {
+                        g.text = hasLeave ? "No cushion left" : "No free time left";
+                        try {
+                            g.chip = new JSONObject().put("text", "over by " + length(-left)).put("red", false);
+                        } catch (Exception ignored) {
+                            g.chip = null;
+                        }
+                    }
+                    out.add(g);
+                }
+            }
+            Row r = new Row();
+            r.time = clock(start);
+            r.length = length(Math.max(1, item.optInt("end") - start));
+            r.title = item.optString("title");
+            java.util.List<String> meta = new java.util.ArrayList<>();
+            meta.add("till " + clock(item.optInt("end")));
+            if (!item.isNull("place")) meta.add(item.optString("place"));
+            if (hasLeave) meta.add("leave by " + clock(item.optInt("leaveBy")));
+            String detail = item.optString("detail");
+            if (!detail.isEmpty()) meta.add(detail);
+            r.meta = android.text.TextUtils.join(" · ", meta);
+            JSONArray chips = item.optJSONArray("chips");
+            r.chip = chips == null || chips.length() == 0 ? null : chips.optJSONObject(0);
+            out.add(r);
+            prevEnd = item.optInt("likelyEnd", item.optInt("end"));
+        }
+        return out;
     }
 
     /** The latest frame that has started. */
@@ -150,30 +279,6 @@ final class WidgetRenderer {
             return line;
         } catch (Exception e) {
             return null;
-        }
-    }
-
-    private static void lines(RemoteViews views, JSONObject on, JSONObject next, JSONObject cushion) {
-        line(views, R.id.on_row, R.id.on_text, R.id.on_chip, on);
-        line(views, R.id.next_row, R.id.next_text, R.id.next_chip, next);
-        line(views, R.id.cushion_row, R.id.cushion_text, R.id.cushion_chip, cushion);
-    }
-
-    private static void line(RemoteViews views, int row, int text, int chipId, JSONObject line) {
-        if (line == null || line.optString("text").isEmpty()) {
-            views.setViewVisibility(row, View.GONE);
-            return;
-        }
-        views.setViewVisibility(row, View.VISIBLE);
-        views.setTextViewText(text, line.optString("text"));
-        JSONObject chip = line.optJSONObject("chip");
-        if (chip == null || chip.optString("text").isEmpty()) {
-            views.setViewVisibility(chipId, View.GONE);
-        } else {
-            views.setViewVisibility(chipId, View.VISIBLE);
-            views.setTextViewText(chipId, chip.optString("text"));
-            boolean red = chip.optBoolean("red");
-            views.setInt(chipId, "setBackgroundResource", red ? R.drawable.widget_chip_red : R.drawable.widget_chip);
         }
     }
 
@@ -246,8 +351,7 @@ final class WidgetRenderer {
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(red);
             paint.setAlpha(255);
-            canvas.drawRect(x - 3, 14, x + 3, 98, paint);
-            canvas.drawCircle(x, 12, 9, paint);
+            canvas.drawRect(x - 3, 4, x + 3, 100, paint);
         }
         return bitmap;
     }

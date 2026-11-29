@@ -80,6 +80,7 @@ public class DayWidgetProvider extends AppWidgetProvider {
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, DayWidgetProvider.class));
         if (ids.length == 0) return;
         manager.updateAppWidget(ids, WidgetRenderer.render(context, now));
+        manager.notifyAppWidgetViewDataChanged(ids, com.geerusty.steadier.R.id.list);
     }
 
     /** Next tick: five minutes, or the next change point if sooner. */

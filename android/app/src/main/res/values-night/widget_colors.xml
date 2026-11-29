@@ -5,4 +5,6 @@
     <color name="widgetMuted">#9AA59D</color>
     <color name="widgetChip">#2E342F</color>
     <color name="widgetRed">#F2B8B5</color>
+    <color name="widgetCard">#262B27</color>
+    <color name="widgetLine">#333A35</color>
 </resources>

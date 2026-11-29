@@ -91,3 +91,17 @@ describe("widget snapshot", () => {
     expect(snap.stripTo).toBeGreaterThanOrEqual(at(21));
   });
 });
+
+describe("widget rest of day", () => {
+  it("lists every booking ahead today with time, length, place and next step, in order", () => {
+    const a = booked("Gutter clean", "09:30", 90);
+    const b = booked("Dentist", "14:30", 60, { placeId: "pl", nextAction: "Bring the form" } as Partial<Task>);
+    const c = booked("Quote, Smith job", "16:00", 45);
+    const done = booked("Ring council", "12:00", 30, { state: "done" } as Partial<Task>);
+    const w = ws([c, done, b, a], { places: [site] } as Partial<Workspace>);
+    const snap = widgetSnapshot(w, w.tasks, DAY, at(10), new Date(NOW_MS));
+    expect(snap.rest.map(i => i.title)).toEqual(["Dentist", "Quote, Smith job"]);
+    expect(snap.rest[0]).toMatchObject({ start: at(14, 30), end: at(15, 30), place: "at Site", detail: "Bring the form", leaveBy: at(14, 5) });
+    expect(snap.rest[1]).toMatchObject({ start: at(16), end: at(16, 45), place: null, leaveBy: null });
+  });
+});
