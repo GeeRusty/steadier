@@ -677,7 +677,9 @@ export default function Home() {
         minute: "2-digit",
       }).format(new Date(store.cloud.lastSyncedAt))
     : "";
-  const topbarConnectionText = !online || store.cloud.status === "offline"
+  const topbarConnectionText = store.cloud.previewing
+    ? "Updating…"
+    : !online || store.cloud.status === "offline"
     ? `Offline${lastSyncedLabel ? ` · synced ${lastSyncedLabel}` : ""}`
     : !store.cloud.active
       ? "Local only"
@@ -690,7 +692,9 @@ export default function Home() {
               : store.cloud.status === "conflict"
                 ? "Needs review"
                 : "Connection issue";
-  const topbarSyncText = !online || store.cloud.status === "offline"
+  const topbarSyncText = store.cloud.previewing
+    ? "updating…"
+    : !online || store.cloud.status === "offline"
     ? `Offline · ${lastSyncedLabel ? `synced ${lastSyncedLabel}` : "not synced yet"}`
     : !store.cloud.active
       ? "Local only"
@@ -2628,6 +2632,10 @@ export default function Home() {
                       { key: "movement", label: "Movement", value: "Open", onOpen: () => navigate("moveEnergy") },
                     ]}
                     onCalendar={() => navigate("calendar")}
+                    onOpenTask={id => {
+                      const t = tasks.find(x => x.id === id);
+                      if (t) openTaskView(t);
+                    }}
                     onOpenProject={openProjectById}
                     onAllProjects={() => navigate("projects")}
                   />

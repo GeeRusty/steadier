@@ -1,13 +1,10 @@
 import React, { useMemo, useState, type ReactNode } from "react";
 import { ChevronRight, Info } from "lucide-react";
-import { buildCalendar } from "../../domain/calendarModel";
-import { freeAfterLastAnchorMinutes } from "../../domain/anchorPlanning";
-import { effectiveTaskRole, projectRowIsLinked } from "../../domain/linkCheck";
+import { projectRowIsLinked } from "../../domain/linkCheck";
 import { createStatusMarkData, statusMarkColorForProject } from "../../domain/statusMarkColor";
-import { adelaideClock, formatDuration, timeToMinutes } from "../../domain/time";
-import { clockText } from "../../domain/todayPlan";
 import type { Project, Task, Workspace } from "../../domain/types";
 import TimingShapeMark from "./TimingShapeMark";
+import DayDrum from "./DayDrum";
 
 /** One row of Needs attention. Today's count is the sum of these. */
 export interface AttentionItem {
@@ -37,12 +34,14 @@ interface Props {
   held: CountRow[];
   why: CountRow[];
   onCalendar: () => void;
+  /** Tapping the booking in the drum's slot opens it. */
+  onOpenTask: (taskId: string) => void;
   onOpenProject: (id: string) => void;
   onAllProjects: () => void;
 }
 
 export const OVERVIEW_INFO =
-  "Overview is for seeing. Needs attention lists what waits for a decision; the number matches Today's. Today shows your booked time with the red now mark. Moving shows active projects. Why links to your Compass.";
+  "Overview is for seeing. Needs attention lists what waits for a decision; the number matches Today's. Your day sits at the top: roll the bookings with a finger and it returns to now after 4 seconds; tap the one in the slot to open it. Moving shows active projects. Why links to your Compass.";
 
 function Rows({ rows }: { rows: { key: string; label: string; value: string; onOpen: () => void }[] }) {
   return (
@@ -61,37 +60,7 @@ function Rows({ rows }: { rows: { key: string; label: string; value: string; onO
 export default function OverviewView(p: Props) {
   const [info, setInfo] = useState(false);
   const [openRow, setOpenRow] = useState<string | null>(null);
-  const clock = adelaideClock();
   const total = p.attention.reduce((sum, item) => sum + item.count, 0);
-
-  const strip = useMemo(() => {
-    const day = buildCalendar(p.tasks, p.workspace.projects, [clock.date], clock.date)[0];
-    const start = timeToMinutes(p.workspace.planning.dayStart);
-    const end = Math.max(start + 60, timeToMinutes(p.workspace.planning.dayEnd));
-    const span = end - start;
-    const blocks = (day?.timed ?? [])
-      .filter(item => item.fixed && item.kind !== "deadline" && item.start !== undefined && !item.done)
-      .map(item => {
-        const task = p.tasks.find(t => t.id === item.taskId);
-        return {
-          id: item.id,
-          left: Math.max(0, ((item.start! - start) / span) * 100),
-          width: Math.max(1.5, ((item.minutes ?? 15) / span) * 100),
-          green: !!task && effectiveTaskRole(task, p.workspace) === "direction",
-          title: item.title,
-        };
-      })
-      .filter(b => b.left < 100);
-    const free = freeAfterLastAnchorMinutes(p.tasks, clock.date, p.workspace.planning, clock.minutes, clock.date);
-    const freeFrom = end - free;
-    return {
-      blocks,
-      now: Math.min(100, Math.max(0, ((clock.minutes - start) / span) * 100)),
-      startText: clockText(start),
-      endText: clockText(end % (24 * 60)),
-      summary: `${blocks.length} booked${free > 0 ? ` · free after ${clockText(freeFrom)} for ${formatDuration(free)}` : ""}`,
-    };
-  }, [p.tasks, p.workspace, clock.date, clock.minutes]);
 
   const markData = useMemo(() => createStatusMarkData(p.workspace), [p.workspace]);
   const active = p.workspace.projects.filter(project => project.status === "active");
@@ -101,6 +70,7 @@ export default function OverviewView(p: Props) {
 
   return (
     <div className="ov">
+      <DayDrum workspace={p.workspace} tasks={p.tasks} onOpenTask={p.onOpenTask} onCalendar={p.onCalendar} />
       <div className="tp-head">
         <h2 className="tp-label">Needs attention ({total})</h2>
         <button
@@ -152,27 +122,6 @@ export default function OverviewView(p: Props) {
       {p.claudeRequests}
 
       {p.nextThing}
-
-      <h2 className="tp-label">Today</h2>
-      <button type="button" className="ov-today" onClick={p.onCalendar} aria-label={`Today: ${strip.summary}. Open Calendar`}>
-        <span>{strip.summary}</span>
-        <span className="ov-strip" aria-hidden="true">
-          {strip.blocks.map(b => (
-            <span
-              key={b.id}
-              className={`ov-block${b.green ? " ov-block--green" : ""}`}
-              style={{ left: `${b.left}%`, width: `${Math.min(b.width, 100 - b.left)}%` }}
-              title={b.title}
-            />
-          ))}
-          <span className="ov-now" style={{ left: `${strip.now}%` }} />
-        </span>
-        <span className="ov-strip-ends">
-          <span>{strip.startText}</span>
-          <span>Calendar ›</span>
-          <span>{strip.endText}</span>
-        </span>
-      </button>
 
       {active.length > 0 && (
         <>

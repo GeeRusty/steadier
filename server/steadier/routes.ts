@@ -3,7 +3,7 @@ import type { CloudRecord } from "../../shared/cloud";
 import { COMPASS_READ_SCOPE, COMPASS_READ_WRITE_SCOPE, WIDGET_SCOPE, isWidgetScope } from "../../shared/compassConnection";
 import { attentionCounts, attentionTotal } from "../../client/src/domain/attentionCount";
 import { reviewStatus } from "../../client/src/domain/review";
-import { readWeather, type WeatherReader } from "./weather";
+import { readWeather, roundPoint, type WeatherReader } from "./weather";
 import { widgetSnapshot } from "../../client/src/domain/widget";
 import { adelaideClock } from "../../client/src/domain/time";
 import { sdk } from "../_core/sdk";
@@ -446,6 +446,18 @@ export function registerSteadierRoutes(
           await repository.revokeCompassKey(user.id, key.id, now);
       }
       response.status(200).json({ ok: true });
+    })
+  );
+
+  /** Weather for the app's Overview: the signed-in owner, a point rounded to 0.1°, else Adelaide. */
+  app.get(
+    "/api/steadier/weather",
+    asyncRoute(async (request, response) => {
+      await requireSignedInUser(request, authenticateSession);
+      response.set("Cache-Control", "private, no-store");
+      const point = roundPoint(request.query.lat, request.query.lng);
+      const weather = await (point ? readWidgetWeather(point) : readWidgetWeather()).catch(() => null);
+      response.status(200).json({ weather, place: point ? "here" : "Adelaide" });
     })
   );
 

@@ -266,6 +266,24 @@ function readCache(user: CloudUser): {
   }
 }
 
+/**
+ * Fast open: the shared copy this phone saved last time, for the owner the
+ * startup preference names. Shown read only while the sign-in check and the
+ * fresh download run; every write path stays blocked until they succeed.
+ */
+function readStartupPreview(): Workspace | null {
+  try {
+    if (typeof window === "undefined" || isCompassConsentPage()) return null;
+    const preference = readStartupPreference(startupStorage());
+    if (preference?.mode !== "shared") return null;
+    const raw = localStorage.getItem(cloudCacheKey(preference.userId));
+    if (raw === null) return null;
+    return visibleCloudWorkspace(validateCloudCache(JSON.parse(raw), preference.userId));
+  } catch {
+    return null;
+  }
+}
+
 function writeCache(cache: CloudCache): string | null {
   try {
     localStorage.setItem(cloudCacheKey(cache.userId), JSON.stringify(cache));
@@ -356,6 +374,13 @@ export function useSharedWorkspace() {
     };
   });
   const runtimeRef = useRef(runtime);
+  const [startupPreview, setStartupPreview] = useState<Workspace | null>(() => readStartupPreview());
+  // Only while the first opening is still being checked. A failure shows the
+  // sign-in screen as before; a success shows the fresh server copy.
+  const previewing = startupPreview !== null && runtime.startupBlocked && runtime.checking;
+  useEffect(() => {
+    if (startupPreview && !previewing) setStartupPreview(null);
+  }, [startupPreview, previewing]);
   const [publicGeneration, setPublicGeneration] = useState(0);
   const publicGenerationRef = useRef(0);
   const transportGenerationRef = useRef(0);
@@ -1911,9 +1936,9 @@ export function useSharedWorkspace() {
 
   return {
     // Original useWorkspace structural API.
-    kind: local.kind,
+    kind: previewing ? ("personal" as const) : local.kind,
     generation: publicGeneration,
-    workspace: visibleWorkspace,
+    workspace: previewing ? startupPreview! : visibleWorkspace,
     storageError: cloudActive ? runtime.error : local.storageError,
     mutate,
     undo,
@@ -1921,7 +1946,7 @@ export function useSharedWorkspace() {
     switchKind,
     loadDemo,
     saveFocus,
-    readOnly,
+    readOnly: previewing || readOnly,
     recoveryCopies: cloudActive ? cloudRecoveryCopies : local.recoveryCopies,
     corruptRaw: local.corruptRaw,
     corruptStorageKey: local.corruptStorageKey,
@@ -1934,7 +1959,9 @@ export function useSharedWorkspace() {
     cloud: {
       user: runtime.user,
       checking: runtime.checking,
-      startupBlocked: runtime.startupBlocked,
+      startupBlocked: runtime.startupBlocked && !previewing,
+      /** Showing this phone's saved copy while the opening check runs (read only). */
+      previewing,
       startupNotice: runtime.startupNotice,
       active: cloudActive,
       status: cloudStatus,

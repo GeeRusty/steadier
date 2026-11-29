@@ -40,3 +40,26 @@ describe("widget weather", () => {
     expect(calls).toBe(2);
   });
 });
+
+describe("weather for the app's location", () => {
+  it("rounds to 0.1° and refuses anything that isn't a place", async () => {
+    const { roundPoint, weatherUrl } = await import("./weather");
+    expect(roundPoint("-34.9284", "138.6007")).toEqual({ latitude: -34.9, longitude: 138.6 });
+    expect(roundPoint("abc", "1")).toBeNull();
+    expect(roundPoint(95, 0)).toBeNull();
+    expect(weatherUrl({ latitude: -34.9, longitude: 138.6 })).toContain("latitude=-34.9&longitude=138.6");
+  });
+
+  it("caches each point on its own", async () => {
+    const urls: string[] = [];
+    const fetcher = (async (url: string) => {
+      urls.push(url);
+      return new Response(JSON.stringify(BODY), { status: 200 });
+    }) as unknown as typeof fetch;
+    const read = createWeatherReader(fetcher, () => T);
+    await read({ latitude: -34.9, longitude: 138.6 });
+    await read({ latitude: -34.9, longitude: 138.6 });
+    await read({ latitude: -35.1, longitude: 138.5 });
+    expect(urls).toHaveLength(2);
+  });
+});

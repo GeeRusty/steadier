@@ -18,6 +18,7 @@ function render(attention: AttentionItem[]) {
       held={[{ key: "held", label: "Held", value: "15", onOpen: noop }]}
       why={[{ key: "compass", label: "Compass", value: "4 Imperatives", onOpen: noop }]}
       onCalendar={noop}
+      onOpenTask={noop}
       onOpenProject={noop}
       onAllProjects={noop}
     />
@@ -46,5 +47,14 @@ describe("Overview (see)", () => {
     expect(html).toContain("Next thing card");
     expect(html).toContain("Held");
     expect(html).toContain("Compass");
+  });
+});
+
+describe("Overview: the day drum sits at the top", () => {
+  it("shows Today with the day line and the Now row before Needs attention", () => {
+    const html = render([{ key: "review", label: "Review due", count: 1, onOpen: noop }]);
+    expect(html.indexOf("dd-line")).toBeGreaterThan(-1);
+    expect(html.indexOf("dd-row--now")).toBeLessThan(html.indexOf("Needs attention"));
+    expect(html).toContain(">Now<");
   });
 });

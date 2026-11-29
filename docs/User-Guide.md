@@ -21,6 +21,8 @@ For exactly where to tap on each screen, see the screen guide (**Screens: where 
 
 Open the menu to move between areas. The main ones are **My life today**, **Calendar**, **All work** and **Weekly Reality Review**. On other pages, tap the **i** button at the top for a short "What this page is for" note and the page's own explanation.
 
+**Opening:** the app opens straight onto your day from the copy saved on this phone, with "Updating…" at the top while it checks your sign-in and fetches the latest. Until that finishes (usually a second or two) you can look but not change anything. If the sign-in check fails, you see the sign-in screen as before.
+
 On a phone, five tabs sit at the bottom: **Today · Overview · All work · Calendar · Projects**. Backups and Compass are in the menu, and Compass is also linked from Overview.
 
 The **+** button at the right of the tab bar is the one capture button: **tap** to type a task, **hold** to talk to the voice assistant. It never covers a card.
@@ -55,9 +57,9 @@ Open a task and tap **Edit**. Changes save as you go: the line under the title s
 
 ### Overview
 Overview is for seeing, top to bottom:
+- **Your day (top):** today's date and the weather where you are (location rounded to about 10 km, or Adelaide if location is off), then the day line: hour labels, bookings, gaps, the past faded and the red now line. Below it, a drum of your bookings you roll with a finger: up for today's finished jobs (ticked), down for the rest of today and the next three days. The day line follows the day in the slot and outlines that booking. Four seconds after you let go, it rolls back to Now (what you're on, or how much free time you have). Tap the booking in the slot to open it. Tap the day line for Calendar.
 - **Needs attention (n):** one row per kind (Review due, Link check, Weekly review, Sort, Unplaced, Upkeep due, Past due, AI requests). Upkeep due opens in place to list each item. Only rows above zero show, and the total matches Today's.
 - **Next thing:** your chosen one, and the Pool to choose from (Not now, Still on and Drop work as before).
-- **Today:** booked count and free time, with a thin strip of your day and the red now mark. Tap it for Calendar.
 - **Moving:** up to three active projects with their signals, then **All projects**.
 - **Held and waiting**, then **Why:** Compass, Pillars, Front of Mind (no number) and Movement.
 
