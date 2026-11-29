@@ -21,6 +21,10 @@ import {
   nextWeekWindow,
   describeFlexibleWindow,
   slotRangeText,
+  REPEAT_PRESETS,
+  presetOf,
+  ruleForPreset,
+  type RepeatPreset,
   type RepeatFreq,
   type RepeatRule,
   type Reminder,
@@ -268,7 +272,7 @@ export default function ScheduleEditor({ task, onChange, onSkip }: Props) {
     });
   }
 
-  const freq: RepeatFreq | "none" = rule ? rule.freq : "none";
+  const preset: RepeatPreset | "none" = rule ? presetOf(rule) : "none";
   const monthlyMode = rule?.nthWeekday
     ? "nth"
     : rule?.monthDay === -1
@@ -570,42 +574,53 @@ export default function ScheduleEditor({ task, onChange, onSkip }: Props) {
           <label className="field">
             Repeats
             <select
-              value={freq}
+              value={preset}
               onChange={e => {
-                const value = e.target.value as RepeatFreq | "none";
-                if (value === "none")
+                const value = e.target.value as RepeatPreset | "none";
+                if (value === "none") {
                   set({
                     repeat: null,
                     repeatAnchorDate: null,
                     repeatOccurrenceDate: null,
                     repeatTime: null,
                   });
-                else {
-                  const fallbackDate = task.deadline ?? task.startDate ?? null;
-                  set({
-                    repeat: {
-                      ...emptyRepeat(value),
-                      interval: value === "after" ? 7 : 1,
-                    },
-                    repeatAnchorDate:
-                      s.repeatAnchorDate ?? s.date ?? fallbackDate,
-                    repeatOccurrenceDate:
-                      s.repeatOccurrenceDate ?? s.date ?? fallbackDate,
-                    repeatTime:
-                      s.repeatTime !== undefined ? s.repeatTime : s.time,
-                  });
+                  return;
                 }
+                const fallbackDate = task.deadline ?? task.startDate ?? null;
+                set({
+                  repeat: ruleForPreset(value, rule),
+                  repeatAnchorDate: s.repeatAnchorDate ?? s.date ?? fallbackDate,
+                  repeatOccurrenceDate:
+                    s.repeatOccurrenceDate ?? s.date ?? fallbackDate,
+                  repeatTime: s.repeatTime !== undefined ? s.repeatTime : s.time,
+                });
               }}
             >
               <option value="none">Does not repeat</option>
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
-              <option value="monthly">Monthly</option>
-              <option value="yearly">Yearly</option>
-              <option value="after">Days after I finish</option>
+              {REPEAT_PRESETS.map(p => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
             </select>
           </label>
-          {rule && (
+          {rule && preset === "custom" && (
+            <label className="field">
+              Unit
+              <select
+                value={rule.freq}
+                onChange={e =>
+                  setRule({ freq: e.target.value as RepeatFreq, weekdays: [], monthDay: null, nthWeekday: null })
+                }
+              >
+                <option value="daily">Days</option>
+                <option value="weekly">Weeks</option>
+                <option value="monthly">Months</option>
+                <option value="yearly">Years</option>
+              </select>
+            </label>
+          )}
+          {rule && (preset === "custom" || preset === "after") && (
             <label className="field">
               {rule.freq === "after" ? "Days after done" : "Every"}
               <input

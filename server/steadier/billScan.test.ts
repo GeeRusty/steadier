@@ -90,8 +90,7 @@ describe("Scan a bill", () => {
     expect(result.provider).toBe("AGL");
     expect(result.amount).toBeNull();
     expect(result.dueDate).toBeNull();
-    expect(result.cadence).toBe("none");
-    expect(result.notes.join(" ")).toContain("fortnightly");
+    expect(result.cadence).toBe("fortnightly");
     expect(result.removed).toBe(3);
   });
 

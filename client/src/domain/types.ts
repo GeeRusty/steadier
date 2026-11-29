@@ -75,8 +75,10 @@ export type ObligationStatus = "draft" | "active" | "paid";
 export type ObligationCadence =
   | "none"
   | "weekly"
+  | "fortnightly"
   | "monthly"
   | "quarterly"
+  | "half-yearly"
   | "yearly";
 export interface ObligationLink {
   kind: "pillar" | "imperative";

@@ -153,7 +153,7 @@ Bills, licences, renewals, insurance and tax dates, with lead time to prepare. I
 - **Never stored:** account, card, BSB and reference numbers, biller codes, logins, passwords and addresses are thrown away from scans and from anything Claude adds. You'll see how many were removed. Pay using the bill or your bank app.
 - **From Claude:** Claude can suggest an obligation (`add_my_life_obligation`). It arrives as a draft marked **Suggested by AI · confirm**, with no reminder until you save it yourself.
 - **Hide amounts from AI** (on by default): Claude can't see or add amounts. Scanned amounts still come from the cleaned text, so check them.
-- There's no fortnightly option; a fortnightly bill is set to Does not repeat.
+- **How often:** weekly, fortnightly, monthly, quarterly, every 6 months or yearly.
 - **For an asset:** registration, insurance and the like can be linked to an asset (Freelander 2, the shack). They stay here and show on the asset's page; nothing is copied.
 
 ### Lists
@@ -268,7 +268,7 @@ Claude can read and change your Steadier when you ask it to in a chat. For examp
 - **Remove a task for good?** Ask Claude, for example "delete the task called old car rego". A **Delete / Keep it** card then appears on **My life today**. Tap **Delete** to confirm. A backup is saved first. The voice button can't delete.
 - **Delete a subtask?** Open the main task, find it under **Subtasks**, and tap **Delete**.
 - **Mark something done?** Tap **Done** on your Next thing, use the task's state, or say "done with X".
-- **Make a task repeat?** Open the task and set its repeat (daily, weekly, monthly, yearly, or a number of days after you finish).
+- **Make a task repeat?** Open the task and pick from Repeat: every day, every weekday, every week, every fortnight, every 4 weeks, every month, every 2, 3 or 6 months, every year, days after you finish, or Custom (any number of days, weeks, months or years). Quick add understands "fortnightly" and "quarterly" too.
 - **Find an old task?** Use **All work** and search.
 - **Get my data onto a new phone?** Sign in, then choose **Server & Compass → Use shared personal space**.
 - **Make a backup?** **Backups & trial → Download full backup**. The server also keeps daily backups.

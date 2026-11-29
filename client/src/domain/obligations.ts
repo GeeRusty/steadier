@@ -29,8 +29,10 @@ const STATUSES: readonly ObligationStatus[] = ["draft", "active", "paid"];
 const CADENCES: readonly ObligationCadence[] = [
   "none",
   "weekly",
+  "fortnightly",
   "monthly",
   "quarterly",
+  "half-yearly",
   "yearly",
 ];
 const OBLIGATION_KEYS = [
@@ -352,13 +354,23 @@ export function preparationDateFor(
 
 function cadenceRule(obligation: Obligation): RepeatRule | null {
   if (obligation.cadence === "none") return null;
-  const weekly = obligation.cadence === "weekly";
+  const weekly =
+    obligation.cadence === "weekly" || obligation.cadence === "fortnightly";
   const monthly =
-    obligation.cadence === "monthly" || obligation.cadence === "quarterly";
+    obligation.cadence === "monthly" ||
+    obligation.cadence === "quarterly" ||
+    obligation.cadence === "half-yearly";
   const anchor = obligation.cadenceAnchorDate ?? obligation.dueDate;
   return {
     freq: weekly ? "weekly" : monthly ? "monthly" : "yearly",
-    interval: obligation.cadence === "quarterly" ? 3 : 1,
+    interval:
+      obligation.cadence === "fortnightly"
+        ? 2
+        : obligation.cadence === "quarterly"
+          ? 3
+          : obligation.cadence === "half-yearly"
+            ? 6
+            : 1,
     weekdays: [],
     monthDay: monthly ? Number(anchor.slice(8, 10)) : null,
     nthWeekday: null,

@@ -32,7 +32,7 @@ export const BillFields = z.object({
   amount: z.string().nullable().describe("Total amount due as digits with optional cents, e.g. '123.45'. null if none."),
   due_date: z.string().nullable().describe("Payment due date YYYY-MM-DD. null if none."),
   how_often: z
-    .enum(["none", "weekly", "fortnightly", "monthly", "quarterly", "yearly", "unknown"])
+    .enum(["none", "weekly", "fortnightly", "monthly", "quarterly", "half-yearly", "yearly", "unknown"])
     .describe("How often this bill comes, from the billing period or wording. 'none' for one-off, 'unknown' if not shown."),
   renewal_date: z.string().nullable().describe("Renewal or contract/subscription end date YYYY-MM-DD, if shown. null otherwise."),
   cancel_by_date: z.string().nullable().describe("Last day to cancel (e.g. free trial ends) YYYY-MM-DD, if shown. null otherwise."),
@@ -118,15 +118,13 @@ export function safeScanResult(fields: BillFields, removedBefore: number): ScanR
   let cadence: ObligationCadence;
   switch (fields.how_often) {
     case "weekly":
+    case "fortnightly":
     case "monthly":
     case "quarterly":
+    case "half-yearly":
     case "yearly":
     case "none":
       cadence = fields.how_often;
-      break;
-    case "fortnightly":
-      cadence = "none";
-      notes.push("It looks fortnightly. Steadier has no fortnightly option, so it's set to Does not repeat.");
       break;
     default:
       cadence = "none";

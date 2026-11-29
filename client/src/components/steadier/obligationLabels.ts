@@ -11,7 +11,9 @@ export const KIND_LABEL: Record<ObligationKind, string> = {
 export const CADENCE_LABEL: Record<ObligationCadence, string> = {
   none: "Does not repeat",
   weekly: "Weekly",
+  fortnightly: "Fortnightly",
   monthly: "Monthly",
   quarterly: "Quarterly",
+  "half-yearly": "Every 6 months",
   yearly: "Yearly",
 };

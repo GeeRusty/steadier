@@ -380,7 +380,7 @@ export function parseQuickAdd(
     };
   } else if (
     (m = cut(
-      /\b(?:every|each) (day|week|fortnight|month|year)\b|\b(daily|weekly|fortnightly|monthly|yearly|annually)\b/i
+      /\b(?:every|each) (day|week|fortnight|month|quarter|year)\b|\b(daily|weekly|fortnightly|monthly|quarterly|yearly|annually)\b/i
     ))
   ) {
     const word = (m[1] ?? m[2]).toLowerCase();
@@ -391,6 +391,8 @@ export function parseQuickAdd(
       repeat = { ...emptyRepeat("weekly"), interval: 2 };
     else if (word === "month" || word === "monthly")
       repeat = emptyRepeat("monthly");
+    else if (word === "quarter" || word === "quarterly")
+      repeat = { ...emptyRepeat("monthly"), interval: 3 };
     else repeat = emptyRepeat("yearly");
   }
   if (repeat) {

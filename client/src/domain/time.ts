@@ -373,6 +373,94 @@ export function emptyRepeat(freq: RepeatFreq = "weekly"): RepeatRule {
   };
 }
 
+/** Ready-made choices in the Repeat menu; "custom" opens Unit + Every. */
+export type RepeatPreset =
+  | "daily"
+  | "weekdays"
+  | "weekly"
+  | "fortnightly"
+  | "4weeks"
+  | "monthly"
+  | "2months"
+  | "quarterly"
+  | "6months"
+  | "yearly"
+  | "after"
+  | "custom";
+
+export const REPEAT_PRESETS: { id: RepeatPreset; label: string }[] = [
+  { id: "daily", label: "Every day" },
+  { id: "weekdays", label: "Every weekday (Mon–Fri)" },
+  { id: "weekly", label: "Every week" },
+  { id: "fortnightly", label: "Every fortnight" },
+  { id: "4weeks", label: "Every 4 weeks" },
+  { id: "monthly", label: "Every month" },
+  { id: "2months", label: "Every 2 months" },
+  { id: "quarterly", label: "Every 3 months (quarterly)" },
+  { id: "6months", label: "Every 6 months" },
+  { id: "yearly", label: "Every year" },
+  { id: "after", label: "Days after I finish" },
+  { id: "custom", label: "Custom…" },
+];
+
+const PRESET_SHAPE: Record<Exclude<RepeatPreset, "custom">, { freq: RepeatFreq; interval: number }> = {
+  daily: { freq: "daily", interval: 1 },
+  weekdays: { freq: "weekly", interval: 1 },
+  weekly: { freq: "weekly", interval: 1 },
+  fortnightly: { freq: "weekly", interval: 2 },
+  "4weeks": { freq: "weekly", interval: 4 },
+  monthly: { freq: "monthly", interval: 1 },
+  "2months": { freq: "monthly", interval: 2 },
+  quarterly: { freq: "monthly", interval: 3 },
+  "6months": { freq: "monthly", interval: 6 },
+  yearly: { freq: "yearly", interval: 1 },
+  after: { freq: "after", interval: 7 },
+};
+
+const isWeekdaySet = (days: number[]) =>
+  days.length === 5 && [1, 2, 3, 4, 5].every(d => days.includes(d));
+
+/** Which menu choice a stored rule shows as. Anything else is Custom. */
+export function presetOf(rule: RepeatRule): RepeatPreset {
+  const n = Math.max(1, Math.floor(rule.interval || 1));
+  if (rule.freq === "after") return "after";
+  if (rule.freq === "weekly" && n === 1 && isWeekdaySet(rule.weekdays)) return "weekdays";
+  for (const [id, shape] of Object.entries(PRESET_SHAPE)) {
+    if (id === "weekdays" || id === "after") continue;
+    if (shape.freq === rule.freq && shape.interval === n) return id as RepeatPreset;
+  }
+  return "custom";
+}
+
+/**
+ * The rule for a menu choice. Keeps the end date and count, and keeps the
+ * days or the day of the month when the kind of repeat stays the same.
+ */
+export function ruleForPreset(preset: RepeatPreset, current: RepeatRule | null): RepeatRule {
+  if (preset === "custom") {
+    if (!current) return emptyRepeat("weekly");
+    return current.freq === "after" ? { ...copyRepeat(current), freq: "daily" } : copyRepeat(current);
+  }
+  const shape = PRESET_SHAPE[preset];
+  const base = emptyRepeat(shape.freq);
+  const same = current && current.freq === shape.freq;
+  const next: RepeatRule = {
+    ...base,
+    interval: preset === "after" && current?.freq === "after" ? current.interval : shape.interval,
+    until: current?.until ?? null,
+    count: current?.count ?? null,
+  };
+  if (shape.freq === "weekly") {
+    if (preset === "weekdays") next.weekdays = [1, 2, 3, 4, 5];
+    else if (same && !isWeekdaySet(current!.weekdays)) next.weekdays = [...current!.weekdays];
+  }
+  if (shape.freq === "monthly" && same) {
+    next.monthDay = current!.monthDay;
+    next.nthWeekday = current!.nthWeekday ? { ...current!.nthWeekday } : null;
+  }
+  return next;
+}
+
 // ---------------------------------------------------------------------------
 // Calendar arithmetic (pure, UTC-noon based so DST never shifts a day)
 // ---------------------------------------------------------------------------
@@ -676,7 +764,7 @@ export function describeRepeat(rule: RepeatRule | null): string {
           ? days.length
             ? `Every ${list}`
             : "Every week"
-          : `Every ${n} weeks${days.length ? ` on ${list}` : ""}`;
+          : `Every ${n === 2 ? "fortnight" : `${n} weeks`}${days.length ? ` on ${list}` : ""}`;
       break;
     }
     case "monthly": {
