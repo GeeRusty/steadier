@@ -105,3 +105,35 @@ describe("widget rest of day", () => {
     expect(snap.rest[1]).toMatchObject({ start: at(16), end: at(16, 45), place: null, leaveBy: null });
   });
 });
+
+describe("widget barrel days", () => {
+  it("today keeps finished jobs (ticked) and the next days follow with their bookings", () => {
+    const done = { ...booked("Quote", "08:00", 30), state: "done" } as Task;
+    const a = booked("Gutter clean", "11:00", 60);
+    const tomorrow = booked("Dentist", "09:00", 30);
+    tomorrow.schedule = { ...tomorrow.schedule, date: "2026-11-13" };
+    const w = ws([done, a, tomorrow]);
+    const snap = widgetSnapshot(w, w.tasks, DAY, at(10), new Date(NOW_MS), {
+      glance: { attention: 2, review: "due" },
+      weather: null,
+    });
+    expect(snap.version).toBe(2);
+    expect(snap.days[0].label).toBe("Today");
+    expect(snap.days[0].items.map(i => [i.title, i.done])).toEqual([
+      ["Quote", true],
+      ["Gutter clean", false],
+    ]);
+    expect(snap.days[0].items[1].taskId).toBe(a.id);
+    expect(snap.days[1]).toMatchObject({ date: "2026-11-13", label: "Tomorrow" });
+    expect(snap.days[1].items.map(i => i.title)).toEqual(["Dentist"]);
+    expect(snap.days).toHaveLength(4);
+    expect(snap.days[3].label).toBe("Sun 15 Nov");
+    expect(snap.glance).toEqual({ attention: 2, review: "due" });
+  });
+
+  it("lines name the task they are about, so a tap can open it", () => {
+    const a = booked("Gutter clean", "09:30", 90);
+    const w = ws([a]);
+    expect(widgetFrame(w, w.tasks, DAY, at(10), NOW_MS).on.taskId).toBe(a.id);
+  });
+});

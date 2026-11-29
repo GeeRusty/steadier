@@ -227,8 +227,21 @@ Things you can say:
 - **Notes:** "Note: the car's making a rattle."
 - **Check your day:** "What's next?" or "What's on today?"
 - **Ask how to use Steadier:** "How do I move a task?" or "What's the Compass map for?"
+- **Keep going:** "Still on this one, another twenty." It stretches what you're on (or the booking that slipped) by that much, at least 15 minutes, after your yes. Repeating tasks are stretched in the app.
 
 "Morning" means 9 am, "afternoon" 2 pm, and "evening" 6 pm, unless you say a time.
+
+## Home screen widget (Android)
+
+Add it from your home screen's Widgets list (app version 5 or later). To connect, go to Backups & trial, **Home screen widget**, tap **Connect widget**, then **Send to the widget**. **Disconnect** stops the widget and its mic.
+- **Top:** today's date and Adelaide's weather, with the time it was read.
+- **Day line:** the day's bookings as blocks, with hour labels and gaps. The past is faded and the red line is the time now.
+- **Barrel:** your bookings in a column. The middle one is full strength and outlined on the day line. The up arrow shows today's finished jobs (ticked). The down arrow goes on into the next three days, and the day line switches to that day. Four seconds after you stop, it rolls back to now. Under the middle booking, "leave in 25m" shows when its place has an Allow to get there time. It turns red only when there's no cushion left.
+- It counts you as on something only when the focus timer is on it. A started booking without the timer says "Scheduled now · not started", and a slip is named "slipped · not marked".
+- **Bottom:** Needs attention (the only number) and whether the weekly review is due.
+- **Tap a booking** to open that task in Steadier. Tap anywhere else to open Calendar › Board.
+- **Mic:** tap it and speak, for example "still on this one, another twenty" or "add fix the gutter". A small panel opens over your home screen, reads back what it heard, and saves only after you say or tap yes. Silence saves nothing.
+- It updates about every 15 minutes, and soon after you save something by voice or open the app. It shows "As of …" when the picture is over 20 minutes old.
 
 ## Claude connector
 

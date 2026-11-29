@@ -161,7 +161,9 @@ export function taskChips(
   if (extra.clashAt != null) chips.push({ kind: "clash", text: `clashes ${clockText(extra.clashAt)}`, red: true });
   if (extra.slipped) chips.push({ kind: "slipped", text: "slipped", red: false });
   const due = task.deadline;
-  if (due && due < ctx.day) chips.push({ kind: "overdue", text: `overdue ${daysBetween(due, ctx.day)}d`, red: false });
+  // Booked today or later: the booking is the plan, so a past deadline isn't "overdue" here.
+  const bookedAhead = !!task.schedule.date && !!task.schedule.time && task.schedule.date >= ctx.day;
+  if (due && due < ctx.day && !bookedAhead) chips.push({ kind: "overdue", text: `overdue ${daysBetween(due, ctx.day)}d`, red: false });
   else if (task.schedule.date && task.schedule.date < ctx.day && !repeatRuleOf(task))
     chips.push({ kind: "overdue", text: `overdue ${daysBetween(task.schedule.date, ctx.day)}d`, red: false });
   if (extra.lateBy && extra.lateBy >= LATE_THRESHOLD_MINUTES) chips.push({ kind: "late", text: `⏱ +${delta(extra.lateBy)}`, red: false });

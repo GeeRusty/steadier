@@ -6,8 +6,9 @@ import { formatAdelaide } from "../../../../shared/time";
 type KeyInfo = { createdAt: string; lastUsedAt: string | null; expiresAt: string };
 
 /** The Android app opens this link and stores the key privately on the phone. */
-export function widgetPairLink(token: string): string {
-  return `intent://pair?key=${encodeURIComponent(token)}#Intent;scheme=steadier-widget;package=com.geerusty.steadier;end`;
+export function widgetPairLink(token: string, voiceToken = ""): string {
+  const voice = voiceToken ? `&voice=${encodeURIComponent(voiceToken)}` : "";
+  return `intent://pair?key=${encodeURIComponent(token)}${voice}#Intent;scheme=steadier-widget;package=com.geerusty.steadier;end`;
 }
 
 /**
@@ -17,6 +18,7 @@ export function widgetPairLink(token: string): string {
 export default function WidgetPanel({ owner, active }: { owner: number; active: boolean }) {
   const [key, setKey] = useState<KeyInfo | null>(null);
   const [token, setToken] = useState("");
+  const [voiceToken, setVoiceToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -37,10 +39,11 @@ export default function WidgetPanel({ owner, active }: { owner: number; active: 
     setError("");
     setMessage("");
     try {
-      const r = await privateOwnerJSON<{ token: string; info: KeyInfo }>(owner, "/api/steadier/widget-key", {
+      const r = await privateOwnerJSON<{ token: string; info: KeyInfo; voiceToken?: string }>(owner, "/api/steadier/widget-key", {
         method: "POST",
       });
       setToken(r.token);
+      setVoiceToken(r.voiceToken ?? "");
       setKey(r.info);
       setMessage("Key made. Now tap Send to the widget.");
     } catch (e) {
@@ -58,6 +61,7 @@ export default function WidgetPanel({ owner, active }: { owner: number; active: 
       await privateOwnerJSON(owner, "/api/steadier/widget-key", { method: "DELETE" });
       setKey(null);
       setToken("");
+      setVoiceToken("");
       setMessage("Widget disconnected. It will show Reconnect until you connect it again.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "The widget could not be disconnected.");
@@ -75,8 +79,9 @@ export default function WidgetPanel({ owner, active }: { owner: number; active: 
         <span className="badge">{key ? "Connected" : "Off"}</span>
       </div>
       <p>
-        Shows the shape of today, what you're on and the next booking on your Android home screen. It updates about
-        every 15 minutes and reads only; it can't change anything. Task titles show on the home screen.
+        Shows the shape of today, your bookings and the weather on your Android home screen. It updates about every 15
+        minutes and reads only. The mic on it can add or change things only after you say or tap yes. Task titles show on
+        the home screen.
       </p>
       {!active || !owner ? (
         <p className="small muted">Use your shared personal space first; the widget reads your saved server version.</p>
@@ -88,13 +93,13 @@ export default function WidgetPanel({ owner, active }: { owner: number; active: 
             </p>
           )}
           <ol className="small">
-            <li>Install the latest app from the Download page (version 3 or later).</li>
+            <li>Install the latest app from the Download page (version 5 or later).</li>
             <li>Long-press your home screen, choose Widgets, and add Steadier.</li>
             <li>In the Steadier app, tap Connect widget, then Send to the widget.</li>
           </ol>
           <div className="backup-actions">
             {token ? (
-              <a className="button primary" href={widgetPairLink(token)}>
+              <a className="button primary" href={widgetPairLink(token, voiceToken)}>
                 Send to the widget
               </a>
             ) : (

@@ -523,7 +523,9 @@ describe("Home screen widget key", () => {
 
     const made = await fetch(`${baseUrl}/api/steadier/widget-key`, { method: "POST", headers: writeHeaders });
     expect(made.status).toBe(201);
-    const { token, info } = await made.json();
+    const madeBody = await made.json();
+    const { token, info } = madeBody;
+    const voiceToken: string = madeBody.voiceToken;
     expect(info.scope).toBe("steadier:widget");
     const bearer = { authorization: `Bearer ${token}` };
 
@@ -531,8 +533,18 @@ describe("Home screen widget key", () => {
     expect(today.status).toBe(200);
     expect(today.headers.get("cache-control")).toContain("no-store");
     const snap = await today.json();
-    expect(snap.version).toBe(1);
+    expect(snap.version).toBe(2);
     expect(Array.isArray(snap.frames)).toBe(true);
+    expect(snap.glance).toMatchObject({ review: expect.stringMatching(/^(due|done)$/) });
+    expect(typeof snap.glance.attention).toBe("number");
+    // Tests never reach the internet for weather.
+    expect(snap.weather).toBeNull();
+
+    // The mic's key is made with it, works for neither the picture nor the connector.
+    expect(voiceToken).toMatch(/^stdr_/);
+    const mic = { authorization: `Bearer ${voiceToken}` };
+    expect((await fetch(`${baseUrl}/api/widget/today`, { headers: mic })).status).toBe(401);
+    expect((await fetch(`${baseUrl}/api/compass/context`, { headers: mic })).status).toBe(401);
 
     // Not a connector key: Compass context and MCP refuse it.
     expect((await fetch(`${baseUrl}/api/compass/context`, { headers: bearer })).status).toBe(401);

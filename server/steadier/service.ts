@@ -2,6 +2,8 @@ import { STEADIER_TIME_ZONE } from "../../shared/time";
 import {
   COMPASS_READ_SCOPE,
   WIDGET_SCOPE,
+  WIDGET_VOICE_SCOPE,
+  isWidgetScope,
   type CompassGrantedScope,
 } from "../../shared/compassConnection";
 import { randomBytes, createHash } from "node:crypto";
@@ -237,7 +239,7 @@ export async function createCompassKey(
     key =>
       key.revokedAt === null &&
       Date.parse(key.expiresAt) > now.getTime() &&
-      key.scope !== WIDGET_SCOPE
+      !isWidgetScope(key.scope)
   );
   if (activeKeys.length >= MAX_ACTIVE_COMPASS_KEYS) {
     const error = new Error("At most five active Compass keys are allowed.");
@@ -261,17 +263,28 @@ export async function createCompassKey(
 /** A widget key lasts a year; the phone shows "Reconnect" when it lapses. */
 export const WIDGET_KEY_LIFETIME_MS = 365 * 24 * 60 * 60 * 1000;
 export const WIDGET_KEY_LABEL = "Home screen widget";
+export const WIDGET_VOICE_KEY_LABEL = "Home screen widget mic";
 
 /** One widget key per owner: making a new one revokes the old. Shown once. */
 export async function createWidgetKey(
   repository: SteadierRepository,
   userId: number,
   now = new Date()
-): Promise<{ token: string; info: CompassKeyInfo }> {
+): Promise<{ token: string; info: CompassKeyInfo; voiceToken: string }> {
   for (const key of await repository.listCompassKeys(userId)) {
-    if (key.scope === WIDGET_SCOPE && key.revokedAt === null)
+    if (isWidgetScope(key.scope) && key.revokedAt === null)
       await repository.revokeCompassKey(userId, key.id, now);
   }
+  // The mic's key: voice only, made and revoked together with the widget's.
+  const voiceToken = createCompassToken();
+  await repository.createCompassKey({
+    userId,
+    tokenHash: hashCompassToken(voiceToken),
+    label: WIDGET_VOICE_KEY_LABEL,
+    createdAt: now,
+    expiresAt: new Date(now.getTime() + WIDGET_KEY_LIFETIME_MS),
+    scope: WIDGET_VOICE_SCOPE,
+  });
   const token = createCompassToken();
   const info = await repository.createCompassKey({
     userId,
@@ -281,15 +294,15 @@ export async function createWidgetKey(
     expiresAt: new Date(now.getTime() + WIDGET_KEY_LIFETIME_MS),
     scope: WIDGET_SCOPE,
   });
-  return { token, info };
+  return { token, info, voiceToken };
 }
 
 export async function authenticateCompassToken(
   repository: SteadierRepository,
   authorization: string | undefined,
   now = new Date(),
-  /** "widget": accept ONLY a widget key. Default: never accept one. */
-  accept: "connector" | "widget" = "connector"
+  /** "widget" / "widget-voice": accept ONLY that widget key. Default: never accept either. */
+  accept: "connector" | "widget" | "widget-voice" = "connector"
 ): Promise<{ userId: number; key: CompassKeyInfo }> {
   const match = /^Bearer (stdr_[A-Za-z0-9_-]{40,})$/.exec(authorization ?? "");
   if (!match) {
@@ -304,7 +317,9 @@ export async function authenticateCompassToken(
     !stored ||
     stored.revokedAt !== null ||
     Date.parse(stored.expiresAt) <= now.getTime() ||
-    (stored.scope === WIDGET_SCOPE) !== (accept === "widget")
+    (accept === "connector"
+      ? isWidgetScope(stored.scope)
+      : stored.scope !== (accept === "widget" ? WIDGET_SCOPE : WIDGET_VOICE_SCOPE))
   ) {
     const error = new Error("Invalid Compass token.");
     error.name = "CompassAuthenticationError";

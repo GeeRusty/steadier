@@ -1,6 +1,9 @@
 import type { Express, Request, Response } from "express";
 import type { CloudRecord } from "../../shared/cloud";
-import { COMPASS_READ_SCOPE, COMPASS_READ_WRITE_SCOPE, WIDGET_SCOPE } from "../../shared/compassConnection";
+import { COMPASS_READ_SCOPE, COMPASS_READ_WRITE_SCOPE, WIDGET_SCOPE, isWidgetScope } from "../../shared/compassConnection";
+import { attentionCounts, attentionTotal } from "../../client/src/domain/attentionCount";
+import { reviewStatus } from "../../client/src/domain/review";
+import { readWeather, type WeatherReader } from "./weather";
 import { widgetSnapshot } from "../../client/src/domain/widget";
 import { adelaideClock } from "../../client/src/domain/time";
 import { sdk } from "../_core/sdk";
@@ -52,6 +55,8 @@ export type SteadierRouteDependencies = {
   changes?: WorkspaceChangeRepository;
   calendar?: CalendarFeedRepository;
   authenticateSession?: (request: Request) => Promise<SteadierSessionUser>;
+  /** Widget weather. Tests pass their own; production reads Open-Meteo. */
+  weather?: WeatherReader;
 };
 
 class HttpError extends Error {
@@ -258,6 +263,8 @@ export function registerSteadierRoutes(
   const repository = dependencies.repository ?? production!;
   const changes: WorkspaceChangeRepository | null =
     dependencies.changes ?? production ?? null;
+  // Tests never reach the internet: weather only when production repositories are in use.
+  const readWidgetWeather: WeatherReader = dependencies.weather ?? (production ? readWeather : async () => null);
   const requireChanges = (): WorkspaceChangeRepository => {
     if (!changes) throw new HttpError(503, { code: "UNAVAILABLE" });
     return changes;
@@ -360,7 +367,7 @@ export function registerSteadierRoutes(
       const keys = await repository.listCompassKeys(user.id);
       response
         .status(200)
-        .json({ keys: keys.filter(key => key.scope !== WIDGET_SCOPE) });
+        .json({ keys: keys.filter(key => !isWidgetScope(key.scope)) });
     })
   );
 
@@ -435,7 +442,7 @@ export function registerSteadierRoutes(
       requireCookieWriteRequest(request);
       const now = new Date();
       for (const key of await repository.listCompassKeys(user.id)) {
-        if (key.scope === WIDGET_SCOPE && key.revokedAt === null)
+        if (isWidgetScope(key.scope) && key.revokedAt === null)
           await repository.revokeCompassKey(user.id, key.id, now);
       }
       response.status(200).json({ ok: true });
@@ -460,9 +467,16 @@ export function registerSteadierRoutes(
       const record = await cloudRecordForUser(repository, userId);
       const now = new Date();
       const { date, minutes } = adelaideClock(now);
+      const pending = changes ? (await changes.listPendingDeletes(userId, "pending").catch(() => [])).length : 0;
+      const workspace = record.workspace;
+      const glance = {
+        attention: attentionTotal(attentionCounts(workspace, workspace.tasks, date, minutes, pending)),
+        review: reviewStatus(workspace, date).due ? ("due" as const) : ("done" as const),
+      };
+      const weather = await readWidgetWeather().catch(() => null);
       response
         .status(200)
-        .json(widgetSnapshot(record.workspace, record.workspace.tasks, date, minutes, now));
+        .json(widgetSnapshot(workspace, workspace.tasks, date, minutes, now, { glance, weather }));
     })
   );
 

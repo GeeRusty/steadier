@@ -15,8 +15,12 @@ import type { Task, Workspace } from "./types";
 import { clockAmPm, minutesToTime } from "./time";
 import { todayPlan, type TodayRow } from "./todayPlan";
 import { placesOf } from "./places";
+import { buildCalendar, dateRange } from "./calendarModel";
+import { shiftDays } from "./time";
 
-export const WIDGET_SNAPSHOT_VERSION = 1;
+export const WIDGET_SNAPSHOT_VERSION = 2;
+/** Days after today the barrel rolls on into, with less detail. */
+export const WIDGET_AHEAD_DAYS = 3;
 /** How far ahead frames are worked out. Past this the phone needs a fetch. */
 export const WIDGET_FRAME_HORIZON_MINUTES = 4 * 60;
 
@@ -29,6 +33,8 @@ export interface WidgetChip {
 export interface WidgetLine {
   text: string;
   chip: WidgetChip | null;
+  /** The task the line is about, so a tap can open it. */
+  taskId?: string | null;
 }
 
 /**
@@ -59,6 +65,49 @@ export interface WidgetBlock {
   done: boolean;
   slipped: boolean;
   clash: boolean;
+  taskId?: string;
+}
+
+/** One booking on a day, for the barrel and the day line. */
+export interface WidgetDayItem {
+  taskId: string;
+  start: number;
+  end: number;
+  /** Honest likely end (today only; else the planned end). */
+  likelyEnd: number;
+  title: string;
+  place: string | null;
+  /** Today only. */
+  leaveBy: number | null;
+  done: boolean;
+  slipped: boolean;
+  clash: boolean;
+  chips: WidgetChip[];
+}
+
+export interface WidgetDay {
+  date: string;
+  /** "Today", "Tomorrow", "Wed 2 Dec". */
+  label: string;
+  items: WidgetDayItem[];
+}
+
+/** The quiet bottom row. Needs attention is the only number. */
+export interface WidgetGlance {
+  attention: number;
+  /** A word, never a count: "due" or "done". */
+  review: "due" | "done";
+}
+
+export interface WidgetWeather {
+  /** ISO time the weather was read. */
+  at: string;
+  temp: number;
+  text: string;
+  high: number | null;
+  low: number | null;
+  /** Chance of rain today, percent. */
+  rain: number | null;
 }
 
 /** One booking still ahead today, for the rest-of-day list. */
@@ -93,6 +142,26 @@ export interface WidgetSnapshot {
    * phone drops each one as its start passes and counts the gaps between.
    */
   rest: WidgetItem[];
+  /** Today first (done ones included), then the next few days. */
+  days: WidgetDay[];
+  glance: WidgetGlance | null;
+  weather: WidgetWeather | null;
+}
+
+export interface WidgetExtras {
+  glance?: WidgetGlance | null;
+  weather?: WidgetWeather | null;
+}
+
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+export function widgetDayLabel(date: string, today: string): string {
+  if (date === today) return "Today";
+  if (date === shiftDays(today, 1)) return "Tomorrow";
+  const [y, m, d] = date.split("-").map(Number);
+  const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return `${DAY_NAMES[weekday]} ${d} ${MONTHS[m - 1]}`;
 }
 
 const clock = (minute: number) => clockAmPm(minutesToTime(minute));
@@ -132,14 +201,16 @@ export function widgetFrame(
     on = {
       text: `On: ${confirmed.task.title}${finish !== null ? ` · likely ${clock(finish)}` : " · finish not known"}`,
       chip: paused ? { text: "paused", red: false } : null,
+      taskId: confirmed.task.id,
     };
   } else if (slipped) {
     on = {
       text: `${slipped.task.title}${slipped.end !== null ? `, due to finish ${clock(slipped.end)}` : ""}`,
       chip: { text: "slipped · not marked", red: false },
+      taskId: slipped.task.id,
     };
   } else if (scheduled) {
-    on = { text: `Scheduled now: ${scheduled.task.title}`, chip: { text: "not started", red: false } };
+    on = { text: `Scheduled now: ${scheduled.task.title}`, chip: { text: "not started", red: false }, taskId: scheduled.task.id };
   } else {
     on = { text: "Nothing on now", chip: null };
     finish = minute;
@@ -201,7 +272,8 @@ export function widgetSnapshot(
   tasks: Task[],
   day: string,
   minute: number,
-  now: Date = new Date()
+  now: Date = new Date(),
+  extras: WidgetExtras = {}
 ): WidgetSnapshot {
   const nowMs = now.getTime();
   const plan = todayPlan(workspace, tasks, day, minute);
@@ -214,6 +286,7 @@ export function widgetSnapshot(
             done: entry.done,
             slipped: entry.slipped,
             clash: entry.row.chips.some(c => c.kind === "clash"),
+            taskId: entry.row.task.id,
           },
         ]
       : []
@@ -258,5 +331,64 @@ export function widgetSnapshot(
     blocks,
     frames,
     rest,
+    days: widgetDays(workspace, tasks, day, plan),
+    glance: extras.glance ?? null,
+    weather: extras.weather ?? null,
   };
+}
+
+/** Today from the same plan as the Today page; later days from the calendar, bookings only. */
+function widgetDays(workspace: Workspace, tasks: Task[], day: string, plan: ReturnType<typeof todayPlan>): WidgetDay[] {
+  const places = placesOf(workspace);
+  const placeName = (task: Task) => {
+    const place = task.placeId ? places.find(p => p.id === task.placeId) : undefined;
+    return place ? `at ${place.name}` : null;
+  };
+  const today: WidgetDayItem[] = plan.agenda.flatMap(entry => {
+    if (entry.kind !== "item" || !entry.fixed || entry.row.start === null) return [];
+    const r = entry.row;
+    const end = r.end ?? r.start! + entry.minutes;
+    return [
+      {
+        taskId: r.task.id,
+        start: r.start!,
+        end,
+        likelyEnd: entry.done ? end : Math.max(end, r.likelyEnd ?? end),
+        title: r.task.title,
+        place: placeName(r.task),
+        leaveBy: entry.done ? null : r.leaveBy,
+        done: entry.done,
+        slipped: entry.slipped,
+        clash: r.chips.some(c => c.kind === "clash"),
+        chips: entry.done ? [] : r.chips.slice(0, 2).map(c => ({ text: c.text, red: c.red })),
+      },
+    ];
+  });
+  const days: WidgetDay[] = [{ date: day, label: "Today", items: today.sort((a, b) => a.start - b.start) }];
+  const later = buildCalendar(tasks, workspace.projects, dateRange(shiftDays(day, 1), WIDGET_AHEAD_DAYS), day, {});
+  const byId = new Map(tasks.map(t => [t.id, t]));
+  for (const cal of later) {
+    const items: WidgetDayItem[] = cal.timed
+      .filter(i => i.start !== undefined && i.taskId && i.fixed !== false && (i.kind === "slot" || i.kind === "projected") && !i.done)
+      .map(i => {
+        const task = byId.get(i.taskId!);
+        const end = i.start! + Math.max(5, i.minutes ?? 30);
+        return {
+          taskId: i.taskId!,
+          start: i.start!,
+          end,
+          likelyEnd: end,
+          title: i.title,
+          place: task ? placeName(task) : null,
+          leaveBy: null,
+          done: false,
+          slipped: false,
+          clash: false,
+          chips: [],
+        };
+      })
+      .sort((a, b) => a.start - b.start);
+    days.push({ date: cal.date, label: widgetDayLabel(cal.date, day), items });
+  }
+  return days;
 }

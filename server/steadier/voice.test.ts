@@ -23,6 +23,7 @@ const intent = (over: Partial<VoiceIntent>): VoiceIntent => ({
   intent: "unclear",
   tasks: [],
   task_id: null,
+  extra_minutes: null,
   new_date: null,
   new_time: null,
   new_minutes: null,
@@ -275,5 +276,50 @@ describe("voice: ideas", () => {
     expect(spokenIdea("an idea learn welding")).toBe("learn welding");
     expect(spokenIdea("ideally call Sam tomorrow")).toBeNull();
     expect(spokenIdea("call Sam about the idea")).toBeNull();
+  });
+});
+
+describe("voice: keep going (widget mic)", () => {
+  // 1:00 pm in Adelaide; a 12:00 booking for 45 min has slipped by 15 min.
+  function bookedAt(title: string, time: string, minutes: number): Workspace {
+    const w = withTasks(title);
+    w.tasks[0].schedule = { ...w.tasks[0].schedule, date: TODAY, time, minutes, fixed: true };
+    return w;
+  }
+
+  it("stretches the slipped booking, not the next one, after a yes", () => {
+    const w = bookedAt("Fix the gate", "12:00", 45);
+    const next = withTasks("Quote").tasks[0];
+    next.schedule = { ...next.schedule, date: TODAY, time: "13:00", minutes: 60, fixed: true };
+    w.tasks.push(next);
+    const outcome = proposalFromIntent(intent({ intent: "keep_going", extra_minutes: 20 }), w, TODAY, 13 * 60) as {
+      proposal: Proposal;
+    };
+    expect(outcome.proposal).toMatchObject({ kind: "keep_going", title: "Fix the gate", until: 13 * 60 + 20 });
+    expect(confirmationSpeech(outcome.proposal, TODAY)).toBe("Keep going on Fix the gate until 1 20 pm?");
+    // Nothing changes until the confirm step runs.
+    expect(w.tasks[0].schedule.minutes).toBe(45);
+    const saved = apply(w, outcome.proposal).tasks.find(t => t.title === "Fix the gate")!;
+    expect(saved.schedule.minutes).toBe(80);
+    expect(saved.history.at(-1)?.text).toContain("kept going");
+  });
+
+  it("asks which task when nothing is on now", () => {
+    const w = withTasks("Buy milk");
+    expect(proposalFromIntent(intent({ intent: "keep_going", extra_minutes: 20 }), w, TODAY, 13 * 60)).toEqual({
+      problem: "Nothing's on now, so there's nothing to keep going with. Which task?",
+    });
+  });
+
+  it("gives at least 15 more minutes and says no for an unbooked task", () => {
+    const w = bookedAt("Fix the gate", "12:30", 60);
+    const outcome = proposalFromIntent(intent({ intent: "keep_going", extra_minutes: 5 }), w, TODAY, 13 * 60) as {
+      proposal: Proposal & { until: number };
+    };
+    expect(outcome.proposal.until).toBe(13 * 60 + 15);
+    const loose = withTasks("Think about it");
+    expect(
+      proposalFromIntent(intent({ intent: "keep_going", task_id: loose.tasks[0].id }), loose, TODAY, 13 * 60)
+    ).toEqual({ problem: "Think about it isn't booked today, so there's no block to stretch." });
   });
 });

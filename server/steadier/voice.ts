@@ -36,6 +36,8 @@ import {
   startCaptureSession,
 } from "../../client/src/domain/captureTo";
 import { settleCardState } from "../../client/src/domain/taskCard";
+import { keepGoing, todayPlan } from "../../client/src/domain/todayPlan";
+import { authenticateCompassToken } from "./service";
 import { adelaideTimestamp } from "../../shared/time";
 import { claudeHelp, type HelpAnswerer } from "./guide";
 export { VOICE_MODEL };
@@ -57,9 +59,10 @@ const SpokenTask = z.object({
 });
 
 export const VoiceIntent = z.object({
-  intent: z.enum(["add_tasks", "add_idea", "mark_done", "move_task", "shopping_add", "add_note", "help", "whats_next", "today", "unclear"]),
+  intent: z.enum(["add_tasks", "add_idea", "mark_done", "move_task", "keep_going", "shopping_add", "add_note", "help", "whats_next", "today", "unclear"]),
   tasks: z.array(SpokenTask).describe("add_tasks only: one entry per separate thing to do. Empty otherwise."),
-  task_id: z.string().nullable().describe("mark_done / move_task: the id of the matching open task from the list given. null otherwise."),
+  task_id: z.string().nullable().describe("mark_done / move_task: the id of the matching open task from the list given. keep_going: only if they named a task. null otherwise."),
+  extra_minutes: z.number().int().nullable().describe("keep_going: how many more minutes they said ('another twenty' = 20). null if not said."),
   new_date: z.string().nullable().describe("move_task: the new YYYY-MM-DD."),
   new_time: z.string().nullable().describe("move_task: the new HH:MM, or null for any time that day."),
   new_minutes: z.number().int().nullable().describe("move_task: a new length in minutes only if they said one."),
@@ -112,6 +115,16 @@ export const Proposal = z.discriminatedUnion("kind", [
       minutes: z.number().int().min(5).max(1440).nullable(),
     })
     .strict(),
+  z
+    .object({
+      kind: z.literal("keep_going"),
+      taskId: z.string().min(1).max(128),
+      title: z.string().max(300),
+      /** Minute of the day the block will now end (Adelaide). */
+      until: z.number().int().min(0).max(24 * 60 - 1),
+      date: DATE,
+    })
+    .strict(),
   z.object({ kind: z.literal("add_note"), text: z.string().trim().min(1).max(10000), date: DATE }).strict(),
   z
     .object({
@@ -150,6 +163,7 @@ Intents:
 - shopping_add: they want things on a shopping list ("add eggs and bread to the shopping list", "we need milk"). One entry per item, in their words, without quantities words like "some".
 - add_note: they want to note something down rather than do it ("note: car's making a rattle", "make a note that the plumber said Tuesday", "journal: good day today"). A note never becomes a task. Put their words in note_text.
 - help: they ask how to use Steadier or what part of it is for ("how do I move a task", "what's the Compass map", "where are my notes"). Put the question in help_question.
+- keep_going: they're still working on what they're on now and want more time ("still on this one, another twenty", "need half an hour more on this"). Put the extra time in extra_minutes. Only fill task_id if they name a different task.
 - whats_next: "what's next", "what am I doing now".
 - today: "what's on today", "what have I got today".
 - unclear: anything else, with a short spoken question in clarify.
@@ -216,8 +230,37 @@ function draftFromSpoken(task: z.infer<typeof SpokenTask>, today: string): TaskD
   return parsed.data.time && !parsed.data.date ? { ...parsed.data, date: today } : parsed.data;
 }
 
-export function proposalFromIntent(intent: VoiceIntent, workspace: Workspace | null, today: string): ProposalOutcome | null {
+/**
+ * "This one" for Keep going: what's confirmed on (focus), else the booking
+ * that slipped, else the booking scheduled now. Same order as the widget, so
+ * a slipped job is never passed over for the next one.
+ */
+export function currentTask(workspace: Workspace, today: string, minute: number): Task | null {
+  const plan = todayPlan(workspace, workspace.tasks, today, minute);
+  const confirmed = plan.now.find(r => r.mode === "focus" || r.focusRunning !== undefined);
+  const scheduled = plan.now.find(r => r.mode === "block");
+  return confirmed?.task ?? plan.slipped[0]?.task ?? scheduled?.task ?? null;
+}
+
+export function proposalFromIntent(
+  intent: VoiceIntent,
+  workspace: Workspace | null,
+  today: string,
+  minute: number | null = null
+): ProposalOutcome | null {
   switch (intent.intent) {
+    case "keep_going": {
+      if (!workspace || minute === null) return { problem: "I couldn't tell which task you're on." };
+      const named = intent.task_id ? openTasks(workspace).find(t => t.id === intent.task_id) : undefined;
+      const task = named ?? currentTask(workspace, today, minute);
+      if (!task) return { problem: "Nothing's on now, so there's nothing to keep going with. Which task?" };
+      if (task.schedule.date !== today || !task.schedule.time)
+        return { problem: `${task.title} isn't booked today, so there's no block to stretch.` };
+      if (task.schedule.repeat) return { problem: `${task.title} repeats, so stretch it in the app.` };
+      const extra = Math.min(240, Math.max(15, intent.extra_minutes ?? 15));
+      const until = Math.min(24 * 60 - 1, minute + extra);
+      return { proposal: { kind: "keep_going", taskId: task.id, title: task.title, until, date: today } };
+    }
     case "add_tasks": {
       const drafts = intent.tasks.map(task => draftFromSpoken(task, today)).filter((d): d is TaskDraft => d !== null);
       if (!drafts.length) return { problem: "What should I call the task?" };
@@ -329,6 +372,8 @@ export function confirmationSpeech(p: Proposal, today: string, workspace: Worksp
     }
     case "mark_done":
       return `Mark ${p.title} as done?`;
+    case "keep_going":
+      return `Keep going on ${p.title} until ${spokenTime(hhmm(p.until))}?`;
     case "move_task":
       return `Move ${p.title} to ${spokenDate(p.date, today)}${p.time ? ` at ${spokenTime(p.time)}` : ", any time"}${p.minutes ? `, for ${spokenLength(p.minutes)}` : ""}?`;
     case "shopping_add":
@@ -350,6 +395,12 @@ function todaysTimed(workspace: Workspace, today: string): TimedItem[] {
     .filter((item): item is typeof item & { start: number } => item.start !== undefined && (item.kind === "slot" || item.kind === "projected"))
     .map(item => ({ title: item.title, start: item.start, minutes: item.minutes, done: item.done }))
     .sort((a, b) => a.start - b.start);
+}
+
+function timeEnd(task: Task): number | null {
+  if (!task.schedule.time) return null;
+  const [h, m] = task.schedule.time.split(":").map(Number);
+  return h * 60 + m + (task.schedule.minutes ?? 0);
 }
 
 function hhmm(minutes: number): string {
@@ -452,6 +503,22 @@ export function planVoiceProposal(workspace: Workspace, p: Proposal, now: Date):
       const planned = planSetTaskTime(workspace, task.id, schedule, "Moved by voice.", now, "claude");
       return { ...planned, result: { speech: "Moved." } };
     }
+    case "keep_going": {
+      const task = openTasks(workspace).find(t => t.id === p.taskId);
+      if (!task) throw new ChangeError("NOT_FOUND", "That task is done or no longer there.");
+      const clock = adelaideClock(now);
+      if (clock.date !== p.date || task.schedule.date !== p.date || !task.schedule.time)
+        throw new ChangeError("INVALID_CHANGE", "That booking has changed, so nothing was saved.");
+      const stamp = adelaideTimestamp(now);
+      const kept = keepGoing(task, p.date, clock.minutes, p.until, stamp);
+      const tasks = workspace.tasks.map(t => (t.id === task.id ? kept : t));
+      const end = timeEnd(kept);
+      return {
+        workspace: { ...workspace, tasks },
+        summary: `Kept going on ${task.title} by voice`,
+        result: { speech: end !== null ? `Done. ${task.title} now runs until ${spokenTime(hhmm(end))}.` : "Done." },
+      };
+    }
     case "add_idea": {
       // Confirmed by the owner before it runs, so it's theirs (no "added by Claude" label).
       const planned = planAddFrontOfMind(workspace, p.title, p.note ?? undefined, now, "owner", "By voice.");
@@ -507,7 +574,21 @@ function overLimit(userId: number, limit = 120, windowMs = 60 * 60_000): boolean
   return b.count > limit;
 }
 
-async function signedInUserId(req: Request): Promise<number | null> {
+/** The widget's mic sends its own voice-only key; everyone else signs in. */
+export type VoiceKeyCheck = (authorization: string) => Promise<number | null>;
+
+const productionVoiceKey: VoiceKeyCheck = async authorization => {
+  try {
+    return (await authenticateCompassToken(createProductionRepository(), authorization, new Date(), "widget-voice")).userId;
+  } catch {
+    return null;
+  }
+};
+
+async function signedInUserId(req: Request, voiceKey: VoiceKeyCheck = productionVoiceKey): Promise<number | null> {
+  const authorization = req.get("authorization");
+  // A bearer key never falls back to the cookie, and only the mic's key is accepted.
+  if (authorization) return /^Bearer stdr_/.test(authorization) ? voiceKey(authorization) : null;
   try {
     const user = await sdk.authenticateRequest(req);
     return user.isCron || !Number.isSafeInteger(user.id) || user.id <= 0 ? null : user.id;
@@ -520,17 +601,24 @@ const NO_WORKSPACE_SPEECH = "Open Steadier and let it sync once, then try again.
 
 export function registerVoiceRoutes(
   app: Express,
-  deps: { changes?: WorkspaceChangeRepository; interpret?: Interpreter; help?: HelpAnswerer; now?: () => Date } = {}
+  deps: {
+    changes?: WorkspaceChangeRepository;
+    interpret?: Interpreter;
+    help?: HelpAnswerer;
+    now?: () => Date;
+    voiceKey?: VoiceKeyCheck;
+  } = {}
 ) {
   const changes = deps.changes ?? createProductionRepository();
   const interpret = deps.interpret ?? claudeInterpreter;
   const help = deps.help ?? claudeHelp;
   const now = deps.now ?? (() => new Date());
+  const voiceKey = deps.voiceKey ?? (deps.changes ? async () => null : productionVoiceKey);
   const send = (res: Response, status: number, body: unknown) =>
     res.status(status).set("Cache-Control", "no-store").json(body);
 
   app.post("/api/voice/interpret", async (req, res) => {
-    const userId = await signedInUserId(req);
+    const userId = await signedInUserId(req, voiceKey);
     if (!userId) return send(res, 401, { speech: "Please sign in to Steadier first." });
     if (!deps.interpret && !process.env.ANTHROPIC_API_KEY)
       return send(res, 503, { speech: "The voice assistant isn't set up yet." });
@@ -628,7 +716,7 @@ export function registerVoiceRoutes(
       }
       reply = { kind: "answer", speech: answer?.slice(0, 900) || "I'm not sure. Open the Guide page from the voice screen for the full manual." };
     } else {
-      const outcome = proposalFromIntent(intent, workspace, today);
+      const outcome = proposalFromIntent(intent, workspace, today, adelaideClock(current).minutes);
       if (outcome && "proposal" in outcome) {
         let proposal = outcome.proposal;
         if (proposal.kind === "add_tasks") {
@@ -648,14 +736,14 @@ export function registerVoiceRoutes(
   });
 
   app.get("/api/voice/session", async (req, res) => {
-    const userId = await signedInUserId(req);
+    const userId = await signedInUserId(req, voiceKey);
     if (!userId) return send(res, 401, { session: null });
     const stored = await changes.readWorkspace(userId).catch(() => null);
     send(res, 200, { session: stored ? captureSessionProject(stored.workspace)?.title ?? null : null });
   });
 
   app.post("/api/voice/confirm", async (req, res) => {
-    const userId = await signedInUserId(req);
+    const userId = await signedInUserId(req, voiceKey);
     if (!userId) return send(res, 401, { speech: "Please sign in to Steadier first." });
     const parsed = Proposal.safeParse(req.body?.proposal);
     if (!parsed.success) return send(res, 400, { speech: "That didn't look right, so nothing was saved." });

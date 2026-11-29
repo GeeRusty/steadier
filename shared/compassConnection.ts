@@ -20,6 +20,15 @@ export const COMPASS_OFFLINE_SCOPE = "offline_access";
  * else. Never accepted by the connector (MCP) or Compass read routes.
  */
 export const WIDGET_SCOPE = "steadier:widget";
+/**
+ * The widget's mic key: may only ask the voice assistant and save what the
+ * owner says yes to (/api/voice/*). Never accepted anywhere else.
+ */
+export const WIDGET_VOICE_SCOPE = "steadier:widget-voice";
+/** Either widget key: managed on its own, never a connector key. */
+export function isWidgetScope(scope: string | null | undefined): boolean {
+  return scope === WIDGET_SCOPE || scope === WIDGET_VOICE_SCOPE;
+}
 /** Granted string for a connector that may read and make guarded changes. */
 export const COMPASS_READ_WRITE_SCOPE = "steadier:read steadier:write";
 export type CompassGrantedScope =

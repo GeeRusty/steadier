@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import LinkCheckView, { LINK_CHECK_INFO, linkCheckSpeech } from "../components/steadier/LinkCheckView";
-import { linkCheckCount } from "../domain/linkCheck";
-import { captureAtText, pastDueOffToday, todayPlan, todayTaskIds } from "../domain/todayPlan";
+import { attentionCounts } from "../domain/attentionCount";
+import { captureAtText } from "../domain/todayPlan";
 import TodayPlanView from "../components/steadier/TodayPlanView";
 import OverviewView, { type AttentionItem } from "../components/steadier/OverviewView";
 import { kindCounts } from "../domain/todayStates";
@@ -66,7 +66,7 @@ import {
   type TaskAutosaveCloudState,
   type TaskAutosaveSaveResult,
 } from "../domain/taskAutosave";
-import { ASSETS_INFO_MORE, linkUpkeepTask, upkeepDraftTitle, upkeepForTask, upkeepDue, type UpkeepItem } from "../domain/assets";
+import { ASSETS_INFO_MORE, linkUpkeepTask, upkeepDraftTitle, upkeepForTask, type UpkeepItem } from "../domain/assets";
 import { setRoutineChecklistItem } from "../domain/routineRunner";
 import {
   appendEvidenceEntry,
@@ -253,7 +253,6 @@ import { addFrontOfMind, FRONT_OF_MIND_INFO_MORE, FRONT_OF_MIND_PROMISE, markBec
 import type { FrontOfMindItem } from "../domain/types";
 import {
   isIdea,
-  notReadyTasks,
   settleCardState,
 } from "../domain/taskCard";
 const nav: { id: View; title: string; Icon: typeof CircleDot }[] = [
@@ -424,13 +423,22 @@ export default function Home() {
     !!consentTicket && /^[A-Za-z0-9_-]{32,128}$/.test(consentTicket);
   // The home screen widget opens /?open=board: Calendar on the Board view.
   const [openBoard] = useState(() => new URLSearchParams(window.location.search).get("open") === "board");
+  // Tapping a task on the widget opens /?open=task&id=…: that task's card, on Today.
+  const [widgetTaskId, setWidgetTaskId] = useState<string | null>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get("open") === "task" ? params.get("id") : null;
+    return id && /^[A-Za-z0-9:_-]{1,128}$/.test(id) ? id : null;
+  });
   const [view, setView] = useState<View>(openBoard ? "calendar" : "attention");
   useEffect(() => {
-    if (!openBoard) return;
+    if (!openBoard && !widgetTaskId) return;
     const url = new URL(window.location.href);
     url.searchParams.delete("open");
+    url.searchParams.delete("id");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-  }, [openBoard]);
+    // Only on first load: the link is used once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [appearance, setAppearance] = useState<Appearance>(() => readAppearance());
   const [context, setContext] = useState<Context>("anywhere");
   const [minutes, setMinutes] = useState(0);
@@ -516,6 +524,18 @@ export default function Home() {
     setEditing(task);
     setTaskPanelMode("view");
   };
+  useEffect(() => {
+    if (!widgetTaskId) return;
+    const task = tasks.find(t => t.id === widgetTaskId);
+    // Wait for the saved workspace to arrive; if the task has gone, just show Today.
+    if (task) {
+      openTaskView(task);
+      setWidgetTaskId(null);
+    } else if (store.cloud.status === "synced") {
+      setWidgetTaskId(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [widgetTaskId, tasks, store.cloud.status]);
   const openTaskEditor = (task: Task) => {
     setEditing(task);
     setTaskPanelMode("edit");
@@ -2135,17 +2155,18 @@ export default function Home() {
   const attentionItems: AttentionItem[] = (() => {
     if (view !== "attention") return [];
     const clock = adelaideClock();
-    const onToday = todayTaskIds(todayPlan(store.workspace, tasks, clock.date, clock.minutes));
+    // Shared with the home screen widget, so both show the same number.
+    const counts = attentionCounts(store.workspace, tasks, clock.date, clock.minutes, pendingDeleteCount);
     return [
-      { key: "review", label: "Review due", count: liveResult.reviewDue.length, onOpen: () => navigate("review") },
-      { key: "linkcheck", label: "Link check", count: linkCheckCount(store.workspace), onOpen: () => navigate("linkcheck") },
-      { key: "weekly", label: "Weekly review", count: reviewStatus(store.workspace, clock.date).due ? 1 : 0, onOpen: () => navigate("weekly") },
-      { key: "sort", label: "Sort (not set up)", count: notReadyTasks(tasks).length, onOpen: () => navigate("sort") },
-      { key: "unplaced", label: "Unplaced", count: orphanReport(tasks).count, onOpen: () => setOrphanOpen(true) },
+      { key: "review", label: "Review due", count: counts.review, onOpen: () => navigate("review") },
+      { key: "linkcheck", label: "Link check", count: counts.linkcheck, onOpen: () => navigate("linkcheck") },
+      { key: "weekly", label: "Weekly review", count: counts.weekly, onOpen: () => navigate("weekly") },
+      { key: "sort", label: "Sort (not set up)", count: counts.sort, onOpen: () => navigate("sort") },
+      { key: "unplaced", label: "Unplaced", count: counts.unplaced, onOpen: () => setOrphanOpen(true) },
       {
         key: "upkeep",
         label: "Upkeep due",
-        count: upkeepDue(store.workspace, clock.date).length,
+        count: counts.upkeep,
         onOpen: () => navigate("assets"),
         detail: (
           <UpkeepDueList
@@ -2161,11 +2182,11 @@ export default function Home() {
           />
         ),
       },
-      { key: "pastdue", label: "Past due", count: pastDueOffToday(tasks, clock.date, onToday).length, onOpen: () => openAll("pastdue") },
+      { key: "pastdue", label: "Past due", count: counts.pastdue, onOpen: () => openAll("pastdue") },
       {
         key: "claude",
         label: "AI requests",
-        count: pendingDeleteCount,
+        count: counts.claude,
         onOpen: () => document.getElementById("overview-claude")?.scrollIntoView({ behavior: "smooth", block: "start" }),
       },
     ];

@@ -192,6 +192,15 @@ describe("Chips: only what's off normal, max two, grey unless it clashes", () =>
     expect(taskChips(a, { day: DAY, minute: at(9), lastReviewDate: null })).toEqual([]);
   });
 
+  it("no overdue chip when a past-deadline task is booked today or later", () => {
+    const today = { ...booked("Revisit this", "18:15", 15), deadline: "2026-11-10" };
+    expect(taskChips(today, { day: DAY, minute: at(9), lastReviewDate: null }).map(c => c.kind)).not.toContain("overdue");
+    const later = { ...today, schedule: { ...today.schedule, date: "2026-11-20" } };
+    expect(taskChips(later, { day: DAY, minute: at(9), lastReviewDate: null }).map(c => c.kind)).not.toContain("overdue");
+    const dayOnly = { ...today, schedule: { ...today.schedule, time: null } };
+    expect(taskChips(dayOnly, { day: DAY, minute: at(9), lastReviewDate: null }).map(c => c.text)).toContain("overdue 2d");
+  });
+
   it("moved 3× and overdue are grey; at most two", () => {
     const t = {
       ...booked("Old job", null),

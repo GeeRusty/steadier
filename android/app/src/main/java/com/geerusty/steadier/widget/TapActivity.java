@@ -9,12 +9,21 @@ import android.os.Build;
 import android.os.Bundle;
 import com.geerusty.steadier.R;
 
-/** Tapping the widget: open Calendar › Board in the app, and refresh soon after. */
+/**
+ * Tapping the widget: a task opens that task in the app (/?open=task&id=…);
+ * anywhere else opens Calendar › Board. Then the widget refreshes soon after.
+ */
 public class TapActivity extends Activity {
+    static final String EXTRA_TASK = "taskId";
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.launchUrl) + "?open=board"));
+        String taskId = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_TASK);
+        String path = taskId != null && taskId.matches("[A-Za-z0-9:_-]{1,128}")
+            ? "?open=task&id=" + Uri.encode(taskId)
+            : "?open=board";
+        Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.launchUrl) + path));
         open.setPackage(getPackageName());
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
@@ -27,16 +36,21 @@ public class TapActivity extends Activity {
         finish();
     }
 
-    /** For list rows: each row fills this in, so it must be mutable on Android 12+. */
-    static PendingIntent templateIntent(Context context) {
-        Intent intent = new Intent(context, TapActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-        return PendingIntent.getActivity(context, 2, intent, flags);
+    private static int flags() {
+        return PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
     }
 
-    static PendingIntent pendingIntent(Context context) {
+    static PendingIntent boardIntent(Context context) {
         Intent intent = new Intent(context, TapActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
-        return PendingIntent.getActivity(context, 1, intent, flags);
+        return PendingIntent.getActivity(context, 1, intent, flags());
+    }
+
+    /** One per task: the data URI keeps each task's intent separate. */
+    static PendingIntent taskIntent(Context context, String taskId) {
+        Intent intent = new Intent(context, TapActivity.class)
+            .setData(Uri.parse("steadier-widget://task/" + Uri.encode(taskId)))
+            .putExtra(EXTRA_TASK, taskId)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return PendingIntent.getActivity(context, 3, intent, flags());
     }
 }

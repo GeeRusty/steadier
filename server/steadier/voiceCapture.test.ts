@@ -56,6 +56,7 @@ const tasksIntent = (titles: string[]): VoiceIntent => ({
   intent: "add_tasks",
   tasks: titles.map(title => ({ title, date: null, time: null, minutes: null, remind_minutes_before: null })),
   task_id: null,
+  extra_minutes: null,
   new_date: null,
   new_time: null,
   new_minutes: null,
@@ -69,11 +70,12 @@ const tasksIntent = (titles: string[]): VoiceIntent => ({
   clarify: null,
 });
 
-async function serve(changes: FakeChanges, heard: string[]) {
+async function serve(changes: FakeChanges, heard: string[], voiceKey?: (authorization: string) => Promise<number | null>) {
   const app = express();
   app.use(express.json());
   registerVoiceRoutes(app, {
     changes,
+    voiceKey,
     interpret: async message => {
       const said = JSON.parse(/They said: (.*)$/m.exec(message)![1]) as string;
       heard.push(said);
@@ -136,6 +138,44 @@ describe("capture to a project by voice", () => {
 
       const missing = await say("capture to Narnia");
       expect(missing.speech).toMatch(/no project called Narnia/);
+    } finally {
+      close();
+      spy.mockRestore();
+    }
+  });
+});
+
+describe("the widget mic's key", () => {
+  it("works only with the mic's key, never falls back to a cookie, and still waits for yes", async () => {
+    const changes = new FakeChanges(emptyWorkspace());
+    const heard: string[] = [];
+    const { vi } = await import("vitest");
+    const sdkModule = await import("../_core/sdk");
+    // A signed-in cookie is present, but a wrong bearer key must not borrow it.
+    const spy = vi.spyOn(sdkModule.sdk, "authenticateRequest").mockResolvedValue({ id: 1 } as never);
+    const good = "Bearer stdr_" + "a".repeat(43);
+    const { base, close } = await serve(changes, heard, async auth => (auth === good ? 1 : null));
+    const say = (authorization: string) =>
+      fetch(`${base}/api/voice/interpret`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", authorization },
+        body: JSON.stringify({ text: "fix the gutter" }),
+      });
+    try {
+      expect((await say("Bearer stdr_" + "b".repeat(43))).status).toBe(401);
+      expect((await say("Basic abc")).status).toBe(401);
+      const asked = await say(good);
+      expect(asked.status).toBe(200);
+      const body = (await asked.json()) as { kind: string; proposal: unknown };
+      expect(body.kind).toBe("confirm");
+      expect(changes.stored.workspace.tasks).toHaveLength(0);
+      const saved = await fetch(`${base}/api/voice/confirm`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", authorization: good },
+        body: JSON.stringify({ proposal: body.proposal }),
+      });
+      expect(saved.status).toBe(200);
+      expect(changes.stored.workspace.tasks.map(t => t.title)).toEqual(["fix the gutter"]);
     } finally {
       close();
       spy.mockRestore();
