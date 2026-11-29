@@ -7,6 +7,7 @@ import { registerAndroidAppRoutes } from "./androidApp";
 import { registerVoiceRoutes } from "../steadier/voice";
 import { registerBillScanRoutes } from "../steadier/billScan";
 import { registerPasteSplitRoutes } from "../steadier/pasteSplit";
+import { registerShareTargetRoutes } from "../steadier/shareTarget";
 import { registerVoicePage } from "../steadier/voicePage";
 import { registerGuidePage } from "../steadier/guide";
 import { registerPushRoutes, schedulePushes } from "../steadier/push";
@@ -44,6 +45,8 @@ async function startServer() {
   registerVoiceRoutes(app);
   registerBillScanRoutes(app);
   registerPasteSplitRoutes(app);
+  // Android share sheet: the phone catches shares; this only covers a missed one.
+  registerShareTargetRoutes(app);
   // Owner-scoped data routes must be registered before the Vite/static SPA fallback.
   registerSteadierRoutes(app);
   // Photos on tasks: stored once, outside the workspace (PHOTO_DIR).

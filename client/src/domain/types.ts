@@ -1,4 +1,5 @@
 import type { ProjectTemplate } from "./projectTemplates";
+import type { ItemLink } from "./links";
 import type { PlanningSettings, ProjectSchedule, TaskSchedule } from "./time";
 import type { Imperative, ProjectCompass, TaskCompass } from "./compass";
 import type { WeeklyReview } from "./review";
@@ -293,6 +294,8 @@ export interface Task {
   obligation?: TaskObligationOrigin;
   /** Photo references (2026-11-15). The files live on the server, never in the workspace. */
   photos?: TaskPhoto[];
+  /** A web link kept with the task (29 Nov 2026), e.g. from a share. */
+  link?: ItemLink;
 }
 export interface LinkCheckHold {
   kind: "imperative" | "project";
@@ -423,6 +426,8 @@ export interface DailyLogEntry {
   text: string;
   createdAt: string;
   updatedAt: string;
+  /** A web link kept with the note (29 Nov 2026). */
+  link?: ItemLink;
 }
 /** Read-Do: read each step, then do it. Do-Confirm: do from memory, then confirm. */
 export type ListKind = "read-do" | "do-confirm";
@@ -541,6 +546,8 @@ export interface FrontOfMindItem {
   projectId: string | null;
   imperativeIds: string[];
   history: FrontOfMindEntry[];
+  /** A web link kept with the idea (29 Nov 2026). */
+  link?: ItemLink;
 }
 export interface FrontOfMindStore {
   items: FrontOfMindItem[];

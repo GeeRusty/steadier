@@ -240,6 +240,15 @@ Things you can say:
 
 "Morning" means 9 am, "afternoon" 2 pm, and "evening" 6 pm, unless you say a time.
 
+## Share into Steadier (Android)
+From Chrome, YouTube, a news app or Photos, tap **Share › Steadier** (app version 7 or later).
+- **A link or text** opens the + capture sheet's look with **Task · Idea · Note**. The page title is the wording (edit it); the link sits on its own **Link** line (tap **Remove link** to drop it). Anything else shared goes into the notes. Nothing is saved until you tap **Save**; there's no autosave here. If the text holds several things, **Split into items** shows, as in Paste anything.
+- **A task** lands not ready, for Sort. During a capture session it goes to that project.
+- **The link stays with it:** the task card, the idea and the note show **Open link**, which opens in your browser. Making an idea or a note into a task keeps its link. Only https links are kept; tracking extras (utm_…, fbclid) and anything that looks like a login or token are removed first. Claude sees the link as kept.
+- **No title?** Steadier uses the site name and the end of the address. It never fetches the page.
+- **A photo** asks **Task photo** (a new not-ready task, location removed, as + Photo) or **Scan bill** (read once, never kept).
+- **Signed out?** The share waits up to 30 minutes and opens after you sign in. If a share didn't come through (usually the first open after installing), you'll see "Share it again".
+
 ## Home screen widget (Android)
 
 Add it from your home screen's Widgets list (app version 5 or later). To connect, go to Backups & trial, **Home screen widget**, tap **Connect widget**, then **Send to the widget**. **Disconnect** stops the widget and its mic.

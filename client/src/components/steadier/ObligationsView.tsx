@@ -47,6 +47,9 @@ interface Props {
     task: NonNullable<ReturnType<typeof obligationPreparationTask>>
   ) => void;
   focusId?: string | null;
+  /** A shared photo to read as a bill. */
+  scanFile?: File | null;
+  onScanFileUsed?: () => void;
 }
 
 function dayLabel(value: string): string {
@@ -88,6 +91,8 @@ export default function ObligationsView({
   onMutate,
   onOpenTask,
   focusId = null,
+  scanFile = null,
+  onScanFileUsed,
 }: Props) {
   const obligations = workspace.obligations ?? [];
   const [form, setForm] = useState<Obligation | null>(null);
@@ -343,7 +348,7 @@ export default function ObligationsView({
       </div>
 
       <div className="obligation-scan-row">
-        <ScanBillPanel day={day} readOnly={readOnly} onMutate={onMutate} />
+        <ScanBillPanel day={day} readOnly={readOnly} onMutate={onMutate} initialFile={scanFile} onInitialFileUsed={onScanFileUsed} />
         <label className="check-row small obligation-ai-amounts">
           <input
             type="checkbox"

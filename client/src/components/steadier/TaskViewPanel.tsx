@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import LinkRow from "./LinkRow";
 import { ArrowLeft, CalendarDays, Clock3, MapPin, Pencil, Repeat, Volume2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../ui/dialog";
 import type { Place, Task } from "../../domain/types";
@@ -253,6 +254,7 @@ export default function TaskViewPanel({
           {task.notes.trim()
             ? <p className="task-view-notes">{task.notes}</p>
             : <p className="task-view-empty">No notes yet.</p>}
+          <LinkRow link={task.link} />
         </section>
         {!card && photos}
 

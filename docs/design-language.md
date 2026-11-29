@@ -129,6 +129,12 @@ No other colours carry meaning.
 - **Matching:** active projects whose title contains the name; two matches ask, none match lists the projects. Nothing goes to a wrong project.
 - **Not affected:** Front of Mind ideas, Paste anything, notes, lists, and tasks Claude or Grok add through the connector.
 
+## Share into Steadier
+- **One way in:** a share opens the capture sheet's look with **Task · Idea · Note**. Nothing saves until **Save** (no autosave). Several things offer **Split**, as Paste anything.
+- **The link is kept apart from the wording** (quick add never reads a web address), on its own **Link** line, and stays with the task, idea or note as **Open link** (plain text link, no chip, no colour).
+- **Photos** ask once: **Task photo** (the + Photo rules) or **Scan bill** (the bill scan rules).
+- **Never fetches the page;** https only; tracking and secret-looking parts removed before keeping.
+
 ## Imperatives
 
 - Standard header (page name once, date), the i holds the explanation word for word, the ⋮ (This page) menu has Read aloud, Undo and Theme, as on every page (Theme moved there from App options, 17 Nov); the five tabs and + as everywhere.

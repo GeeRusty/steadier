@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Camera, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { adelaideTimestamp } from "../../../../shared/time";
@@ -18,6 +18,9 @@ interface Props {
   day: string;
   readOnly: boolean;
   onMutate: (change: (workspace: Workspace) => Workspace) => boolean | void;
+  /** A photo shared into Steadier with "Scan bill": read once, then let go. */
+  initialFile?: File | null;
+  onInitialFileUsed?: () => void;
 }
 
 const MAX_SIDE = 2000;
@@ -46,7 +49,7 @@ function dateLabel(kind: ObligationKind): string {
   return kind === "cancel-by" ? "Cancel by" : kind === "renewal" ? "Renewal date" : "Due date";
 }
 
-export default function ScanBillPanel({ day, readOnly, onMutate }: Props) {
+export default function ScanBillPanel({ day, readOnly, onMutate, initialFile, onInitialFileUsed }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState<ScanForm | null>(null);
@@ -90,6 +93,16 @@ export default function ScanBillPanel({ day, readOnly, onMutate }: Props) {
       setBusy(false);
     }
   };
+
+  const sharedRead = useRef(false);
+  useEffect(() => {
+    if (!initialFile || sharedRead.current) return;
+    sharedRead.current = true;
+    onInitialFileUsed?.();
+    void read(initialFile);
+    // Runs once for the shared photo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFile]);
 
   const change = <K extends keyof ScanForm>(key: K, value: ScanForm[K]) =>
     setForm(current => (current ? { ...current, [key]: value } : current));

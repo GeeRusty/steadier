@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import LinkRow from "./LinkRow";
 import type { FrontOfMindItem, Workspace } from "../../domain/types";
 import { adelaideTimestamp } from "../../../../shared/time";
 import { adelaideClock } from "../../domain/time";
@@ -245,6 +246,7 @@ function Row({
             </form>
           )}
           {item.notes && mode === null && <p className="fm-notes">{item.notes}</p>}
+          {mode === null && <LinkRow link={item.link} />}
           {mode === null && (
             <span className="lv-row-actions fm-foot">
               {!readOnly && (

@@ -1,5 +1,8 @@
 /* Steadier offline shell. Registration is intentionally owned by the production app entry point. */
-const CACHE_NAME = 'steadier-shell-v7';
+const CACHE_NAME = 'steadier-shell-v8';
+/** Shared photos wait here for the page (not 'steadier-', so updates never clear it). */
+const SHARE_CACHE = 'share-inbox-v1';
+const SHARE_PHOTO = '/share-inbox/photo';
 const CACHE_PREFIX = 'steadier-';
 const INDEX_PATH = '/index.html';
 const ROOT_PATH = '/';
@@ -105,8 +108,38 @@ async function cacheFirstAsset(request) {
   return cached || fetch(request);
 }
 
+/**
+ * Android's share sheet posts here (the app's share target). Text and the
+ * title go on in the address; one photo waits in the share inbox until the
+ * page picks it up. Nothing is saved until the owner taps Save.
+ */
+async function receiveShare(request) {
+  try {
+    const form = await request.formData();
+    const title = String(form.get('title') || '').slice(0, 300);
+    const text = String(form.get('text') || '').slice(0, 3000);
+    const file = form.getAll('photo').find(f => f && typeof f === 'object' && 'size' in f && f.size > 0 && String(f.type || '').startsWith('image/'));
+    const params = new URLSearchParams({ share: '1' });
+    if (title) params.set('title', title);
+    if (text) params.set('text', text);
+    if (file) {
+      const cache = await caches.open(SHARE_CACHE);
+      await cache.put(SHARE_PHOTO, new Response(file, { headers: { 'Content-Type': file.type || 'image/jpeg', 'X-Shared-At': String(Date.now()) } }));
+      params.set('photo', '1');
+    }
+    return Response.redirect('/?' + params.toString(), 303);
+  } catch {
+    return Response.redirect('/?share=1&shared=lost', 303);
+  }
+}
+
 self.addEventListener('fetch', event => {
   const { request } = event;
+  if (request.method === 'POST') {
+    const target = new URL(request.url);
+    if (target.origin === self.location.origin && target.pathname === '/share') event.respondWith(receiveShare(request));
+    return;
+  }
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);

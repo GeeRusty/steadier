@@ -171,6 +171,10 @@ import AttentionView from "../components/steadier/AttentionView";
 import WorkViews, { REVIEW_ACK_LINE, REVIEW_LIST_INFO, REVIEW_LIST_INFO_TAIL } from "../components/steadier/WorkViews";
 import TaskEditor from "../components/steadier/TaskEditor";
 import CaptureDialog from "../components/steadier/CaptureDialog";
+import ShareSheet from "../components/steadier/ShareSheet";
+import type { ItemLink } from "../domain/links";
+import { parsePendingShare, saveShare, SHARE_QUERY_KEYS, SHARE_STORE_KEY, shareFromQuery, type PendingShare } from "../domain/shareIn";
+import { clearSharedPhoto, takeSharedPhoto } from "../lib/shareInbox";
 import FocusDialog from "../components/steadier/FocusDialog";
 import SettingsView from "../components/steadier/SettingsView";
 import LifeView from "../components/steadier/LifeView";
@@ -429,6 +433,63 @@ export default function Home() {
     const id = params.get("open") === "task" ? params.get("id") : null;
     return id && /^[A-Za-z0-9:_-]{1,128}$/.test(id) ? id : null;
   });
+  // Shared from another app (Android share sheet): kept through sign-in, used once.
+  const [shareLost] = useState(() => new URLSearchParams(window.location.search).get("shared") === "lost");
+  const [pendingShare, setPendingShare] = useState<PendingShare | null>(() => {
+    const fresh = shareFromQuery(window.location.search);
+    try {
+      if (fresh) {
+        window.localStorage.setItem(SHARE_STORE_KEY, JSON.stringify(fresh));
+        return fresh;
+      }
+      return parsePendingShare(window.localStorage.getItem(SHARE_STORE_KEY));
+    } catch {
+      return fresh;
+    }
+  });
+  const [sharePhoto, setSharePhoto] = useState<File | null>(null);
+  const [shareScanFile, setShareScanFile] = useState<File | null>(null);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!SHARE_QUERY_KEYS.some(k => url.searchParams.has(k))) return;
+    for (const k of SHARE_QUERY_KEYS) url.searchParams.delete(k);
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    // Only on first load: a share is used once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (shareLost && !pendingShare) toast("That share didn't come through. Share it again.");
+    if (!pendingShare?.photo) return;
+    let alive = true;
+    void takeSharedPhoto().then(file => {
+      if (!alive) return;
+      if (file) setSharePhoto(file);
+      else {
+        toast("The photo didn't come through. Share it again.");
+        try {
+          window.localStorage.removeItem(SHARE_STORE_KEY);
+        } catch {
+          // Nothing kept.
+        }
+        setPendingShare(null);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+    // Once per share.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingShare?.at]);
+  const closeShare = () => {
+    try {
+      window.localStorage.removeItem(SHARE_STORE_KEY);
+    } catch {
+      // Nothing kept.
+    }
+    void clearSharedPhoto();
+    setSharePhoto(null);
+    setPendingShare(null);
+  };
   const [view, setView] = useState<View>(openBoard ? "calendar" : "attention");
   useEffect(() => {
     if (!openBoard && !widgetTaskId) return;
@@ -473,6 +534,7 @@ export default function Home() {
   const [captureProjectId, setCaptureProjectId] = useState("");
   const [captureInitialText, setCaptureInitialText] = useState("");
   const [captureInitialNotes, setCaptureInitialNotes] = useState("");
+  const [captureLink, setCaptureLink] = useState<ItemLink | null>(null);
   const [captureManualReviewOnly, setCaptureManualReviewOnly] = useState(false);
   const [captureAssetSource, setCaptureAssetSource] = useState<{
     assetId: string;
@@ -905,6 +967,7 @@ export default function Home() {
     const projectId = item.projectId && store.workspace.projects.some(p => p.id === item.projectId) ? item.projectId : "";
     openCapture(false, projectId, item.text, [item.notes, `From Front of Mind (added ${item.createdAt.slice(0, 10)}).`].filter(Boolean).join("\n\n"), true, null);
     setCaptureFomSource(item.id);
+    setCaptureLink(item.link ?? null);
   };
   const saveEvidence = (input: EvidenceInput): boolean => {
     if (!allowed()) return false;
@@ -1660,18 +1723,20 @@ export default function Home() {
     setCaptureManualReviewOnly(manualReviewOnly);
     setCaptureAssetSource(assetSource);
     setCaptureFomSource(null);
+    setCaptureLink(null);
     voice.clear();
     setCapture(true);
     setFocusOpen(false);
     if (listen) voice.start();
   };
-  const openNoteAsTask = (sourceNote: string) => {
+  const openNoteAsTask = (sourceNote: string, link?: ItemLink) => {
     const firstLine = sourceNote.trim().split(/\r?\n/)[0]?.trim() || "";
     const suggestion =
       firstLine.length > 160
         ? `${firstLine.slice(0, 157).trimEnd()}…`
         : firstLine;
     openCapture(false, "", suggestion || "Task from note", sourceNote, true);
+    setCaptureLink(link ?? null);
   };
   /** Upkeep due → an editable task draft linked to the asset; nothing saved until confirmed. */
   const openUpkeepTask = (item: UpkeepItem) => {
@@ -2795,6 +2860,8 @@ export default function Home() {
                     onMutate={store.mutate}
                     onOpenTask={openTaskView}
                     focusId={focusObligationId}
+                    scanFile={shareScanFile}
+                    onScanFileUsed={() => setShareScanFile(null)}
                   />
                 ) : view === "journal" ? (
                   <DailyLogView
@@ -3357,12 +3424,65 @@ export default function Home() {
                 onRead={voice.read}
               />
             )}
+            {pendingShare && !capture && (
+              <ShareSheet
+                key={pendingShare.at}
+                share={pendingShare}
+                photo={sharePhoto}
+                tasks={tasks}
+                captureProject={sessionProject?.title ?? null}
+                canSave={
+                  !store.readOnly &&
+                  !store.cloud.previewing &&
+                  !store.cloud.startupBlocked &&
+                  (!store.cloud.active || (store.cloud.status === "synced" && !store.cloud.pending))
+                }
+                onSave={(kind, wording, link, extra) => {
+                  if (!allowed()) return false;
+                  let saved = false;
+                  const accepted = store.mutate(w => {
+                    const r = saveShare(w, { kind, wording, link, extra, stamp: adelaideTimestamp(), day: adelaideClock().date });
+                    saved = !!r;
+                    return r ? r.workspace : w;
+                  });
+                  if (!accepted || !saved) {
+                    toast.error("That was not saved. Check sync and try again.");
+                    return false;
+                  }
+                  toast.success(kind === "task" ? (sessionProject ? `Saved to ${sessionProject.title}, for Sort.` : "Task saved, for Sort.") : kind === "idea" ? "Saved to Front of Mind." : "Note saved.");
+                  closeShare();
+                  return true;
+                }}
+                onApplyMany={change => {
+                  if (!allowed()) return false;
+                  const ok = store.mutate(change);
+                  if (ok) closeShare();
+                  return ok;
+                }}
+                onPhotoTask={(file, words) => {
+                  if (!allowed()) return;
+                  void photoActions.startPhotoTask(
+                    file,
+                    words,
+                    sessionProject ? { projectId: sessionProject.id, session: true } : null
+                  );
+                  closeShare();
+                }}
+                onScanBill={file => {
+                  setShareScanFile(file);
+                  closeShare();
+                  navigate("obligations");
+                }}
+                onClose={closeShare}
+              />
+            )}
             {capture && (
               <CaptureDialog
                 voice={voice}
                 focused={focused}
                 initialText={captureInitialText}
                 initialNotes={captureInitialNotes}
+                initialLink={captureLink}
                 manualReviewOnly={captureManualReviewOnly}
                 sourceAlreadyShared={captureAssetSource !== null}
                 projects={store.workspace.projects}

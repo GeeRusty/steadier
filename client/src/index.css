@@ -12745,3 +12745,17 @@ a.nav-item { text-decoration: none; }
 .pt-menu { position: absolute; right: 0; top: 44px; z-index: 20; display: flex; flex-direction: column; min-width: 200px; background: var(--card); border: 1px solid var(--tp-line); border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.12); overflow: hidden; }
 .pt-menu button { min-height: 48px; padding: 0 16px; border: 0; background: none; text-align: left; font: inherit; font-size: 15px; color: var(--tp-strong); }
 .pt-menu button + button { border-top: 1px solid var(--tp-line); }
+
+/* Links kept with a task, idea or note; the share sheet (29 Nov 2026) */
+.link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 6px 0 0; font-size: 14px; }
+.link-row a { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.link-row-host { font-size: 13px; color: var(--muted-foreground); overflow-wrap: anywhere; }
+.share-sheet .share-link { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; border: 1px solid var(--tp-line); border-radius: 10px; background: var(--card); }
+.share-link-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-foreground); }
+.share-link-open { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: var(--primary); overflow-wrap: anywhere; }
+.share-link-remove { margin-left: auto; font-size: 13px; min-height: 44px; padding: 0; }
+.share-extra { overflow-wrap: anywhere; }
+.share-kind { margin-top: 4px; }
+.share-actions { display: flex; gap: 8px; margin-top: 8px; }
+.share-photo { display: flex; flex-direction: column; gap: 10px; }
+.share-photo-img { max-width: 100%; max-height: 240px; object-fit: contain; border-radius: 10px; border: 1px solid var(--tp-line); align-self: flex-start; }

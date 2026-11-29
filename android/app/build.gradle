@@ -13,12 +13,15 @@ android {
         applicationId "com.geerusty.steadier"
         minSdk 21
         targetSdk 34
-        versionCode 6
-        versionName "1.5"
+        versionCode 7
+        versionName "1.6"
         manifestPlaceholders = [hostName: host]
         resValue "string", "launchUrl", "https://${host}/"
         resValue "string", "assetStatements",
             "[{\\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${host}\\\"}}]"
+        // Android share sheet: Chrome posts shares to /share (caught by public/sw.js).
+        resValue "string", "shareTarget",
+            "{\\\"action\\\": \\\"https://${host}/share\\\", \\\"method\\\": \\\"POST\\\", \\\"enctype\\\": \\\"multipart/form-data\\\", \\\"params\\\": {\\\"title\\\": \\\"title\\\", \\\"text\\\": \\\"text\\\", \\\"files\\\": [{\\\"name\\\": \\\"photo\\\", \\\"accept\\\": [\\\"image/*\\\"]}]}}"
     }
 
     signingConfigs {

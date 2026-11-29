@@ -1,4 +1,6 @@
+import type { ItemLink } from "../../domain/links";
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import LinkRow from "./LinkRow";
 import {
   ListChecks,
   BookOpen,
@@ -38,7 +40,7 @@ import { adelaideTimestamp } from "../../../../shared/time";
 
 interface Props {
   voice: VoiceControls;
-  onConvertToTask: (sourceNote: string) => void;
+  onConvertToTask: (sourceNote: string, link?: ItemLink) => void;
   /** Notes saved in the workspace (synced to the server when shared). */
   entries: DailyLogEntry[];
   /** True when the workspace can't be changed right now. */
@@ -212,6 +214,7 @@ export default function DailyLogView({ voice, onConvertToTask, entries, readOnly
       text: draft.trim(),
       createdAt: existing?.createdAt ?? timestamp,
       updatedAt: timestamp,
+      ...(existing?.link ? { link: existing.link } : {}),
     };
     const nextEntries = existing
       ? entries.map(entry => (entry.id === existing.id ? nextEntry : entry))
@@ -457,7 +460,7 @@ export default function DailyLogView({ voice, onConvertToTask, entries, readOnly
                       <button
                         className="text-button daily-log-convert"
                         type="button"
-                        onClick={() => onConvertToTask(entry.text)}
+                        onClick={() => onConvertToTask(entry.text, entry.link)}
                         disabled={!storageReady}
                       >
                         <ArrowRight size={14} /> Create task draft
@@ -517,6 +520,7 @@ export default function DailyLogView({ voice, onConvertToTask, entries, readOnly
                     </div>
                   </div>
                   <p className="daily-log-entry-text">{entry.text}</p>
+                  <LinkRow link={entry.link} />
                   {listsFor?.(entry.id, linkingId === entry.id, () => setLinkingId(null))}
                 </article>
               ))}

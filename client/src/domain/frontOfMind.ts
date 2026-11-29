@@ -1,3 +1,4 @@
+import { validateLink, type ItemLink } from "./links";
 import type { Imperative } from "./compass";
 import type { FrontOfMindEntry, FrontOfMindItem, FrontOfMindStore, Task, Workspace } from "./types";
 
@@ -146,7 +147,7 @@ export function addFrontOfMind(
   id: string,
   text: string,
   at: string,
-  opts: { by?: "owner" | "claude"; notes?: string; note?: string } = {}
+  opts: { by?: "owner" | "claude"; notes?: string; note?: string; link?: ItemLink | null } = {}
 ): Workspace {
   const wording = clean(text);
   const items = frontOfMindOf(workspace).items;
@@ -168,6 +169,7 @@ export function addFrontOfMind(
     projectId: null,
     imperativeIds: [],
     history: [{ at, by, text: by === "claude" ? `Added by Claude.${opts.note ? ` ${opts.note}` : ""}` : `Added.${opts.note ? ` ${opts.note}` : ""}` }],
+    ...(opts.link ? { link: { ...opts.link } } : {}),
   };
   return withItems(workspace, [...items, item]);
 }
@@ -506,9 +508,10 @@ export function validateFrontOfMind(value: unknown): FrontOfMindStore {
   const items = value.items.map((raw, index): FrontOfMindItem => {
     const label = `Front of Mind item ${index + 1}`;
     if (!isRec(raw)) bad(`${label} is not an object.`);
+    const hasLink = Object.prototype.hasOwnProperty.call(raw, "link");
     exact(
       raw,
-      ["id", "text", "notes", "createdAt", "updatedAt", "addedBy", "claudeLabel", "lookedAt", "letGoAt", "letGoSuggestion", "imperativeDraft", "became", "projectId", "imperativeIds", "history"],
+      ["id", "text", "notes", "createdAt", "updatedAt", "addedBy", "claudeLabel", "lookedAt", "letGoAt", "letGoSuggestion", "imperativeDraft", "became", "projectId", "imperativeIds", "history", ...(hasLink ? ["link"] : [])],
       label
     );
     const itemId = id(raw.id, `${label} id`);
@@ -567,6 +570,7 @@ export function validateFrontOfMind(value: unknown): FrontOfMindStore {
           ...(keys.includes("was") ? { was: str(h.was, FRONT_OF_MIND_TEXT_LIMIT, `${hl} was`) } : {}),
         };
       }),
+      ...(hasLink ? { link: validateLink(raw.link, label, bad) } : {}),
     };
   });
   return { items };

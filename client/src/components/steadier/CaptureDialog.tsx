@@ -1,3 +1,4 @@
+import type { ItemLink } from "../../domain/links";
 import {
   useCallback,
   useEffect,
@@ -62,6 +63,8 @@ interface Props {
   focused: Task | undefined;
   initialText?: string;
   initialNotes?: string;
+  /** A web link carried from an idea or a note being made into a task. */
+  initialLink?: ItemLink | null;
   manualReviewOnly?: boolean;
   sourceAlreadyShared?: boolean;
   projects?: Project[];
@@ -98,6 +101,7 @@ export default function CaptureDialog({
   focused,
   initialText = "",
   initialNotes = "",
+  initialLink = null,
   manualReviewOnly = false,
   sourceAlreadyShared = false,
   projects = [],
@@ -251,6 +255,7 @@ export default function CaptureDialog({
       : task;
     return settleCardState({
       ...placed,
+      ...(initialLink ? { link: { ...initialLink } } : {}),
       actionConfirmed: actionOk,
       id: identity.id,
       createdAt: identity.createdAt,
@@ -260,6 +265,7 @@ export default function CaptureDialog({
     });
   }, [
     captureLine,
+    initialLink,
     actionOk,
     catchAll,
     kind,

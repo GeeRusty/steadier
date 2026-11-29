@@ -22,6 +22,7 @@ import {
 } from "./shoppingLists";
 import { validateDailyLogEntries } from "./dailyLog";
 import { validatePhotos } from "./photos";
+import { validateLink } from "./links";
 import { validateCaptureSession } from "./captureTo";
 import { listsFromShoppingLists, pruneListLinks, validateLists } from "./lists";
 import {
@@ -812,6 +813,8 @@ function validateTask(value: unknown, label: string, requireV2 = false): Task {
   delete shapeRecord.actionConfirmed;
   const hasPhotos = Object.prototype.hasOwnProperty.call(value, "photos");
   delete shapeRecord.photos;
+  const hasLink = Object.prototype.hasOwnProperty.call(value, "link");
+  delete shapeRecord.link;
   // Removed fields (2026-11-12): older saves, backups and CSVs still load.
   // Important is dropped; a chosen Area is moved into the notes.
   delete shapeRecord.area;
@@ -946,6 +949,7 @@ function validateTask(value: unknown, label: string, requireV2 = false): Task {
         }
       : {}),
     ...(hasPhotos ? { photos: validatePhotos(value.photos, label, fail) } : {}),
+    ...(hasLink ? { link: validateLink(value.link, label, fail) } : {}),
   };
 }
 function notificationsField(value: unknown): NotificationSettings {

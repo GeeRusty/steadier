@@ -38,6 +38,7 @@
             <meta-data android:name="android.support.customtabs.trusted.DISPLAY_MODE" android:value="default" />
             <meta-data android:name="android.support.customtabs.trusted.SCREEN_ORIENTATION" android:value="unspecified" />
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+            <meta-data android:name="android.support.customtabs.trusted.METADATA_SHARE_TARGET" android:resource="@string/shareTarget" />
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -48,6 +49,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="${hostName}" />
+            </intent-filter>
+            <!-- Share sheet: links, text and one photo. Nothing saves until Save. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
 

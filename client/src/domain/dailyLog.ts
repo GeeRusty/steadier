@@ -1,3 +1,4 @@
+import { validateLink } from "./links";
 export const DAILY_LOG_STORAGE_KEY = "steadier.daily-log.local.v1";
 export const MAX_DAILY_LOG_ENTRIES = 5000;
 export const MAX_DAILY_LOG_TEXT = 10_000;
@@ -72,7 +73,8 @@ function parseEntries(value: unknown): DailyLogEntry[] {
     if (!isRecord(entry)) {
       throw new Error(`Daily Log entry ${index + 1} is malformed.`);
     }
-    const expected = ["id", "date", "text", "createdAt", "updatedAt"];
+    const hasLink = Object.prototype.hasOwnProperty.call(entry, "link");
+    const expected = ["id", "date", "text", "createdAt", "updatedAt", ...(hasLink ? ["link"] : [])];
     const actual = Object.keys(entry);
     if (
       actual.length !== expected.length ||
@@ -115,6 +117,13 @@ function parseEntries(value: unknown): DailyLogEntry[] {
       text: entry.text,
       createdAt: entry.createdAt,
       updatedAt: entry.updatedAt,
+      ...(hasLink
+        ? {
+            link: validateLink(entry.link, `Daily Log entry ${index + 1}`, message => {
+              throw new Error(message);
+            }),
+          }
+        : {}),
     };
   });
 }
