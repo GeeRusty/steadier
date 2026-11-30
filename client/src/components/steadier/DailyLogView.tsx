@@ -1,6 +1,8 @@
 import type { ItemLink } from "../../domain/links";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import LinkRow from "./LinkRow";
+import NotePlaceControls, { NotePlaceMarker, notePlaceFields, type NotePlaceFields } from "./NotePlaceControls";
+import type { Place } from "../../domain/types";
 import {
   ListChecks,
   BookOpen,
@@ -49,6 +51,11 @@ interface Props {
   onSave: (entries: DailyLogEntry[]) => boolean;
   /** The Lists linked to a note (link only), and linking one. */
   listsFor?: (entryId: string, linking: boolean, onDone: () => void) => React.ReactNode;
+  /** Saved places, for a note's place reminder (2026-11-30). */
+  places?: Place[];
+  /** A note to show (opened from a link or a place reminder); cleared with onFocusDone. */
+  focusId?: string | null;
+  onFocusDone?: () => void;
 }
 
 function localStorageOrNull(): DailyLogStorage | null {
@@ -77,7 +84,17 @@ function timeLabel(value: string): string {
   }).format(new Date(value));
 }
 
-export default function DailyLogView({ voice, onConvertToTask, entries, readOnly, onSave, listsFor }: Props) {
+export default function DailyLogView({
+  voice,
+  onConvertToTask,
+  entries,
+  readOnly,
+  onSave,
+  listsFor,
+  places = [],
+  focusId = null,
+  onFocusDone,
+}: Props) {
   const [linkingId, setLinkingId] = useState<string | null>(null);
   const [storage] = useState(localStorageOrNull);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -86,6 +103,8 @@ export default function DailyLogView({ voice, onConvertToTask, entries, readOnly
   const [entryDate, setEntryDate] = useState(() => adelaideClock().date);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftSource, setDraftSource] = useState<"typed" | "voice">("typed");
+  const [draftPlace, setDraftPlace] = useState<NotePlaceFields>({});
+  const [shownId, setShownId] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
@@ -136,6 +155,21 @@ export default function DailyLogView({ voice, onConvertToTask, entries, readOnly
     }
   }, [voice.transcript]);
 
+  // Opened from a link or a place reminder: show that note, open its month.
+  useEffect(() => {
+    if (!focusId || !entries.some(entry => entry.id === focusId)) return;
+    setQuery("");
+    setShownId(focusId);
+    onFocusDone?.();
+  }, [focusId, entries, onFocusDone]);
+  useEffect(() => {
+    if (!shownId) return;
+    const frame = window.requestAnimationFrame(() =>
+      document.getElementById(`note-${shownId}`)?.scrollIntoView({ behavior: "smooth", block: "center" })
+    );
+    return () => window.cancelAnimationFrame(frame);
+  }, [shownId]);
+
   useEffect(
     () => () => {
       voice.abort();
@@ -180,6 +214,7 @@ export default function DailyLogView({ voice, onConvertToTask, entries, readOnly
     setDraft("");
     setEntryDate(adelaideClock().date);
     setEditingId(null);
+    setDraftPlace({});
     setDraftSource("typed");
     dictationActive.current = false;
     setStatusMessage("");
@@ -215,6 +250,7 @@ export default function DailyLogView({ voice, onConvertToTask, entries, readOnly
       createdAt: existing?.createdAt ?? timestamp,
       updatedAt: timestamp,
       ...(existing?.link ? { link: existing.link } : {}),
+      ...(draftPlace.placeId && places.some(p => p.id === draftPlace.placeId) ? notePlaceFields(draftPlace) : {}),
     };
     const nextEntries = existing
       ? entries.map(entry => (entry.id === existing.id ? nextEntry : entry))
@@ -238,6 +274,7 @@ export default function DailyLogView({ voice, onConvertToTask, entries, readOnly
     setDraft(entry.text);
     setEntryDate(entry.date);
     setEditingId(entry.id);
+    setDraftPlace(notePlaceFields(entry));
     setDraftSource("typed");
     setStatusMessage("");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -354,6 +391,12 @@ export default function DailyLogView({ voice, onConvertToTask, entries, readOnly
               disabled={!storageReady}
             />
           </label>
+          <NotePlaceControls
+            value={draftPlace}
+            places={places}
+            onChange={setDraftPlace}
+            disabled={!storageReady}
+          />
           <div className="daily-log-editor-footer">
             <span className="small muted">
               {draft.length.toLocaleString()} / 10,000
@@ -441,12 +484,22 @@ export default function DailyLogView({ voice, onConvertToTask, entries, readOnly
                   count={group.items.length}
                   collapsible={orderedEntries.length > 5}
                   defaultOpen={index === 0}
-                  revealToken={query && group.items.length ? query : ""}
+                  revealToken={
+                    query && group.items.length
+                      ? query
+                      : shownId && group.items.some(entry => entry.id === shownId)
+                        ? `note:${shownId}`
+                        : ""
+                  }
                   className="daily-log-group"
                 >
             <div className="daily-log-list">
                     {group.items.map(entry => (
-                <article className="daily-log-entry" key={entry.id}>
+                <article
+                  className={`daily-log-entry${entry.id === shownId ? " is-shown" : ""}`}
+                  key={entry.id}
+                  id={`note-${entry.id}`}
+                >
                   <div className="daily-log-entry-header">
                     <div>
                             <time dateTime={entry.date}>
@@ -520,6 +573,7 @@ export default function DailyLogView({ voice, onConvertToTask, entries, readOnly
                     </div>
                   </div>
                   <p className="daily-log-entry-text">{entry.text}</p>
+                  <NotePlaceMarker note={entry} places={places} />
                   <LinkRow link={entry.link} />
                   {listsFor?.(entry.id, linkingId === entry.id, () => setLinkingId(null))}
                 </article>

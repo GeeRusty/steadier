@@ -435,17 +435,20 @@ export interface NearGroup {
   /** Within the arrival distance now (or chosen with "I'm at…"). */
   here: boolean;
   tasks: Task[];
+  /** Notes with this place (2026-11-30); empty when no notes were given. */
+  notes: DailyLogEntry[];
 }
 
 /**
- * Places that have open tasks: the place you said you are at first, then
- * places you are at, then nearest first (alphabetical when unknown).
+ * Places that have open tasks or notes: the place you said you are at first,
+ * then places you are at, then nearest first (alphabetical when unknown).
  */
 export function nearGroups(
   tasks: Task[],
   places: Place[],
   position: Position | null,
-  manualPlaceId: string | null
+  manualPlaceId: string | null,
+  notes?: DailyLogEntry[]
 ): NearGroup[] {
   const groups = places
     .map(place => {
@@ -456,9 +459,9 @@ export function nearGroups(
           position !== null &&
           position.accuracy <= MAX_USEFUL_ACCURACY &&
           distance <= place.radius + Math.min(position.accuracy, place.radius));
-      return { place, distance, here, tasks: openTasksAt(tasks, place.id) };
+      return { place, distance, here, tasks: openTasksAt(tasks, place.id), notes: notesAt(notes, place.id) };
     })
-    .filter(g => g.tasks.length > 0 || g.place.id === manualPlaceId);
+    .filter(g => g.tasks.length > 0 || g.notes.length > 0 || g.place.id === manualPlaceId);
   return groups.sort((a, b) => {
     if ((a.place.id === manualPlaceId) !== (b.place.id === manualPlaceId))
       return a.place.id === manualPlaceId ? -1 : 1;

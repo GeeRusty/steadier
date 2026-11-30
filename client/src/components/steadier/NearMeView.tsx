@@ -6,10 +6,11 @@ import {
   Navigation,
   Plus,
   Search,
+  StickyNote,
   Trash2,
   Volume2,
 } from "lucide-react";
-import type { Task, Workspace } from "../../domain/types";
+import type { DailyLogEntry, Task, Workspace } from "../../domain/types";
 import TimingShapeMark from "./TimingShapeMark";
 import {
   DEFAULT_RADIUS,
@@ -17,6 +18,8 @@ import {
   describeDistance,
   distanceMeters,
   nearGroups,
+  noteRemindText,
+  notesAt,
   openTasksAt,
   parseCoordinates,
   placesOf,
@@ -30,20 +33,18 @@ import {
 } from "../../hooks/useLocationReminders";
 import type { VoiceControls } from "../../hooks/useVoice";
 import { privateJSON } from "../../lib/cloudApi";
+import PlaceResult, { type PlaceSearchResult } from "./PlaceResult";
 
 const RADII = [50, 100, 150, 250, 500, 1000, 2000];
 
-interface SearchResult {
-  name: string;
-  address: string;
-  lat: number;
-  lng: number;
-}
+type SearchResult = PlaceSearchResult;
 
 interface Props {
   workspace: Workspace;
   onMutate: (fn: (w: Workspace) => Workspace) => boolean | void;
   onOpenTask: (task: Task) => void;
+  /** Open a note with a place in Notes (2026-11-30). */
+  onOpenNote?: (note: DailyLogEntry) => void;
   location: LocationControls;
   manualPlaceId: string | null;
   onManualPlace: (id: string | null) => void;
@@ -75,6 +76,7 @@ export default function NearMeView({
   workspace,
   onMutate,
   onOpenTask,
+  onOpenNote,
   location,
   manualPlaceId,
   onManualPlace,
@@ -83,8 +85,8 @@ export default function NearMeView({
 }: Props) {
   const places = placesOf(workspace);
   const groups = useMemo(
-    () => nearGroups(workspace.tasks, places, location.position, manualPlaceId),
-    [workspace.tasks, places, location.position, manualPlaceId]
+    () => nearGroups(workspace.tasks, places, location.position, manualPlaceId, workspace.dailyLog),
+    [workspace.tasks, places, location.position, manualPlaceId, workspace.dailyLog]
   );
   const [placesOpen, setPlacesOpen] = useState(places.length === 0);
   const [wakeLock, setWakeLock] = useState<WakeLockSentinel | null>(null);
@@ -122,11 +124,9 @@ export default function NearMeView({
         : g.distance !== null
           ? `${g.place.name}, ${describeDistance(g.distance)} away`
           : g.place.name;
-      const names = g.tasks
-        .slice(0, 3)
-        .map(t => t.title)
-        .join(", ");
-      return `${where}: ${names}${g.tasks.length > 3 ? `, and ${g.tasks.length - 3} more` : ""}.`;
+      const lines = [...g.tasks.map(t => t.title), ...g.notes.map(noteRemindText)];
+      const names = lines.slice(0, 3).join(", ");
+      return `${where}: ${names}${lines.length > 3 ? `, and ${lines.length - 3} more` : ""}.`;
     });
     voice.read(parts.join(" "));
   };
@@ -247,7 +247,7 @@ export default function NearMeView({
         {groups.length === 0 ? (
           <p className="quiet-note">
             {places.length
-              ? "No open tasks are linked to your places. Give a task a place in its editor."
+              ? "No open tasks or notes are linked to your places. Give a task or a note a place."
               : "Save a place below, then give tasks that place in their editor."}
           </p>
         ) : (
@@ -255,7 +255,7 @@ export default function NearMeView({
             <article
               key={g.place.id}
               className={`near-group${g.here ? " is-here" : ""}`}
-              aria-label={`${g.place.name}: ${g.tasks.length} open`}
+              aria-label={`${g.place.name}: ${g.tasks.length} open${g.notes.length ? `, ${g.notes.length} ${g.notes.length === 1 ? "note" : "notes"}` : ""}`}
             >
               <header>
                 <MapPin size={16} aria-hidden />
@@ -285,6 +285,19 @@ export default function NearMeView({
                     </button>
                   </li>
                 ))}
+                {g.notes.map(n => (
+                  <li key={n.id}>
+                    <button
+                      type="button"
+                      className="near-task near-note"
+                      onClick={() => onOpenNote?.(n)}
+                    >
+                      <span>
+                        <StickyNote size={14} aria-hidden /> {noteRemindText(n)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
               </ul>
             </article>
           ))
@@ -305,6 +318,10 @@ export default function NearMeView({
                 {p.address && <span className="small">{p.address}</span>}
                 <span className="small">
                   {openTasksAt(workspace.tasks, p.id).length} open
+                  {(() => {
+                    const n = notesAt(workspace.dailyLog, p.id).length;
+                    return n ? ` · ${n} ${n === 1 ? "note" : "notes"}` : "";
+                  })()}
                   {location.position
                     ? ` · ${describeDistance(distanceMeters(location.position, p))} away`
                     : ""}
@@ -360,10 +377,15 @@ export default function NearMeView({
                   const count = workspace.tasks.filter(
                     t => t.placeId === p.id
                   ).length;
+                  const noteCount = notesAt(workspace.dailyLog, p.id).length;
+                  const kept = [
+                    ...(count ? [`${count} task(s)`] : []),
+                    ...(noteCount ? [`${noteCount} note(s)`] : []),
+                  ].join(" and ");
                   if (
                     !window.confirm(
-                      count
-                        ? `Remove ${p.name}? Its ${count} task(s) are kept, just without a place.`
+                      kept
+                        ? `Remove ${p.name}? Its ${kept} are kept, just without a place.`
                         : `Remove ${p.name}?`
                     )
                   )
@@ -544,21 +566,14 @@ function AddPlaceForm({
         <ul className="near-results" aria-label="Search results">
           {results.map(r => (
             <li key={`${r.lat},${r.lng}`}>
-              <button
-                type="button"
-                className={
-                  spot && spot.lat === r.lat && spot.lng === r.lng
-                    ? "active"
-                    : ""
-                }
-                onClick={() => {
+              <PlaceResult
+                result={r}
+                active={Boolean(spot && spot.lat === r.lat && spot.lng === r.lng)}
+                onChoose={() => {
                   setSpot({ lat: r.lat, lng: r.lng, address: r.address });
                   if (!name.trim()) setName(r.name);
                 }}
-              >
-                <strong>{r.name}</strong>
-                <span className="small">{r.address}</span>
-              </button>
+              />
             </li>
           ))}
         </ul>

@@ -33,7 +33,7 @@ import org.json.JSONObject;
  * Watches saved places with Steadier closed (Android geofencing). Places come
  * from Steadier with the widget's read-only key; the phone tells nobody where
  * it is. Same rules as in the app: once per visit, not again within 30
- * minutes, nothing in quiet hours, only tasks linked to the place.
+ * minutes, nothing in quiet hours, only tasks and notes linked to the place.
  */
 public final class PlaceWatch {
     private PlaceWatch() {}
@@ -194,11 +194,11 @@ public final class PlaceWatch {
         NotificationManager nm = context.getSystemService(NotificationManager.class);
         if (nm == null || nm.getNotificationChannel(CHANNEL) != null) return;
         NotificationChannel channel = new NotificationChannel(CHANNEL, "Place reminders", NotificationManager.IMPORTANCE_HIGH);
-        channel.setDescription("When you arrive at or leave a saved place that has tasks.");
+        channel.setDescription("When you arrive at or leave a saved place that has tasks or notes.");
         nm.createNotificationChannel(channel);
     }
 
-    /** Arrived at or left a place: show its open tasks, once per visit. */
+    /** Arrived at or left a place: show its open tasks and notes, once per visit. */
     static void ring(Context context, String placeId, boolean leaving, long nowMs) {
         PlaceStore store = new PlaceStore(context);
         String snapshot = store.snapshot();
@@ -211,36 +211,27 @@ public final class PlaceWatch {
                 if (places.getJSONObject(i).getString("id").equals(placeId)) place = places.getJSONObject(i);
             if (place == null) return;
             JSONObject kind = place.getJSONObject(leaving ? "leave" : "arrive");
-            int count = kind.optInt("count", 0);
-            if (count <= 0) return;
+            PlaceText.Ring ring = new PlaceText.Ring(kind, store.rangNoteKeys());
+            if (!ring.any()) return;
             long last = store.lastRang(placeId, leaving);
             if (last > 0 && nowMs - last < COOLDOWN_MS) return;
             store.markRang(placeId, leaving, nowMs);
+            // A once note counts as rung here even in quiet hours, like the place itself.
+            store.rememberNoteKeys(ring.onceKeys());
             if (inQuietHours(snap.optJSONObject("quietHours"), nowMs)) return;
 
             String name = place.optString("name", "a saved place");
-            JSONArray titles = kind.getJSONArray("titles");
-            StringBuilder body = new StringBuilder();
-            for (int i = 0; i < titles.length() && i < 3; i++) {
-                if (i > 0) body.append(" · ");
-                body.append(titles.getString(i));
-            }
-            if (count > 3) body.append(" · +").append(count - 3);
-            StringBuilder all = new StringBuilder();
-            for (int i = 0; i < titles.length(); i++) all.append(i == 0 ? "" : "\n").append("• ").append(titles.getString(i));
-            if (count > titles.length()) all.append("\n+").append(count - titles.length()).append(" more");
-
             ensureChannel(context);
             Notification.Builder n = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(context, CHANNEL)
                 : new Notification.Builder(context).setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
             n.setSmallIcon(R.drawable.ic_notify)
-                .setContentTitle(leaving ? "Leaving " + name : "You're at " + name)
-                .setContentText(body.toString())
-                .setStyle(new Notification.BigTextStyle().bigText(all.toString()))
+                .setContentTitle(ring.title(name, leaving))
+                .setContentText(ring.text())
+                .setStyle(new Notification.BigTextStyle().bigText(ring.bigText()))
                 .setAutoCancel(true)
                 .setCategory(Notification.CATEGORY_REMINDER)
-                .setContentIntent(openIntent(context, kind.optString("firstTaskId", null)));
+                .setContentIntent(openIntent(context, ring.target(placeId)));
             NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null) nm.notify(("place:" + placeId + (leaving ? ":leave" : ":arrive")).hashCode(), n.build());
         } catch (Exception ignored) {
@@ -248,13 +239,13 @@ public final class PlaceWatch {
         }
     }
 
-    private static PendingIntent openIntent(Context context, String taskId) {
-        String path = taskId != null && taskId.matches("[A-Za-z0-9:_-]{1,128}")
-            ? "?open=task&id=" + android.net.Uri.encode(taskId) : "";
-        Intent open = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(context.getString(R.string.launchUrl) + path))
+    /** query = "?open=…" from PlaceText (ids already checked and encoded), or "" for the app. */
+    private static PendingIntent openIntent(Context context, String query) {
+        String url = context.getString(R.string.launchUrl) + query;
+        Intent open = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
             .setPackage(context.getPackageName())
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
-        return PendingIntent.getActivity(context, (taskId == null ? "" : taskId).hashCode(), open, flags);
+        return PendingIntent.getActivity(context, url.hashCode(), open, flags);
     }
 }

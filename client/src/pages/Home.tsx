@@ -151,7 +151,9 @@ import {
 } from "lucide-react";
 import NearMeView from "../components/steadier/NearMeView";
 import { useLocationReminders } from "../hooks/useLocationReminders";
-import { placesOf } from "../domain/places";
+import { addPlace, DEFAULT_RADIUS, placesOf } from "../domain/places";
+import type { NewPlaceOutcome } from "../components/steadier/TaskEditor";
+type PlaceSaveResult = Extract<NewPlaceOutcome, { error: null }>;
 import { toast } from "sonner";
 import { useSharedWorkspace } from "../hooks/useSharedWorkspace";
 import { useVoice } from "../hooks/useVoice";
@@ -259,6 +261,8 @@ import {
   isIdea,
   settleCardState,
 } from "../domain/taskCard";
+/** Ids accepted from ?open=note&id= and ?open=near&place= links. */
+const DEEP_LINK_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const nav: { id: View; title: string; Icon: typeof CircleDot }[] = [
   { id: "attention", title: "My life today", Icon: CircleDot },
   { id: "all", title: "All work", Icon: ListTodo },
@@ -433,6 +437,19 @@ export default function Home() {
     const id = params.get("open") === "task" ? params.get("id") : null;
     return id && /^[A-Za-z0-9:_-]{1,128}$/.test(id) ? id : null;
   });
+  // Place reminders (Android v9 and the open page) open /?open=note&id=… (that
+  // note in Notes) and /?open=near&place=… (Near me, at that place).
+  const [linkNoteId, setLinkNoteId] = useState<string | null>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get("open") === "note" ? params.get("id") : null;
+    return id && DEEP_LINK_ID.test(id) ? id : null;
+  });
+  const [linkNearPlace] = useState<string | null>(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("open") !== "near") return null;
+    const id = params.get("place");
+    return id && DEEP_LINK_ID.test(id) ? id : "";
+  });
   // Shared from another app (Android share sheet): kept through sign-in, used once.
   const [shareLost] = useState(() => new URLSearchParams(window.location.search).get("shared") === "lost");
   const [pendingShare, setPendingShare] = useState<PendingShare | null>(() => {
@@ -490,12 +507,16 @@ export default function Home() {
     setSharePhoto(null);
     setPendingShare(null);
   };
-  const [view, setView] = useState<View>(openBoard ? "calendar" : "attention");
+  const [view, setView] = useState<View>(
+    openBoard ? "calendar" : linkNoteId ? "journal" : linkNearPlace !== null ? "near" : "attention"
+  );
   useEffect(() => {
-    if (!openBoard && !widgetTaskId) return;
+    const open = new URLSearchParams(window.location.search).get("open");
+    if (!openBoard && !widgetTaskId && open !== "note" && open !== "near") return;
     const url = new URL(window.location.href);
     url.searchParams.delete("open");
     url.searchParams.delete("id");
+    url.searchParams.delete("place");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
     // Only on first load: the link is used once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -598,6 +619,10 @@ export default function Home() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [widgetTaskId, tasks, store.cloud.status]);
+  useEffect(() => {
+    if (!linkNoteId || store.cloud.status !== "synced") return;
+    if (!(store.workspace.dailyLog ?? []).some(n => n.id === linkNoteId)) setLinkNoteId(null);
+  }, [linkNoteId, store.workspace.dailyLog, store.cloud.status]);
   const openTaskEditor = (task: Task) => {
     setEditing(task);
     setTaskPanelMode("edit");
@@ -857,8 +882,14 @@ export default function Home() {
         if (task) openTaskView(task);
         return;
       }
-      // Notes and several things at a place: Near me (refined by the notes work).
-      setView("near");
+      if (target.kind === "note") {
+        setLinkNoteId(target.id);
+        navigate("journal");
+        return;
+      }
+      // Several things at a place: Near me, at that place.
+      setManualPlaceId(target.id);
+      navigate("near");
     }
   );
   // The Android app's location set-up returns /?background=on|off|denied|nokey.
@@ -890,7 +921,7 @@ export default function Home() {
     // Only on first load: the reply is used once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [manualPlaceId, setManualPlaceId] = useState<string | null>(null);
+  const [manualPlaceId, setManualPlaceId] = useState<string | null>(linkNearPlace || null);
   useEffect(() => {
     const focus = store.workspace.focus;
     const generation = store.generation;
@@ -1017,6 +1048,7 @@ export default function Home() {
     toast.success("Evidence saved to this workspace.");
     return true;
   };
+  const clearLinkNote = useCallback(() => setLinkNoteId(null), []);
   const saveDailyLog = useCallback(
     (entries: DailyLogEntry[]) => store.mutate(w => ({ ...w, dailyLog: entries })),
     [store.mutate]
@@ -2840,6 +2872,10 @@ export default function Home() {
                     workspace={store.workspace}
                     onMutate={store.mutate}
                     onOpenTask={openTaskView}
+                    onOpenNote={note => {
+                      setLinkNoteId(note.id);
+                      navigate("journal");
+                    }}
                     location={location}
                     manualPlaceId={manualPlaceId}
                     onManualPlace={setManualPlaceId}
@@ -2905,6 +2941,9 @@ export default function Home() {
                     entries={store.workspace.dailyLog ?? []}
                     readOnly={!!store.readOnly}
                     onSave={saveDailyLog}
+                    places={placesOf(store.workspace)}
+                    focusId={linkNoteId}
+                    onFocusDone={clearLinkNote}
                     listsFor={(entryId, linking, onDone) => (
                       <ParentLists
                         workspace={store.workspace}
@@ -3433,6 +3472,28 @@ export default function Home() {
                   closeTaskPanel();
                   navigate("near");
                 }}
+                placeSearchNear={location.position}
+                onAddPlace={
+                  store.readOnly
+                    ? undefined
+                    : input => {
+                        let error = "";
+                        const holder: { saved?: PlaceSaveResult } = {};
+                        const ok = store.mutate(w => {
+                          const r = addPlace(w, { ...input, radius: DEFAULT_RADIUS });
+                          if (r.error !== null) {
+                            error = r.error;
+                            return w;
+                          }
+                          holder.saved = { place: r.place, places: placesOf(r.workspace), error: null };
+                          return r.workspace;
+                        });
+                        if (error) return { place: null, error };
+                        if (ok === false || !holder.saved)
+                          return { place: null, error: "The place was not saved. Check sync and try again." };
+                        return holder.saved;
+                      }
+                }
                 onCompleteSubtask={id => done(id, undefined, true, true)}
                 onDeleteSubtask={store.readOnly ? undefined : deleteSubtask}
                 onReopenDropped={store.readOnly ? undefined : reopenDropped}

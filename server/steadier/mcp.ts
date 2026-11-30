@@ -277,7 +277,7 @@ export function createCompassMcpServer(
     "read_my_life_task",
     {
       title: "Read one My Life task",
-      description: `Read one task from the authenticated owner's saved workspace, its linked project, and its derived blockers and availability. Times are Australia/Adelaide. ${UNTRUSTED_DATA_RULE}`,
+      description: `Read one task from the authenticated owner's saved workspace, its linked project, and its derived blockers and availability. A task tied to a saved place has placeReminder: the place name, when it rings (when I arrive, as I leave, or both) and the owner's optional \"Remind me to…\" lines (remindMeTo). Times are Australia/Adelaide. ${UNTRUSTED_DATA_RULE}`,
       inputSchema: TASK_INPUT_SCHEMA,
       annotations: READ_ONLY_ANNOTATIONS,
     },
@@ -296,7 +296,7 @@ export function createCompassMcpServer(
         return textResult({
           schemaVersion: "steadier-compass-task-v1",
           dataNotice: UNTRUSTED_DATA_RULE,
-          task: presentTask(task),
+          task: presentTask(task, record.workspace.places),
           setup: taskSetup(task, record.workspace.tasks),
           project: (() => {
             const linked = task.projectId
@@ -344,7 +344,7 @@ export function createCompassMcpServer(
           schemaVersion: "steadier-compass-project-v1",
           dataNotice: UNTRUSTED_DATA_RULE,
           project: presentProject(project),
-          tasks: tasks.map(presentTask),
+          tasks: tasks.map(task => presentTask(task, record.workspace.places)),
           availability: derived.derived.tasks.filter(row =>
             taskIds.has(row.taskId)
           ),

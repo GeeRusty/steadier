@@ -1547,6 +1547,104 @@ describe("Daily Log connector tools", () => {
   });
 });
 
+describe("Place reminders for connectors (read only)", () => {
+  function placedStore() {
+    const store = new MemoryStore();
+    store.addKey(WRITE_TOKEN, "steadier:read steadier:write");
+    const ws = store.stored!.workspace;
+    ws.places = [
+      { id: "place-bunnings", name: "Bunnings", address: "", lat: -34.9, lng: 138.6, radius: 150 },
+    ];
+    ws.tasks = ws.tasks.map(t =>
+      t.id === "task-1"
+        ? {
+            ...t,
+            placeId: "place-bunnings",
+            placeWhen: "both" as const,
+            placeRemind: { arrive: "Buy the hose fittings", leave: "Return the trolley" },
+          }
+        : t.id === "task-2"
+          ? { ...t, placeId: "place-bunnings", placeRemind: { leave: "Kept but not shown" } }
+          : t
+    );
+    ws.dailyLog = [
+      {
+        id: "note-1",
+        date: "2026-11-30",
+        text: "Ask about the tap washers",
+        createdAt: "2026-11-30T01:00:00.000Z",
+        updatedAt: "2026-11-30T01:00:00.000Z",
+        placeId: "place-bunnings",
+        placeWhen: "leave",
+        placeRepeat: "every",
+      },
+      {
+        id: "note-2",
+        date: "2026-11-29",
+        text: "Plain note",
+        createdAt: "2026-11-29T01:00:00.000Z",
+        updatedAt: "2026-11-29T01:00:00.000Z",
+      },
+    ];
+    return store;
+  }
+
+  it("shows a task's place, when it rings and its Remind me lines", async () => {
+    const client = await connect(placedStore(), WRITE_TOKEN);
+    const one = await client.callTool({ name: "read_my_life_task", arguments: { taskId: "task-1" } });
+    expect((one.structuredContent as { task: Record<string, unknown> }).task.placeReminder).toEqual({
+      placeId: "place-bunnings",
+      placeName: "Bunnings",
+      rings: "when I arrive and as I leave",
+      remindMeTo: { whenIArrive: "Buy the hose fittings", asILeave: "Return the trolley" },
+    });
+    // A line kept for a crossing the task no longer rings on stays hidden, as in Steadier.
+    const two = await client.callTool({ name: "read_my_life_task", arguments: { taskId: "task-2" } });
+    expect((two.structuredContent as { task: Record<string, unknown> }).task.placeReminder).toEqual({
+      placeId: "place-bunnings",
+      placeName: "Bunnings",
+      rings: "when I arrive",
+    });
+  });
+
+  it("shows a note's place, when it rings and once or every visit", async () => {
+    const client = await connect(placedStore(), WRITE_TOKEN);
+    const read = await client.callTool({ name: "read_my_life_notes", arguments: {} });
+    const notes = (read.structuredContent as { notes: Record<string, unknown>[] }).notes;
+    expect(notes[0]).toMatchObject({
+      noteId: "note-1",
+      placeReminder: { placeId: "place-bunnings", placeName: "Bunnings", rings: "as I leave", repeat: "every visit" },
+    });
+    expect(notes[1]).not.toHaveProperty("placeReminder");
+  });
+
+  it("keeps the place reminder through a connector task update and completion", async () => {
+    const store = placedStore();
+    const client = await connect(store, WRITE_TOKEN);
+    const before = store.stored!.workspace.tasks.find(t => t.id === "task-1")!;
+    const changed = await client.callTool({
+      name: "update_my_life_task",
+      arguments: { taskId: "task-1", estimate: 30 },
+    });
+    expect(changed.isError).toBeFalsy();
+    let after = store.stored!.workspace.tasks.find(t => t.id === "task-1")!;
+    expect(after.estimate).toBe(30);
+    expect(after.placeId).toBe(before.placeId);
+    expect(after.placeWhen).toBe("both");
+    expect(after.placeRemind).toEqual({ arrive: "Buy the hose fittings", leave: "Return the trolley" });
+    const done = await client.callTool({
+      name: "update_my_life_task",
+      arguments: { taskId: "task-1", state: "done" },
+    });
+    expect(done.isError).toBeFalsy();
+    after = store.stored!.workspace.tasks.find(t => t.id === "task-1")!;
+    expect(after.state).toBe("done");
+    expect(after.placeRemind).toEqual({ arrive: "Buy the hose fittings", leave: "Return the trolley" });
+    // Notes are untouched by task writes.
+    expect(store.stored!.workspace.dailyLog![0]).toMatchObject({ placeWhen: "leave", placeRepeat: "every" });
+  });
+});
+
 describe("Link check connector rules", () => {
   it("saves Claude's project–Imperative links as suggestions and reads the Link check", async () => {
     const store = new MemoryStore();

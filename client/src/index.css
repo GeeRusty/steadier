@@ -12771,3 +12771,66 @@ a.nav-item { text-decoration: none; }
   gap: 6px;
   justify-items: start;
 }
+
+/* Task Place: Remind me + New place (2026-11-30) */
+.place-field .segmented.place-when { display: flex; width: 100%; }
+.place-field .segmented.place-when button { flex: 1; min-height: 44px; font-size: 0.9rem; }
+.place-field .place-remind { display: grid; gap: 4px; margin-top: 8px; font-size: 0.9rem; }
+.place-field .place-remind input { min-height: 44px; width: 100%; }
+.new-place-box {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.new-place-box .field { margin: 0; }
+.new-place-box input { min-height: 44px; }
+.new-place-search { display: flex; gap: 8px; align-items: flex-end; }
+.new-place-search .field { flex: 1; }
+.new-place-search .button, .new-place-actions .button { min-height: 44px; }
+.new-place-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.place-result { min-height: 44px; }
+.place-result strong { overflow-wrap: anywhere; }
+
+/* Notes with a place (2026-11-30) */
+.note-place {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 10px;
+}
+.note-place > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  min-height: 40px;
+}
+.note-place > summary .muted {
+  margin-left: auto;
+}
+.note-place .segmented {
+  margin-top: 8px;
+  max-width: 100%;
+}
+.note-place .segmented + .segmented {
+  margin-left: 8px;
+}
+.note-place > p {
+  margin: 6px 0 0;
+}
+.note-place-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted-foreground);
+}
+.daily-log-entry.is-shown {
+  outline: 2px solid var(--border);
+  outline-offset: 2px;
+}
+.near-note svg {
+  vertical-align: -2px;
+  color: var(--muted-foreground);
+}

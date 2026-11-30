@@ -1,15 +1,19 @@
 import {
+  PLACE_REMIND_MAX,
   placeWhenOf,
+  ringsOn,
   setTaskPlace,
+  setTaskPlaceRemind,
   setTaskPlaceWhen,
 } from "../../domain/places";
+import PlaceResult, { placeResultWhere, type PlaceSearchResult } from "./PlaceResult";
 import { ROLE_LABEL, taskRowIsLinked } from "../../domain/linkCheck";
 import { removeSmallStep } from "../../domain/smallSteps";
 import WhyLine from "./WhyLine";
 import type { ChainStep } from "../../domain/goals";
 import { DecisionField, TaskCompassFields } from "./CompassFields";
 import { CATCH_ALL_LABEL, suggestCatchAll, type Imperative } from "../../domain/compass";
-import { downloadPrivate } from "../../lib/cloudApi";
+import { downloadPrivate, privateJSON } from "../../lib/cloudApi";
 import { formatAdelaide } from "../../../../shared/time";
 import {
   adelaideClock,
@@ -128,6 +132,199 @@ interface Props {
   lists?: ReactNode;
   /** Open Near me to add or manage places. */
   onManagePlaces?: () => void;
+  /** Save a new place (arrival distance is the default). Absent when read only. */
+  onAddPlace?: (input: NewPlaceInput) => NewPlaceOutcome;
+  /** Rough position to bias address search; never stored. */
+  placeSearchNear?: { lat: number; lng: number } | null;
+}
+
+export interface NewPlaceInput {
+  name: string;
+  address: string;
+  lat: number;
+  lng: number;
+}
+export type NewPlaceOutcome =
+  | { place: Place; places: Place[]; error: null }
+  | { place: null; places?: Place[]; error: string };
+
+const NEW_PLACE = "__new_place__";
+
+/** Inline "New place…" box under the task's Place picker. */
+export function NewPlaceBox({
+  onAddPlace,
+  onUse,
+  onCancel,
+  near,
+  initialResults = [],
+  initialName = "",
+}: {
+  onAddPlace: (input: NewPlaceInput) => NewPlaceOutcome;
+  onUse: (place: Place, places: Place[]) => void;
+  onCancel: () => void;
+  near?: { lat: number; lng: number } | null;
+  initialResults?: PlaceSearchResult[];
+  initialName?: string;
+}) {
+  const [name, setName] = useState(initialName);
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<PlaceSearchResult[]>(initialResults);
+  const [chosen, setChosen] = useState<PlaceSearchResult | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [error, setError] = useState("");
+  const search = async () => {
+    const q = query.trim();
+    if (q.length < 2) {
+      setError("Type at least 2 characters to search.");
+      return;
+    }
+    setSearching(true);
+    setError("");
+    try {
+      const bias = near
+        ? `&near=${near.lat.toFixed(2)},${near.lng.toFixed(2)}`
+        : "";
+      const body = await privateJSON<{ results: PlaceSearchResult[] }>(
+        `/api/steadier/places/search?q=${encodeURIComponent(q)}${bias}`
+      );
+      setResults(body.results);
+      setChosen(null);
+      if (!body.results.length) setError("No matches. Try adding the suburb.");
+    } catch (e) {
+      const text = e instanceof Error ? e.message : "";
+      setError(
+        /sign in/i.test(text)
+          ? "Sign in (Server & Compass) to search addresses, or add the place in Near me."
+          : text || "Search failed."
+      );
+    } finally {
+      setSearching(false);
+    }
+  };
+  const save = () => {
+    if (!chosen || !name.trim()) return;
+    const outcome = onAddPlace({
+      name: name.trim(),
+      address: chosen.address,
+      lat: chosen.lat,
+      lng: chosen.lng,
+    });
+    if (outcome.error !== null) {
+      setError(outcome.error);
+      return;
+    }
+    onUse(outcome.place, outcome.places);
+  };
+  return (
+    <div className="new-place-box" role="group" aria-label="New place">
+      <label className="field">
+        Name
+        <input
+          value={name}
+          maxLength={120}
+          placeholder="e.g. Bunnings, Work, Mum's"
+          onChange={e => setName(e.target.value)}
+        />
+      </label>
+      <div className="new-place-search">
+        <label className="field">
+          Search an address or business
+          <input
+            value={query}
+            maxLength={200}
+            placeholder="Bunnings Mile End"
+            onChange={e => setQuery(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                void search();
+              }
+            }}
+          />
+        </label>
+        <button
+          type="button"
+          className="button secondary"
+          onClick={() => void search()}
+          disabled={searching}
+        >
+          {searching ? "Searching…" : "Search"}
+        </button>
+      </div>
+      {results.length > 0 && (
+        <ul className="near-results place-results" aria-label="Search results">
+          {results.map(r => (
+            <li key={`${r.lat},${r.lng}`}>
+              <PlaceResult
+                result={r}
+                active={chosen === r}
+                onChoose={() => {
+                  setChosen(r);
+                  setError("");
+                  if (!name.trim()) setName(r.name);
+                }}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      {chosen && name.trim() && (
+        <p className="small" role="status">
+          Will save {name.trim()} at {placeResultWhere(chosen)}
+        </p>
+      )}
+      {error && (
+        <p className="small error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="new-place-actions">
+        <button
+          type="button"
+          className="button primary"
+          disabled={!chosen || !name.trim()}
+          onClick={save}
+        >
+          Save and use
+        </button>
+        <button type="button" className="button secondary" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** "Remind me to…" lines, one per crossing the task rings on. */
+export function PlaceRemindInputs({
+  draft,
+  onChange,
+}: {
+  draft: Task;
+  onChange: (kind: "arrive" | "leave", text: string) => void;
+}) {
+  const both = placeWhenOf(draft) === "both";
+  return (
+    <>
+      {(["arrive", "leave"] as const)
+        .filter(kind => ringsOn(draft, kind))
+        .map(kind => (
+          <label key={kind} className="place-remind">
+            {both
+              ? kind === "arrive"
+                ? "When I arrive, remind me to…"
+                : "As I leave, remind me to…"
+              : "Remind me to… (optional)"}
+            <input
+              value={draft.placeRemind?.[kind] ?? ""}
+              maxLength={PLACE_REMIND_MAX}
+              placeholder="get 40 mm screws"
+              onChange={e => onChange(kind, e.target.value)}
+            />
+          </label>
+        ))}
+    </>
+  );
 }
 function makesCycle(task: Task, tasks: Task[]) {
   const walk = (id: string, visited: Set<string>): boolean => {
@@ -162,8 +359,11 @@ export default function TaskEditor({
   places = [],
   lists,
   onManagePlaces,
+  onAddPlace,
+  placeSearchNear,
 }: Props) {
   const [draft, setDraft] = useState<Task>(() => structuredClone(task));
+  const [newPlaceOpen, setNewPlaceOpen] = useState(false);
   const [autosaveState, setAutosaveState] = useState<"saving" | "saved" | "not-saved">("saved");
   const [autosaveDetail, setAutosaveDetail] = useState("");
   const [autosaveBlocked, setAutosaveBlocked] = useState(false);
@@ -1021,9 +1221,14 @@ export default function TaskEditor({
             <select
               id="task-place"
               value={draft.placeId ?? ""}
-              onChange={e =>
-                setDraft(d => setTaskPlace(d, e.target.value || null, places))
-              }
+              onChange={e => {
+                if (e.target.value === NEW_PLACE) {
+                  setNewPlaceOpen(true);
+                  return;
+                }
+                setNewPlaceOpen(false);
+                setDraft(d => setTaskPlace(d, e.target.value || null, places));
+              }}
             >
               <option value="">No place</option>
               {places.map(p => (
@@ -1031,10 +1236,22 @@ export default function TaskEditor({
                   {p.name}
                 </option>
               ))}
+              {onAddPlace && <option value={NEW_PLACE}>New place…</option>}
             </select>
+            {newPlaceOpen && onAddPlace && (
+              <NewPlaceBox
+                onAddPlace={onAddPlace}
+                near={placeSearchNear}
+                onCancel={() => setNewPlaceOpen(false)}
+                onUse={(place, nextPlaces) => {
+                  setDraft(d => setTaskPlace(d, place.id, nextPlaces));
+                  setNewPlaceOpen(false);
+                }}
+              />
+            )}
             {draft.placeId && (
               <div className="segmented place-when" role="group" aria-label="Remind me">
-                {(["arrive", "leave"] as const).map(when => (
+                {(["arrive", "leave", "both"] as const).map(when => (
                   <button
                     key={when}
                     type="button"
@@ -1042,15 +1259,29 @@ export default function TaskEditor({
                     className={placeWhenOf(draft) === when ? "on" : ""}
                     onClick={() => setDraft(d => setTaskPlaceWhen(d, when))}
                   >
-                    {when === "arrive" ? "When I arrive" : "As I leave"}
+                    {when === "arrive"
+                      ? "When I arrive"
+                      : when === "leave"
+                        ? "As I leave"
+                        : "Both"}
                   </button>
                 ))}
               </div>
             )}
+            {draft.placeId && (
+              <PlaceRemindInputs
+                draft={draft}
+                onChange={(kind, text) =>
+                  setDraft(d => setTaskPlaceRemind(d, kind, text))
+                }
+              />
+            )}
             <p className="small muted">
               {places.length
                 ? "Shown in Near me, and reminds you when you arrive or leave."
-                : "Save places such as Bunnings or Work in Near me, then pick one here."}
+                : onAddPlace
+                  ? "Choose New place… to save one, such as Bunnings or Work."
+                  : "Save places such as Bunnings or Work in Near me, then pick one here."}
               {onManagePlaces && (
                 <>
                   {" "}

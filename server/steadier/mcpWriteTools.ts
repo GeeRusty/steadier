@@ -57,7 +57,7 @@ import {
   plannedVsActual,
   weeklyBudgets,
 } from "../../client/src/domain/planning";
-import { presentProject, presentTask } from "./projections";
+import { presentPlaceReminder, presentProject, presentTask } from "./projections";
 import { STEADIER_TIME_ZONE } from "../../shared/time";
 import {
   imperativeViews,
@@ -686,7 +686,7 @@ export function registerBackupReadTools(
     "read_my_life_notes",
     {
       title: "Read My Life Daily Log notes",
-      description: `Read the owner's Daily Log (notes to self), newest first. Optional: query (text to search for), from/to (YYYY-MM-DD, Adelaide), limit (default 30, max 100). ${UNTRUSTED_DATA_RULE}`,
+      description: `Read the owner's Daily Log (notes to self), newest first. Optional: query (text to search for), from/to (YYYY-MM-DD, Adelaide), limit (default 30, max 100). A note tied to a saved place has placeReminder: the place name, when it rings (when I arrive, as I leave, or both) and repeat (once, or every visit). Read only. ${UNTRUSTED_DATA_RULE}`,
       inputSchema: fromJsonSchema({
         type: "object",
         properties: {
@@ -715,7 +715,16 @@ export function registerBackupReadTools(
         if (!stored) return failure("NO_WORKSPACE", "There is no shared My Life workspace yet.");
         const notes = findNotes(stored.workspace, { ...parsed.data, limit: parsed.data.limit ?? 30 });
         return result({
-          notes: notes.map(note => ({ noteId: note.id, date: note.date, text: note.text, createdAt: note.createdAt })),
+          notes: notes.map(note => {
+            const placeReminder = presentPlaceReminder(note, stored.workspace.places, "note");
+            return {
+              noteId: note.id,
+              date: note.date,
+              text: note.text,
+              createdAt: note.createdAt,
+              ...(placeReminder ? { placeReminder } : {}),
+            };
+          }),
           total: (stored.workspace.dailyLog ?? []).length,
           dataNotice: UNTRUSTED_DATA_RULE,
         });

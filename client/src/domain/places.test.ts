@@ -368,4 +368,26 @@ describe("places", () => {
     // Bad note place fields are refused.
     expect(() => validateWorkspace(JSON.parse(JSON.stringify({ ...ws, dailyLog: [{ ...placed, placeRepeat: "twice" }] })))).toThrow();
   });
+  it("Near me shows notes under their place; a place with only notes still shows", () => {
+    const { workspace, place } = withBunnings([]);
+    const places = workspace.places!;
+    const tasks = [{ ...task("Buy screws"), placeId: place.id }];
+    const note = {
+      id: "n1",
+      date: NOW,
+      text: "Check the paint aisle",
+      createdAt: `${NOW}T09:00:00`,
+      updatedAt: `${NOW}T09:00:00`,
+    };
+    // Without notes: unchanged, each group has an empty notes list.
+    const plain = nearGroups(tasks, places, null, null);
+    expect(plain.map(g => [g.place.name, g.notes.length])).toEqual([["Bunnings", 0]]);
+    // Only a note at the place.
+    const onlyNote = nearGroups([], places, null, null, [setNotePlace(note, place.id, places)]);
+    expect(onlyNote.map(g => g.place.name)).toEqual(["Bunnings"]);
+    expect(onlyNote[0].tasks).toEqual([]);
+    expect(onlyNote[0].notes.map(n => n.id)).toEqual(["n1"]);
+    // A note with no place adds no group.
+    expect(nearGroups([], places, null, null, [note])).toEqual([]);
+  });
 });

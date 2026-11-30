@@ -1,7 +1,7 @@
 import { newAsset } from "../../client/src/domain/assets";
 import { describe, expect, it } from "vitest";
 import type { Workspace } from "../../client/src/domain/types";
-import { presentWorkspace, workspaceSheetCsv } from "./projections";
+import { presentPlaceReminder, presentWorkspace, workspaceSheetCsv } from "./projections";
 import { createTask } from "../../client/src/domain/engine";
 
 const evidence = {
@@ -265,5 +265,34 @@ describe("photos stay private from the connector", () => {
     expect(shown).not.toContain("f".repeat(64));
     expect(shown).not.toContain("secret note");
     expect(shown).not.toContain("keepPhotoLocation");
+  });
+});
+
+describe("place reminders in connector copies", () => {
+  const places = [{ id: "p1", name: "Work", address: "", lat: -34.9, lng: 138.6, radius: 150 }];
+  it("labels timing and keeps only the Remind me lines that ring", () => {
+    expect(
+      presentPlaceReminder({ placeId: "p1", placeWhen: "leave", placeRemind: { arrive: "Hidden", leave: " Lock up " } }, places, "task")
+    ).toEqual({ placeId: "p1", placeName: "Work", rings: "as I leave", remindMeTo: { asILeave: "Lock up" } });
+    expect(presentPlaceReminder({}, places, "task")).toBeNull();
+  });
+  it("says once or every visit for notes, and null name for a removed place", () => {
+    const note = { id: "n", date: "2026-11-30", text: "x", createdAt: "", updatedAt: "", placeId: "gone" };
+    expect(presentPlaceReminder(note, places, "note")).toEqual({
+      placeId: "gone",
+      placeName: null,
+      rings: "when I arrive",
+      repeat: "once",
+    });
+  });
+  it("adds placeReminder to tasks in the workspace copy", () => {
+    const task = { ...createTask({ title: "Drop off keys" }), placeId: "p1", placeRemind: { arrive: "Drop off keys at reception" } };
+    const workspace = { tasks: [task], projects: [], places } as unknown as Workspace;
+    expect((presentWorkspace(workspace).tasks[0] as Record<string, unknown>).placeReminder).toEqual({
+      placeId: "p1",
+      placeName: "Work",
+      rings: "when I arrive",
+      remindMeTo: { whenIArrive: "Drop off keys at reception" },
+    });
   });
 });

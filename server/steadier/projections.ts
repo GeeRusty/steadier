@@ -1,6 +1,7 @@
 import type { CloudRecord } from "../../shared/cloud";
 import { frontOfMindForContext } from "../../client/src/domain/frontOfMind";
-import type { Project, Task, Workspace } from "../../client/src/domain/types";
+import { placeWhenOf, ringsOn } from "../../client/src/domain/places";
+import type { DailyLogEntry, Place, Project, Task, Workspace } from "../../client/src/domain/types";
 import {
   STEADIER_TIME_ZONE,
   adelaideTimestamp,
@@ -11,11 +12,67 @@ import {
  * Claude-facing copies show every instant in Adelaide time with its offset
  * (same instant, still ISO-8601). The stored document is never altered.
  */
-export function presentTask(task: Task): Task {
+const RINGS_LABEL = {
+  arrive: "when I arrive",
+  leave: "as I leave",
+  both: "when I arrive and as I leave",
+} as const;
+
+export type PresentedPlaceReminder = {
+  placeId: string;
+  /** The saved place's name; null if the place is no longer saved. */
+  placeName: string | null;
+  rings: (typeof RINGS_LABEL)[keyof typeof RINGS_LABEL];
+  /** Tasks only: the owner's "Remind me to…" lines for the crossings it rings on. */
+  remindMeTo?: { whenIArrive?: string; asILeave?: string };
+  /** Notes only: rings once then stays quiet, or every visit. */
+  repeat?: "once" | "every visit";
+};
+
+/**
+ * Read-only summary of a task's or note's place reminder, in the owner's
+ * words. Lines kept for a crossing the item no longer rings on are left out,
+ * as Steadier does not show them either.
+ */
+export function presentPlaceReminder(
+  item: Pick<Task, "placeId" | "placeWhen" | "placeRemind"> | DailyLogEntry,
+  places: readonly Place[] | undefined,
+  kind: "task" | "note"
+): PresentedPlaceReminder | null {
+  if (!item.placeId) return null;
+  const place = (places ?? []).find(candidate => candidate.id === item.placeId);
+  const summary: PresentedPlaceReminder = {
+    placeId: item.placeId,
+    placeName: place?.name ?? null,
+    rings: RINGS_LABEL[placeWhenOf(item)],
+  };
+  if (kind === "task" && "placeRemind" in item && item.placeRemind) {
+    const arrive = ringsOn(item, "arrive") ? item.placeRemind.arrive?.trim() : "";
+    const leave = ringsOn(item, "leave") ? item.placeRemind.leave?.trim() : "";
+    if (arrive || leave) {
+      summary.remindMeTo = {
+        ...(arrive ? { whenIArrive: arrive } : {}),
+        ...(leave ? { asILeave: leave } : {}),
+      };
+    }
+  }
+  if (kind === "note") {
+    summary.repeat =
+      "placeRepeat" in item && item.placeRepeat === "every" ? "every visit" : "once";
+  }
+  return summary;
+}
+
+export function presentTask(
+  task: Task,
+  places?: readonly Place[]
+): Task & { placeReminder?: PresentedPlaceReminder } {
   // Photos stay private: no fingerprints, sizes or markup text go to Claude or Grok.
   const { photos: _photos, ...rest } = task;
+  const placeReminder = presentPlaceReminder(task, places, "task");
   return {
     ...rest,
+    ...(placeReminder ? { placeReminder } : {}),
     createdAt: toAdelaideIso(task.createdAt),
     updatedAt: toAdelaideIso(task.updatedAt),
     completedAt: toAdelaideIso(task.completedAt),
@@ -54,7 +111,7 @@ export function presentWorkspace(workspace: Workspace): Workspace {
   delete connectorSafeWorkspace.notifications;
   return {
     ...connectorSafeWorkspace,
-    tasks: workspace.tasks.map(presentTask),
+    tasks: workspace.tasks.map(task => presentTask(task, workspace.places)),
     projects: workspace.projects.map(presentProject),
   };
 }

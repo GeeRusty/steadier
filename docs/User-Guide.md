@@ -151,7 +151,7 @@ Retired 17 Nov: no longer in the menu. Anything saved in it is kept, and the pag
 Compares the time you have this week with the work you've planned, so you can see whether the plan fits.
 
 ### Near me
-Tasks linked to saved places. Arrival alerts need location permission and Steadier open.
+Tasks and notes linked to saved places. A task or note can be tied to one saved place and rings **when I arrive**, **as I leave**, or both. A task can have optional **Remind me to…** lines (one for arriving, one for leaving); the reminder shows that line instead of the title. A note rings once and then stays quiet, unless you set it to ring every visit; it stays a note. On the Android app these reminders work with Steadier closed (allow location **all the time**); in a browser, Steadier must be open. Your phone works out where it is by itself: its position is never sent to Steadier's server. Claude and Grok can read which place a task or note is tied to, when it rings and the Remind me lines, but can't change them.
 
 ### Obligations
 Bills, licences, renewals, insurance and tax dates, with lead time to prepare. It isn't accounting.
