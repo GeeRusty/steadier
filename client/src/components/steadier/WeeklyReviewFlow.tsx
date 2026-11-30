@@ -71,7 +71,7 @@ const ACTION_NOTE =
 
 const STEPS = [
   "Start",
-  "No project",
+  "No home yet",
   "Front of Mind",
   "Not linked up",
   "Money",
@@ -416,14 +416,14 @@ export default function WeeklyReviewFlow({
         ? `Gone quiet: ${status.quiet.map(q => `${q.title} (${q.days} days)`).join(", ")}.`
         : "",
       status.unplaced
-        ? `${status.unplaced} step${status.unplaced === 1 ? "" : "s"} with no project.`
+        ? `${status.unplaced} step${status.unplaced === 1 ? "" : "s"} with no home yet.`
         : "",
     ].filter(Boolean);
     spokenStep = lines.join(" ");
     body = (
       <>
         <p className="review-lead">
-          Turn this week's reality into what you will faithfully do. No project,
+          Turn this week's reality into what you will faithfully do. No home yet,
           Front of Mind and Not linked up first, then Floor Check (money, action,
           capacity), Imperatives and the map. You decide everything; Steadier
           only writes it down.
@@ -646,7 +646,7 @@ export default function WeeklyReviewFlow({
         )}
       </>
     );
-  } else if (step === "No project") {
+  } else if (step === "No home yet") {
     spokenStep = unplacedSpokenText(orphanReport(workspace.tasks), true);
     body = (
       <UnplacedPanel
@@ -873,7 +873,7 @@ export default function WeeklyReviewFlow({
           </li>
           <li>Capacity: {draft.floor.capacity.answer ?? "not answered"}</li>
           <li>
-            No project: {draft.unplacedBefore} at start →{" "}
+            No home yet: {draft.unplacedBefore} at start →{" "}
             {unplacedTasks(workspace.tasks).length} now
           </li>
           <li>

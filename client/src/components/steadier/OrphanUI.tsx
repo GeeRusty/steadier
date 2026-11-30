@@ -51,7 +51,7 @@ export function OrphanPill({
         <CircleDot size={14} aria-hidden />
       )}
       <span>
-        {report.count} with no project
+        {report.count} with no home yet
         {report.overdue ? ` · ${report.overdue} overdue` : ""}
       </span>
     </button>
@@ -91,7 +91,7 @@ export function OrphanBanner({
     <section
       className="orphan-banner"
       role="status"
-      aria-label="Tasks with no project"
+      aria-label="Tasks with no home yet"
     >
       <Flag size={18} aria-hidden />
       <p>

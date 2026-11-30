@@ -21,7 +21,7 @@ export const RECURRING_MIN = 3;
 
 export const STAGE_LABEL: Record<OrphanStage | 0, string> = {
   0: "New",
-  1: "No project",
+  1: "No home yet",
   2: "Needs a home",
   3: "Overdue for placement",
 };

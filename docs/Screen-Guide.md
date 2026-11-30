@@ -11,7 +11,7 @@ Job: the parts that are on every page.
 - Page name and date (top middle): shows where you are. Not a button.
 - **⋮** (top right) opens This page: **Read aloud** (reads the page out), **Undo** (undoes your last change), **Theme** (light, dark or automatic) and, on some pages, extras such as **Export costs (CSV)** on Assets & Upkeep. Tap **Close** to shut it. Stays here.
 - ⋮ › **Notifications** opens the phone notifications panel (Sheet: Notifications).
-- **App options** (bottom of the ☰ menu) opens App: **Flag** (the No project list), **Connection**, and on Today **Say intention**, **Re-anchor** and **Backups**. Elsewhere it has **Speak** instead.
+- **App options** (bottom of the ☰ menu) opens App: **Flag** (the No home yet list), **Connection**, and on Today **Say intention**, **Re-anchor** and **Backups**. Elsewhere it has **Speak** instead.
 - The **i** (right side, under the header) opens "What this page is for", the page's explanation. Tap it again to fold it. Stays here.
 - Bottom bar, left to right: **Today**, **Overview**, **All work**, **Calendar**, **Projects**. Leads to: that screen.
 - **+** (bottom right, in the bar): tap to capture by typing, hold to talk to the voice assistant. Leads to: Sheet: Capture.
@@ -50,7 +50,7 @@ Get there: bottom bar › **Overview** (2nd). Or tap **Tidy-up** on Today.
 - **Your day** (top): the day line, then two rolling columns. Left: the days (today and the next three). Right: that day's bookings. Four seconds after you let go, both roll back to today and Now. Tap the booking in the slot to open it. Tap the day line for Screen: Calendar.
 - **Needs attention**, in two parts, as on Today:
   - **Today · things to act on now**: due today, overdue, a booking that slipped, upkeep due, and tasks at the place you're at, each with its reason. One quiet line at zero. A task opens Sheet: Task; upkeep opens Screen: Assets & Upkeep.
-  - **Tidy-up**: rows above zero, each with a one-line subtitle: **Still right?** (Screen: Still right?), **Not linked up** (Screen: Not linked up), **Weekly reset** (with when it's due; Screen: Weekly reset), **Not set up** (Screen: Not set up), **No project** (opens the No project list) and **Waiting for your OK** (delete requests from Claude or Grok, just below).
+  - **Tidy-up**: rows above zero, each with a one-line subtitle: **Still right?** (Screen: Still right?), **Not linked up** (Screen: Not linked up), **Weekly reset** (with when it's due; Screen: Weekly reset), **Not set up** (Screen: Not set up), **No home yet** (opens the No home yet list) and **Waiting for your OK** (delete requests from Claude or Grok, just below).
 - Next thing: your chosen one. The Pool under it has **Not now**, **Still on** and **Drop** on each task. Each task shows only the tags that apply: how it fits your free time, its place (with distance when location is on) and the Imperative it serves; a green bar marks Imperative work.
 - **Active projects**: up to three, then All projects. Leads to: Screen: Projects.
 - **On hold & waiting**: **On hold** and **Waiting and blocked**.
@@ -161,14 +161,14 @@ Get there: ☰ › **Front of Mind**, or Overview › Why › Front of Mind.
 
 ## Screen: Still right?
 
-Job: quick checks that tasks are still right, and tasks with no project yet.
-Get there: Overview › **Still right?** or **No project**, or ☰ › **Still right? · No project**.
+Job: quick checks that tasks are still right, and tasks with no home yet.
+Get there: Overview › **Still right?** or **No home yet**, or ☰ › **Still right? · No home yet**.
 - The review card at the top starts the Weekly reset when it's due. Leads to: Screen: Weekly reset.
 - Tap a row to open it. Leads to: Sheet: Task. The tick box completes it.
 
 ## Screen: Weekly reset
 
-Job: turn the week's reality into what you'll do. Ten steps: Start, No project, Front of Mind, Not linked up, Money, Action, Capacity, Imperatives, Map, Save.
+Job: turn the week's reality into what you'll do. Ten steps: Start, No home yet, Front of Mind, Not linked up, Money, Action, Capacity, Imperatives, Map, Save.
 Get there: Overview › **Weekly reset** (when due), the review card on Still right?, or ☰ › **Weekly reset**.
 - **Step n of 10** (top): opens the list of steps. Tap a step to jump to it.
 - **Begin** (on Start) then **Next** (bottom right): the next step. **Back** (bottom left): the step before.
@@ -181,7 +181,7 @@ Get there: Overview › **Weekly reset** (when due), the review card on Still ri
 
 ### Walk: Do the Weekly reset
 - Step 1. Tap **Overview** on the bottom bar, then **Weekly reset**. You should see "Step 1 of 10" and **Begin**.
-- Step 2. Read the Start step, then tap **Begin**. You should see Step 2 of 10, No project.
+- Step 2. Read the Start step, then tap **Begin**. You should see Step 2 of 10, No home yet.
 - Step 3. Answer each step, then tap **Next**. Tap **Back** to change an earlier answer, or tap **Step n of 10** to jump straight to a step.
 - Step 4. On the last step, Save, add any notes, check the summary, then tap **Save review**. You should land on Today. If it says the review was not saved, your answers are kept: check the connection and tap **Save review** again.
 

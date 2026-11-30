@@ -28,7 +28,7 @@ No other colours carry meaning.
   - The chips: `⏱ −10m` / early · `⏱ +20m` · slipped · overdue 2d · moved 3× · quiet 9d · still right?
   - Chips are grey. A chip turns red only when it will clash with a fixed booking or deadline.
   - `⏱` shows only at 10 minutes or more early or late, on Today and the Calendar Board alike (decided 17 Nov). The Now card's "likely finish" follows the same rule.
-  - **No project markers** (the No project pill, stage badges, row edges and the overdue panel edge) are grey too, decided 17 Nov: later stages are heavier, not a different colour. No amber anywhere.
+  - **No home yet markers** (the No home yet pill, stage badges, row edges and the overdue panel edge) are grey too, decided 17 Nov: later stages are heavier, not a different colour. No amber anywhere.
   - **Leave by** is quiet grey text, not a chip: "leave by 10:35" on a booked Today row (and the Up next line) at a place with an "Allow to get there" time. No allowance on the place = nothing shows. There is no distance estimate.
 - **Broken-link icon:** shown when a project, or a task in it, has no Goal Outcome or has an Imperative mismatch. These are also counted in Not linked up.
 - **Arrows** are used only for open or move.
@@ -77,13 +77,13 @@ No other colours carry meaning.
 ## Still right? and Weekly reset
 - **Header:** the same as Today (title, date · sync, ⋮). The theme toggle, Undo and Read aloud live in the menu. No footer.
 - **⋮ (This page) on every page:** Read aloud, Undo and Theme. App options (bottom of ☰) keeps Flag, Connection and the Today extras.
-- **One Read aloud per page**, in ⋮. It reads the page: on Still right?, the review card and the No project list; on Weekly reset, the current step.
+- **One Read aloud per page**, in ⋮. It reads the page: on Still right?, the review card and the No home yet list; on Weekly reset, the current step.
 - **Explanations** sit behind the **i**, word for word, never on the page.
 - **Weekly reset steps:** one line, "Step n of 10", with a thin grey bar. Tap it for the step list. Back and Next stay.
 - **Review card time:** first review 30–40 min, after that 15–25 min.
 
 ## One count, one check-in
-- **Needs attention** is split on Today and Overview alike: **Today · things to act on now** (a count that reaches zero) and **Tidy-up** (quiet rows with plain names: Still right?, Not linked up, Weekly reset, Not set up, No project, Waiting for your OK). One thing has one name everywhere (owner, 30 Nov 2026).
+- **Needs attention** is split on Today and Overview alike: **Today · things to act on now** (a count that reaches zero) and **Tidy-up** (quiet rows with plain names: Still right?, Not linked up, Weekly reset, Not set up, No home yet, Waiting for your OK). One thing has one name everywhere (owner, 30 Nov 2026).
 - **The weekday check-in** is one line at the top of Today showing the first question, never a number. Answered or Later, it folds until the next check-in (08:00 / 17:00). It never pushes the day off the first screen.
 - **Compass Library** links live in the menu, not on a page.
 

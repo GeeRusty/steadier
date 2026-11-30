@@ -61,7 +61,7 @@ interface Props {
 /** One line behind each section's i (owner, 30 Nov 2026). */
 export const SECTION_INFO = {
   act: "Only what you can do today: due or overdue, a booking that slipped, upkeep due, and tasks at the place you're at. Deal with them and it goes away.",
-  tidy: "Housekeeping that can wait: Still right?, Not linked up, Weekly reset, Not set up, No project and Waiting for your OK. Tap the line to see them in Overview.",
+  tidy: "Housekeeping that can wait: Still right?, Not linked up, Weekly reset, Not set up, No home yet and Waiting for your OK. Tap the line to see them in Overview.",
   now: "A booking in progress or your focus timer. Shows only while something is running.",
   next: "The one thing you've picked to do next. Until you pick, up to three that fit now are suggested, with why. They're in no order.",
   anyTime: "Dated for today with no clock time. Do them whenever suits.",

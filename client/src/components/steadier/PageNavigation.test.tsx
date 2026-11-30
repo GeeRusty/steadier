@@ -10,7 +10,7 @@ const items: PageNavigationItem[] = [
   { id: "attention", title: "My life today", Icon: CircleDot },
   { id: "all", title: "All work", Icon: CircleDot },
   { id: "calendar", title: "Calendar", Icon: CircleDot },
-  { id: "review", title: "Still right? · No project", Icon: CircleDot },
+  { id: "review", title: "Still right? · No home yet", Icon: CircleDot },
   { id: "weekly", title: "Weekly reset", Icon: CircleDot },
   { id: "map", title: "Compass map", Icon: CircleDot },
   { id: "settings", title: "Backups & trial", Icon: CircleDot },
@@ -40,7 +40,7 @@ describe("PageNavigation", () => {
     expect(markup).toContain('aria-current="page"');
     expect(markup).toContain('aria-label="2 items ready for review">2</span>');
     expect(markup).not.toContain("aria-expanded");
-    const primary = ["My life today", "All work", "Calendar", "Still right? · No project", "Weekly reset"];
+    const primary = ["My life today", "All work", "Calendar", "Still right? · No home yet", "Weekly reset"];
     expect(primary.map(label => markup.indexOf(label))).toEqual(
       [...primary.map(label => markup.indexOf(label))].sort((a, b) => a - b)
     );

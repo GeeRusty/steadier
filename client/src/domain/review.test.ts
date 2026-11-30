@@ -199,7 +199,7 @@ describe("Weekly reset", () => {
       ])
     ).toThrow();
     expect(describeReview(r)).toBe(
-      "2026-10-25: Money OK; 1 commitments checked (1 done, 0 not yet, 0 dropped); capacity low. 0 Imperatives held, 0 decisions recorded. No project 5 → 2."
+      "2026-10-25: Money OK; 1 commitments checked (1 done, 0 not yet, 0 dropped); capacity low. 0 Imperatives held, 0 decisions recorded. No home yet 5 → 2."
     );
   });
 });

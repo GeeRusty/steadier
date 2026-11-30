@@ -14,7 +14,7 @@ export const PAGE_PURPOSE_CORE_VIEWS = [
 export const SPECIALIST_PAGE_PURPOSES: Partial<Record<View, string>> = {
   sort: "One minute a day: set up faded tasks one card at a time. Light Action, Place and First step; skip anything you're unsure about.",
   ideas: FRONT_OF_MIND_INFO,
-  review: "Quick maintenance for work due a Still right? check or with no project yet. Weekly reset is the separate full decision process.",
+  review: "Quick maintenance for work due a Still right? check or with no home yet. Weekly reset is the separate full decision process.",
   waiting: "Track work waiting on a person or dependency, and decide when to return to it.",
   progress: "Look back at completed work and recent movement; this is history, not the active backlog.",
   settings: "Manage full backups, restore and trial settings; CSV alone is not a complete workspace backup.",

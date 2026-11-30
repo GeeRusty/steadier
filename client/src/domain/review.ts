@@ -445,5 +445,5 @@ export function describeReview(r: WeeklyReview): string {
   const actions = r.floor.action.length
     ? `${r.floor.action.length} commitments checked (${done} done, ${notYet} not yet, ${dropped} dropped)`
     : "no open commitments to check";
-  return `${r.date}: ${money}; ${actions}; ${cap}. ${r.imperatives.length} Imperatives held, ${r.decisions.length} decisions recorded. No project ${r.unplacedBefore} → ${r.unplacedAfter}.`;
+  return `${r.date}: ${money}; ${actions}; ${cap}. ${r.imperatives.length} Imperatives held, ${r.decisions.length} decisions recorded. No home yet ${r.unplacedBefore} → ${r.unplacedAfter}.`;
 }
