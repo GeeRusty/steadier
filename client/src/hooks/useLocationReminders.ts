@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { Place, Task } from "../domain/types";
+import type { DailyLogEntry, Place, Task } from "../domain/types";
 import {
   arrivalSpeech,
   arrivals,
   leavingSpeech,
+  noteOnceKey,
+  ringLines,
   type PlaceRing,
   type Position,
   type VisitState,
@@ -16,6 +18,40 @@ const SETTINGS_KEY = "steadier.location.v1";
 const VISITS_KEY = "steadier.location.visits.v1";
 /** Set when the Android app reminds with Steadier closed; this page then stays quiet. */
 const BACKGROUND_KEY = "steadier.location.background.v1";
+/** "Once" notes that already rang on this device (2026-11-30). */
+const NOTES_RANG_KEY = "steadier.location.notesRang.v1";
+
+function readNotesRang(): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(NOTES_RANG_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(list) ? list.filter(x => typeof x === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+function writeNotesRang(keys: Set<string>) {
+  try {
+    // Keep the newest 500; older keys belong to edited or deleted notes.
+    window.localStorage.setItem(NOTES_RANG_KEY, JSON.stringify([...keys].slice(-500)));
+  } catch {
+    // A once note may ring again after reload; harmless.
+  }
+}
+
+/** What a reminder opens: one task, one note, or Near me at a place. */
+export type PlaceOpenTarget =
+  | { kind: "task"; id: string }
+  | { kind: "note"; id: string }
+  | { kind: "place"; id: string };
+
+/** One task or one note opens it; several things open Near me at the place. */
+export function openTargetFor(ring: PlaceRing): PlaceOpenTarget {
+  const total = ring.tasks.length + ring.notes.length;
+  if (total === 1 && ring.tasks.length === 1) return { kind: "task", id: ring.tasks[0].id };
+  if (total === 1 && ring.notes.length === 1) return { kind: "note", id: ring.notes[0].id };
+  return { kind: "place", id: ring.place.id };
+}
 
 export type BackgroundState = "on" | "off";
 
@@ -141,8 +177,9 @@ function explain(error: GeolocationPositionError): {
 export function useLocationReminders(
   places: Place[],
   tasks: Task[],
+  notes: DailyLogEntry[],
   voice: Speaker,
-  onOpen: (taskId: string) => void
+  onOpen: (target: PlaceOpenTarget) => void
 ): LocationControls {
   const [enabled, setEnabled] = useState<boolean>(() => readEnabled());
   const [status, setStatus] = useState<LocationStatus>(() =>
@@ -150,42 +187,50 @@ export function useLocationReminders(
   );
   const [position, setPosition] = useState<Position | null>(null);
   const [message, setMessage] = useState("");
-  const latest = useRef({ places, tasks, voice, onOpen });
-  latest.current = { places, tasks, voice, onOpen };
+  const latest = useRef({ places, tasks, notes, voice, onOpen });
+  latest.current = { places, tasks, notes, voice, onOpen };
 
   const handleReading = useCallback((reading: Position) => {
     setPosition(reading);
-    const { places, tasks, voice, onOpen } = latest.current;
+    const { places, tasks, notes, voice, onOpen } = latest.current;
     if (!places.length) return;
-    const result = arrivals(readVisits(), places, tasks, reading, Date.now());
+    const rang = readNotesRang();
+    const result = arrivals(
+      readVisits(),
+      places,
+      tasks,
+      reading,
+      Date.now(),
+      notes,
+      (note, kind) => note.placeRepeat === "every" || !rang.has(noteOnceKey(note, kind))
+    );
     writeVisits(result.state);
     // The phone's own reminder covers this visit; don't ring twice.
     if (readBackground() === "on") return;
-    const rings: { title: string; ring: PlaceRing; speech: string }[] = [
-      ...result.arrived.map(ring => ({
-        title: `You're at ${ring.place.name}`,
-        ring,
-        speech: arrivalSpeech(ring.place, ring.tasks),
-      })),
-      ...result.left.map(ring => ({
-        title: `Leaving ${ring.place.name}`,
-        ring,
-        speech: leavingSpeech(ring.place, ring.tasks),
-      })),
+    const rings = [
+      ...result.arrived.map(ring => {
+        const lines = ringLines(ring, "arrive");
+        return { kind: "arrive" as const, title: `You're at ${ring.place.name}`, ring, lines, speech: arrivalSpeech(ring.place, lines) };
+      }),
+      ...result.left.map(ring => {
+        const lines = ringLines(ring, "leave");
+        return { kind: "leave" as const, title: `Leaving ${ring.place.name}`, ring, lines, speech: leavingSpeech(ring.place, lines) };
+      }),
     ];
     if (!rings.length) return;
+    for (const { kind, ring } of rings)
+      for (const note of ring.notes)
+        if (note.placeRepeat !== "every") rang.add(noteOnceKey(note, kind));
+    writeNotesRang(rang);
     const settings = readToneSettings();
     if (settings.reminders) playTone("reminder", settings);
-    for (const { title, ring } of rings) {
-      const here = ring.tasks;
-      const body = here
-        .slice(0, 3)
-        .map(t => t.title)
-        .join(" · ");
+    for (const { title, ring, lines } of rings) {
+      const body = lines.slice(0, 3).join(" · ");
+      const target = openTargetFor(ring);
       toast(title, {
-        description: here.length > 3 ? `${body} · +${here.length - 3}` : body,
+        description: lines.length > 3 ? `${body} · +${lines.length - 3}` : body,
         duration: 120_000,
-        action: { label: "Open", onClick: () => onOpen(here[0].id) },
+        action: { label: "Open", onClick: () => onOpen(target) },
       });
       if (document.visibilityState !== "visible")
         void systemNotify(title, body);

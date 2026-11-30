@@ -73,8 +73,18 @@ function parseEntries(value: unknown): DailyLogEntry[] {
     if (!isRecord(entry)) {
       throw new Error(`Daily Log entry ${index + 1} is malformed.`);
     }
-    const hasLink = Object.prototype.hasOwnProperty.call(entry, "link");
-    const expected = ["id", "date", "text", "createdAt", "updatedAt", ...(hasLink ? ["link"] : [])];
+    const has = (key: string) => Object.prototype.hasOwnProperty.call(entry, key);
+    const hasLink = has("link");
+    const hasPlace = has("placeId");
+    const hasPlaceWhen = has("placeWhen");
+    const hasPlaceRepeat = has("placeRepeat");
+    const expected = [
+      "id", "date", "text", "createdAt", "updatedAt",
+      ...(hasLink ? ["link"] : []),
+      ...(hasPlace ? ["placeId"] : []),
+      ...(hasPlace && hasPlaceWhen ? ["placeWhen"] : []),
+      ...(hasPlace && hasPlaceRepeat ? ["placeRepeat"] : []),
+    ];
     const actual = Object.keys(entry);
     if (
       actual.length !== expected.length ||
@@ -111,6 +121,18 @@ function parseEntries(value: unknown): DailyLogEntry[] {
     if (!validInstant(entry.createdAt) || !validInstant(entry.updatedAt)) {
       throw new Error(`Daily Log entry ${index + 1} has an invalid timestamp.`);
     }
+    if (
+      hasPlace &&
+      (typeof entry.placeId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(entry.placeId))
+    ) {
+      throw new Error(`Daily Log entry ${index + 1} has an invalid place.`);
+    }
+    if (hasPlaceWhen && entry.placeWhen !== "leave" && entry.placeWhen !== "both") {
+      throw new Error(`Daily Log entry ${index + 1} has an invalid place reminder time.`);
+    }
+    if (hasPlaceRepeat && entry.placeRepeat !== "every") {
+      throw new Error(`Daily Log entry ${index + 1} has an invalid place reminder repeat.`);
+    }
     return {
       id: entry.id,
       date: entry.date,
@@ -124,6 +146,9 @@ function parseEntries(value: unknown): DailyLogEntry[] {
             }),
           }
         : {}),
+      ...(hasPlace ? { placeId: entry.placeId as string } : {}),
+      ...(hasPlace && hasPlaceWhen ? { placeWhen: entry.placeWhen as "leave" | "both" } : {}),
+      ...(hasPlace && hasPlaceRepeat ? { placeRepeat: "every" as const } : {}),
     };
   });
 }

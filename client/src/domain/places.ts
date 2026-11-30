@@ -7,7 +7,7 @@
  * live position is only ever held in memory on the device.
  */
 import { adelaideTimestamp } from "../../../shared/time";
-import type { Place, Task, Workspace } from "./types";
+import type { DailyLogEntry, Place, PlaceRemind, Task, Workspace } from "./types";
 
 export const MAX_PLACES = 50;
 export const MIN_RADIUS = 50;
@@ -29,6 +29,10 @@ function stampFor(now?: string): string {
   return now === undefined
     ? adelaideTimestamp()
     : `${now.slice(0, 10)}T12:00:00`;
+}
+/** Note timestamps are instants (ISO), like the Daily Log's own. */
+function instantFor(now?: string): string {
+  return now ?? new Date().toISOString();
 }
 function freshId(): string {
   return `place-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -216,7 +220,7 @@ export function removePlace(
     places: placesOf(workspace).filter(p => p.id !== placeId),
     tasks: workspace.tasks.map(task => {
       if (task.placeId !== placeId) return task;
-      const { placeId: _drop, placeWhen: _when, ...rest } = task;
+      const { placeId: _drop, placeWhen: _when, placeRemind: _remind, ...rest } = task;
       return {
         ...rest,
         updatedAt: stamp,
@@ -226,7 +230,19 @@ export function removePlace(
         ],
       };
     }),
+    ...(workspace.dailyLog
+      ? {
+          dailyLog: workspace.dailyLog.map(note =>
+            note.placeId === placeId ? { ...withoutNotePlace(note), updatedAt: stamp } : note
+          ),
+        }
+      : {}),
   };
+}
+
+function withoutNotePlace(note: DailyLogEntry): DailyLogEntry {
+  const { placeId: _p, placeWhen: _w, placeRepeat: _r, ...rest } = note;
+  return rest;
 }
 
 /** Set or clear a task's place, with a history line. */
@@ -240,11 +256,12 @@ export function setTaskPlace(
   const stamp = stampFor(now);
   const place = placeId ? places.find(p => p.id === placeId) : undefined;
   if (placeId && !place) return task;
-  const { placeId: _old, placeWhen, ...rest } = task;
+  const { placeId: _old, placeWhen, placeRemind, ...rest } = task;
   return {
     ...rest,
     ...(place ? { placeId: place.id } : {}),
     ...(place && placeWhen ? { placeWhen } : {}),
+    ...(place && placeRemind ? { placeRemind } : {}),
     updatedAt: stamp,
     history: [
       ...task.history,
@@ -256,51 +273,86 @@ export function setTaskPlace(
   };
 }
 
-/** Drop task links to places that no longer exist (e.g. after a restore). */
+/** Drop task and note links to places that no longer exist (e.g. after a restore). */
 export function prunePlaceLinks(workspace: Workspace): Workspace {
   const ids = new Set(placesOf(workspace).map(p => p.id));
-  if (!workspace.tasks.some(t => t.placeId && !ids.has(t.placeId)))
+  const stray = (id?: string) => !!id && !ids.has(id);
+  const log = workspace.dailyLog;
+  if (!workspace.tasks.some(t => stray(t.placeId)) && !log?.some(n => stray(n.placeId)))
     return workspace;
   return {
     ...workspace,
     tasks: workspace.tasks.map(t => {
-      if (!t.placeId || ids.has(t.placeId)) return t;
-      const { placeId: _drop, placeWhen: _when, ...rest } = t;
+      if (!stray(t.placeId)) return t;
+      const { placeId: _drop, placeWhen: _when, placeRemind: _remind, ...rest } = t;
       return rest;
     }),
+    ...(log ? { dailyLog: log.map(n => (stray(n.placeId) ? withoutNotePlace(n) : n)) } : {}),
   };
 }
 
-export type PlaceWhen = "arrive" | "leave";
+/** One crossing: arriving at a place, or leaving it. */
+export type PlaceKind = "arrive" | "leave";
+/** What a task or note is set to: one crossing, or both (2026-11-30). */
+export type PlaceWhen = PlaceKind | "both";
 
-export function placeWhenOf(task: Pick<Task, "placeWhen">): PlaceWhen {
-  return task.placeWhen === "leave" ? "leave" : "arrive";
+export function placeWhenOf(item: { placeWhen?: "leave" | "both" }): PlaceWhen {
+  return item.placeWhen === "leave" || item.placeWhen === "both" ? item.placeWhen : "arrive";
 }
 
-/** Ring on arrival (default) or as you leave; history notes the change. */
-export function setTaskPlaceWhen(
-  task: Task,
-  when: PlaceWhen,
-  now?: string
-): Task {
+/** Whether a task or note rings on this crossing. */
+export function ringsOn(item: { placeWhen?: "leave" | "both" }, kind: PlaceKind): boolean {
+  const when = placeWhenOf(item);
+  return when === "both" || when === kind;
+}
+
+const WHEN_HISTORY: Record<PlaceWhen, string> = {
+  arrive: "Place reminder: when I arrive.",
+  leave: "Place reminder: as I leave.",
+  both: "Place reminder: when I arrive and as I leave.",
+};
+
+/** Ring on arrival (default), as you leave, or both; history notes the change. */
+export function setTaskPlaceWhen(task: Task, when: PlaceWhen, now?: string): Task {
   if (!task.placeId || placeWhenOf(task) === when) return task;
   const stamp = stampFor(now);
   const { placeWhen: _old, ...rest } = task;
   return {
     ...rest,
-    ...(when === "leave" ? { placeWhen: "leave" as const } : {}),
+    ...(when === "arrive" ? {} : { placeWhen: when }),
     updatedAt: stamp,
-    history: [
-      ...task.history,
-      {
-        at: stamp,
-        text:
-          when === "leave"
-            ? "Place reminder: as I leave."
-            : "Place reminder: when I arrive.",
-      },
-    ],
+    history: [...task.history, { at: stamp, text: WHEN_HISTORY[when] }],
   };
+}
+
+/** Longest "Remind me to…" line (matches validation). */
+export const PLACE_REMIND_MAX = 120;
+
+/**
+ * Set or clear one "Remind me to…" line. Lines for a crossing the task no
+ * longer rings on are kept (so switching back restores them) but not shown.
+ * Typing is not history-worthy; the editor autosaves.
+ */
+export function setTaskPlaceRemind(task: Task, kind: PlaceKind, text: string, now?: string): Task {
+  if (!task.placeId) return task;
+  const clean = text.slice(0, PLACE_REMIND_MAX);
+  const current = task.placeRemind?.[kind] ?? "";
+  if (clean === current) return task;
+  const next: PlaceRemind = { ...(task.placeRemind ?? {}) };
+  if (clean.trim()) next[kind] = clean;
+  else delete next[kind];
+  const { placeRemind: _old, ...rest } = task;
+  return {
+    ...rest,
+    ...(next.arrive || next.leave ? { placeRemind: next } : {}),
+    updatedAt: stampFor(now),
+  };
+}
+
+/** The words a notice uses for a task: its "Remind me to…" line, else its title. */
+export function remindText(task: Task, kind: PlaceKind): string {
+  const line = task.placeRemind?.[kind]?.trim();
+  return line ? line : task.title;
 }
 
 function isOpen(task: Task): boolean {
@@ -311,13 +363,69 @@ export function openTasksAt(tasks: Task[], placeId: string): Task[] {
   return tasks.filter(t => t.placeId === placeId && isOpen(t));
 }
 
-/** Open tasks at a place that ring on arrival, or as you leave. */
-export function openTasksFor(
-  tasks: Task[],
-  placeId: string,
-  when: PlaceWhen
-): Task[] {
-  return openTasksAt(tasks, placeId).filter(t => placeWhenOf(t) === when);
+/** Open tasks at a place that ring on this crossing. */
+export function openTasksFor(tasks: Task[], placeId: string, kind: PlaceKind): Task[] {
+  return openTasksAt(tasks, placeId).filter(t => ringsOn(t, kind));
+}
+
+// ---- Notes with a place (2026-11-30): a note stays a note. ----
+
+/** Set or clear a note's place. Clearing also clears its when and repeat. */
+export function setNotePlace(
+  note: DailyLogEntry,
+  placeId: string | null,
+  places: Place[],
+  now?: string
+): DailyLogEntry {
+  if ((note.placeId ?? null) === placeId) return note;
+  if (placeId && !places.some(p => p.id === placeId)) return note;
+  const base = withoutNotePlace(note);
+  return {
+    ...base,
+    ...(placeId
+      ? {
+          placeId,
+          ...(note.placeWhen ? { placeWhen: note.placeWhen } : {}),
+          ...(note.placeRepeat ? { placeRepeat: note.placeRepeat } : {}),
+        }
+      : {}),
+    updatedAt: instantFor(now),
+  };
+}
+
+export function setNotePlaceWhen(note: DailyLogEntry, when: PlaceWhen, now?: string): DailyLogEntry {
+  if (!note.placeId || placeWhenOf(note) === when) return note;
+  const { placeWhen: _old, ...rest } = note;
+  return { ...rest, ...(when === "arrive" ? {} : { placeWhen: when }), updatedAt: instantFor(now) };
+}
+
+/** "once" (default): rings on the next crossing, then stays quiet. "every": every visit. */
+export function setNotePlaceRepeat(note: DailyLogEntry, repeat: "once" | "every", now?: string): DailyLogEntry {
+  if (!note.placeId || (note.placeRepeat === "every") === (repeat === "every")) return note;
+  const { placeRepeat: _old, ...rest } = note;
+  return { ...rest, ...(repeat === "every" ? { placeRepeat: "every" as const } : {}), updatedAt: instantFor(now) };
+}
+
+export function notesAt(log: DailyLogEntry[] | undefined, placeId: string): DailyLogEntry[] {
+  return (log ?? []).filter(n => n.placeId === placeId);
+}
+
+export function notesFor(log: DailyLogEntry[] | undefined, placeId: string, kind: PlaceKind): DailyLogEntry[] {
+  return notesAt(log, placeId).filter(n => ringsOn(n, kind));
+}
+
+/**
+ * Key for "once" memory on a device: editing the note (text, place, when,
+ * repeat) changes updatedAt, which arms it again.
+ */
+export function noteOnceKey(note: DailyLogEntry, kind: PlaceKind): string {
+  return `${note.id}|${note.updatedAt}|${kind}`;
+}
+
+/** Notice text for a note: its first line, trimmed. */
+export function noteRemindText(note: DailyLogEntry): string {
+  const first = note.text.split("\n").map(l => l.trim()).find(Boolean) ?? note.text.trim();
+  return first.length > 160 ? `${first.slice(0, 159)}…` : first;
 }
 
 export interface NearGroup {
@@ -376,22 +484,27 @@ export interface VisitState {
 export interface PlaceRing {
   place: Place;
   tasks: Task[];
+  /** Notes at the place that ring on this crossing (2026-11-30). */
+  notes: DailyLogEntry[];
 }
 
 /**
  * Compare a new reading with saved places. A place "arrives" when you go
- * from outside (or unknown) to inside it, it has open arrival tasks, and it
- * has not rung on arrival in the last 30 minutes. It "leaves" when you go
- * from inside to clearly outside and it has open leaving tasks (same 30
- * minutes, counted separately). Leaving needs a clear margin so standing at
- * the edge does not ring repeatedly.
+ * from outside (or unknown) to inside it, it has open arrival tasks or
+ * notes, and it has not rung on arrival in the last 30 minutes. It "leaves"
+ * when you go from inside to clearly outside and it has open leaving tasks
+ * or notes (same 30 minutes, counted separately). Leaving needs a clear
+ * margin so standing at the edge does not ring repeatedly. A "once" note is
+ * left out when noteAllowed says it has already rung on this device.
  */
 export function arrivals(
   state: VisitState,
   places: Place[],
   tasks: Task[],
   position: Position,
-  nowMs: number
+  nowMs: number,
+  notes: DailyLogEntry[] = [],
+  noteAllowed: (note: DailyLogEntry, kind: PlaceKind) => boolean = () => true
 ): { state: VisitState; arrived: PlaceRing[]; left: PlaceRing[] } {
   if (
     !Number.isFinite(position.accuracy) ||
@@ -403,6 +516,11 @@ export function arrivals(
   const left: PlaceRing[] = [];
   const cooled = (at: number | null | undefined) =>
     at === null || at === undefined || nowMs - at >= ARRIVAL_COOLDOWN_MS;
+  const ringFor = (place: Place, kind: PlaceKind): PlaceRing => ({
+    place,
+    tasks: openTasksFor(tasks, place.id, kind),
+    notes: notesFor(notes, place.id, kind).filter(n => noteAllowed(n, kind)),
+  });
   for (const place of places) {
     const before = state[place.id] ?? { inside: false, lastRang: null };
     const slack = Math.min(position.accuracy, place.radius);
@@ -414,15 +532,15 @@ export function arrivals(
     let lastRang = before.lastRang;
     let lastLeft = before.lastLeft ?? null;
     if (inside && !before.inside) {
-      const open = openTasksFor(tasks, place.id, "arrive");
-      if (open.length && cooled(lastRang)) {
-        arrived.push({ place, tasks: open });
+      const ring = ringFor(place, "arrive");
+      if ((ring.tasks.length || ring.notes.length) && cooled(lastRang)) {
+        arrived.push(ring);
         lastRang = nowMs;
       }
     } else if (!inside && before.inside) {
-      const open = openTasksFor(tasks, place.id, "leave");
-      if (open.length && cooled(lastLeft)) {
-        left.push({ place, tasks: open });
+      const ring = ringFor(place, "leave");
+      if ((ring.tasks.length || ring.notes.length) && cooled(lastLeft)) {
+        left.push(ring);
         lastLeft = nowMs;
       }
     }
@@ -431,20 +549,32 @@ export function arrivals(
   return { state: next, arrived, left };
 }
 
-export function arrivalSpeech(place: Place, tasks: Task[]): string {
-  const names = tasks.slice(0, 3).map(t => t.title);
-  const more = tasks.length > 3 ? `, and ${tasks.length - 3} more` : "";
-  return tasks.length === 1
-    ? `You're at ${place.name}. One thing here: ${names[0]}.`
-    : `You're at ${place.name}. ${tasks.length} things here: ${names.join(", ")}${more}.`;
+/** The lines a notice lists: tasks' Remind me lines (or titles), then notes. */
+export function ringLines(ring: PlaceRing, kind: PlaceKind): string[] {
+  return [
+    ...ring.tasks.map(t => remindText(t, kind)),
+    ...ring.notes.map(noteRemindText),
+  ];
 }
 
-export function leavingSpeech(place: Place, tasks: Task[]): string {
-  const names = tasks.slice(0, 3).map(t => t.title);
-  const more = tasks.length > 3 ? `, and ${tasks.length - 3} more` : "";
-  return tasks.length === 1
-    ? `Leaving ${place.name}. Before you go: ${names[0]}.`
-    : `Leaving ${place.name}. ${tasks.length} things before you go: ${names.join(", ")}${more}.`;
+function spoken(lines: string[]): { one: boolean; list: string } {
+  const names = lines.slice(0, 3);
+  const more = lines.length > 3 ? `, and ${lines.length - 3} more` : "";
+  return { one: lines.length === 1, list: `${names.join(", ")}${more}` };
+}
+
+export function arrivalSpeech(place: Place, lines: string[]): string {
+  const { one, list } = spoken(lines);
+  return one
+    ? `You're at ${place.name}. One thing here: ${list}.`
+    : `You're at ${place.name}. ${lines.length} things here: ${list}.`;
+}
+
+export function leavingSpeech(place: Place, lines: string[]): string {
+  const { one, list } = spoken(lines);
+  return one
+    ? `Leaving ${place.name}. Before you go: ${list}.`
+    : `Leaving ${place.name}. ${lines.length} things before you go: ${list}.`;
 }
 
 /** Android watches places at no less than this (its geofences are unreliable below). */
@@ -454,6 +584,16 @@ export const BACKGROUND_MAX_PLACES = 100;
 /** Task titles sent per place and kind; the notice shows the first few. */
 const SNAPSHOT_TITLES = 6;
 
+export interface SnapshotKind {
+  /** Open tasks (v8 phones read count, titles and firstTaskId; tasks only). */
+  count: number;
+  /** Each task's "Remind me to…" line, else its title. */
+  titles: string[];
+  firstTaskId: string | null;
+  /** Notes at the place (2026-11-30; APK v9 and later). */
+  notes: { id: string; text: string; once: boolean; key: string }[];
+}
+
 export interface PlacesSnapshotEntry {
   id: string;
   name: string;
@@ -461,8 +601,8 @@ export interface PlacesSnapshotEntry {
   lng: number;
   /** The radius the phone watches: never under 100 m. */
   radius: number;
-  arrive: { count: number; titles: string[]; firstTaskId: string | null };
-  leave: { count: number; titles: string[]; firstTaskId: string | null };
+  arrive: SnapshotKind;
+  leave: SnapshotKind;
 }
 
 export interface PlacesSnapshot {
@@ -472,20 +612,29 @@ export interface PlacesSnapshot {
 }
 
 /**
- * What the phone needs to remind with Steadier closed: saved places and the
- * titles of their open tasks. Read only; nothing about the phone goes back.
+ * What the phone needs to remind with Steadier closed: saved places, the
+ * words for their open tasks and notes. Read only; nothing about the phone
+ * goes back. The format stays version 1 so v8 phones keep working.
  */
 export function placesSnapshot(
   workspace: Workspace,
   quietHours: { on: boolean; from: string; to: string }
 ): PlacesSnapshot {
   const tasks = workspace.tasks;
-  const pick = (placeId: string, when: PlaceWhen) => {
-    const open = openTasksFor(tasks, placeId, when);
+  const pick = (placeId: string, kind: PlaceKind): SnapshotKind => {
+    const open = openTasksFor(tasks, placeId, kind);
     return {
       count: open.length,
-      titles: open.slice(0, SNAPSHOT_TITLES).map(t => t.title.slice(0, 120)),
+      titles: open.slice(0, SNAPSHOT_TITLES).map(t => remindText(t, kind).slice(0, 120)),
       firstTaskId: open[0]?.id ?? null,
+      notes: notesFor(workspace.dailyLog, placeId, kind)
+        .slice(0, SNAPSHOT_TITLES)
+        .map(n => ({
+          id: n.id,
+          text: noteRemindText(n),
+          once: n.placeRepeat !== "every",
+          key: noteOnceKey(n, kind),
+        })),
     };
   };
   return {

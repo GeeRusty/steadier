@@ -16,6 +16,13 @@ import {
   placeWhenOf,
   placesSnapshot,
   leavingSpeech,
+  setTaskPlaceRemind,
+  remindText,
+  ringLines,
+  setNotePlace,
+  setNotePlaceWhen,
+  setNotePlaceRepeat,
+  noteOnceKey,
   updatePlace,
   leaveByMinute,
   type VisitState,
@@ -168,11 +175,10 @@ describe("places", () => {
 
   it("speaks a short arrival line", () => {
     const { place } = withBunnings([]);
-    expect(arrivalSpeech(place, [task("Buy screws")])).toBe(
+    expect(arrivalSpeech(place, ["Buy screws"])).toBe(
       "You're at Bunnings. One thing here: Buy screws."
     );
-    const four = ["A", "B", "C", "D"].map(t => task(t));
-    expect(arrivalSpeech(place, four)).toBe(
+    expect(arrivalSpeech(place, ["A", "B", "C", "D"])).toBe(
       "You're at Bunnings. 4 things here: A, B, C, and 1 more."
     );
   });
@@ -234,7 +240,7 @@ describe("places", () => {
     expect(r.left).toEqual([]);
     r = arrivals(r.state, places, tasks, far, 60_000);
     expect(r.left.map(x => x.tasks.map(t => t.title))).toEqual([["Return trolley"]]);
-    expect(leavingSpeech(place, r.left[0].tasks)).toBe("Leaving Bunnings. Before you go: Return trolley.");
+    expect(leavingSpeech(place, r.left[0].tasks.map(t => t.title))).toBe("Leaving Bunnings. Before you go: Return trolley.");
     // Back in and out again within 30 minutes: quiet.
     r = arrivals(r.state, places, tasks, at, 120_000);
     r = arrivals(r.state, places, tasks, far, 180_000);
@@ -270,9 +276,96 @@ describe("places", () => {
     expect(entry.radius).toBeGreaterThanOrEqual(100);
     expect(entry.arrive.titles).toEqual(["Buy screws"]);
     expect(entry.arrive.firstTaskId).toBe(tasks[0].id);
-    expect(entry.leave).toEqual({ count: 0, titles: [], firstTaskId: null });
+    expect(entry.leave).toEqual({ count: 0, titles: [], firstTaskId: null, notes: [] });
     expect(snap.quietHours).toEqual({ on: true, from: "21:00", to: "07:00" });
     // Nothing else from the workspace goes to the phone.
     expect(Object.keys(entry).sort()).toEqual(["arrive", "id", "lat", "leave", "lng", "name", "radius"]);
+  });
+
+  it("one task can ring both ways, each with its own Remind me line; lines survive save and load", () => {
+    const { workspace, place } = withBunnings([task("Shed shelving")]);
+    let t = setTaskPlace(workspace.tasks[0], place.id, workspace.places!);
+    t = setTaskPlaceWhen(t, "both", `${NOW}T10:00:00`);
+    expect(t.history.at(-1)!.text).toBe("Place reminder: when I arrive and as I leave.");
+    t = setTaskPlaceRemind(t, "arrive", "get 40 mm screws");
+    t = setTaskPlaceRemind(t, "leave", "check the trolley is back");
+    expect(remindText(t, "arrive")).toBe("get 40 mm screws");
+    expect(remindText(t, "leave")).toBe("check the trolley is back");
+    const loaded = validateWorkspace(JSON.parse(JSON.stringify({ ...workspace, tasks: [t] })));
+    expect(loaded.tasks[0].placeWhen).toBe("both");
+    expect(loaded.tasks[0].placeRemind).toEqual({ arrive: "get 40 mm screws", leave: "check the trolley is back" });
+    const snap = placesSnapshot(loaded, { on: false, from: "22:00", to: "07:00" });
+    expect(snap.places[0].arrive.titles).toEqual(["get 40 mm screws"]);
+    expect(snap.places[0].leave.titles).toEqual(["check the trolley is back"]);
+    // Clearing a line falls back to the title; clearing both drops the field.
+    t = setTaskPlaceRemind(setTaskPlaceRemind(t, "arrive", "  "), "leave", "");
+    expect(remindText(t, "arrive")).toBe("Shed shelving");
+    expect("placeRemind" in t).toBe(false);
+    // Bad lines are refused on load; lines go with the place.
+    const bad = JSON.parse(JSON.stringify({ ...workspace, tasks: [{ ...loaded.tasks[0], placeRemind: { arrive: "x".repeat(121) } }] }));
+    expect(() => validateWorkspace(bad)).toThrow();
+    const unplaced = setTaskPlace(loaded.tasks[0], null, workspace.places!);
+    expect("placeRemind" in unplaced).toBe(false);
+    expect("placeWhen" in unplaced).toBe(false);
+  });
+
+  it("both-ways tasks ring arriving and leaving; lines are what the notice says", () => {
+    const { workspace, place } = withBunnings([task("Shed shelving")]);
+    let t = setTaskPlaceWhen(setTaskPlace(workspace.tasks[0], place.id, workspace.places!), "both");
+    t = setTaskPlaceRemind(t, "arrive", "get screws");
+    const places = workspace.places!;
+    const at = { ...BUNNINGS, accuracy: 10 };
+    const far = { lat: BUNNINGS.lat + 0.02, lng: BUNNINGS.lng, accuracy: 10 };
+    let r = arrivals({}, places, [t], at, 0);
+    expect(ringLines(r.arrived[0], "arrive")).toEqual(["get screws"]);
+    r = arrivals(r.state, places, [t], far, 60_000);
+    expect(ringLines(r.left[0], "leave")).toEqual(["Shed shelving"]);
+  });
+
+  it("a note can have a place, stays a note, rings once by default, and goes with the place", () => {
+    const { workspace, place } = withBunnings([]);
+    const note = {
+      id: "note-1",
+      date: NOW,
+      text: "Ask about the bulk discount\nthey said Tuesday",
+      createdAt: "2026-11-30T01:00:00.000Z",
+      updatedAt: "2026-11-30T01:00:00.000Z",
+    };
+    const placed = setNotePlace(note, place.id, workspace.places!, "2026-11-30T02:00:00.000Z");
+    expect(placed.placeId).toBe(place.id);
+    expect(placed.placeRepeat).toBeUndefined();
+    const ws = { ...workspace, dailyLog: [placed] };
+    const loaded = validateWorkspace(JSON.parse(JSON.stringify(ws)));
+    expect(loaded.dailyLog![0].placeId).toBe(place.id);
+    expect(loaded.tasks).toHaveLength(0);
+    const at = { ...BUNNINGS, accuracy: 10 };
+    const rang = new Set<string>();
+    const allowed = (n: typeof placed, k: "arrive" | "leave") => n.placeRepeat === "every" || !rang.has(noteOnceKey(n, k));
+    const r = arrivals({}, workspace.places!, [], at, 0, loaded.dailyLog, allowed);
+    expect(ringLines(r.arrived[0], "arrive")).toEqual(["Ask about the bulk discount"]);
+    rang.add(noteOnceKey(loaded.dailyLog![0], "arrive"));
+    const again = arrivals({}, workspace.places!, [], at, ARRIVAL_COOLDOWN_MS * 2, loaded.dailyLog, allowed);
+    expect(again.arrived).toEqual([]);
+    // "every" rings every visit; editing re-arms a once note (new updatedAt).
+    const every = setNotePlaceRepeat(placed, "every", "2026-11-30T03:00:00.000Z");
+    expect(every.placeRepeat).toBe("every");
+    expect(noteOnceKey(every, "arrive")).not.toBe(noteOnceKey(placed, "arrive"));
+    expect(setNotePlaceWhen(placed, "leave").placeWhen).toBe("leave");
+    // Snapshot: notes go to the phone separately from tasks (v8 phones ignore them).
+    const snap = placesSnapshot({ ...workspace, dailyLog: [placed] }, { on: false, from: "22:00", to: "07:00" });
+    expect(snap.places[0].arrive.count).toBe(0);
+    expect(snap.places[0].arrive.notes).toEqual([
+      { id: "note-1", text: "Ask about the bulk discount", once: true, key: noteOnceKey(placed, "arrive") },
+    ]);
+    // Removing the place keeps the note without a place.
+    const removed = removePlace({ ...workspace, dailyLog: [placed] }, place.id);
+    expect(removed.dailyLog![0].text).toBe(note.text);
+    expect("placeId" in removed.dailyLog![0]).toBe(false);
+    // A note pointing at a missing place loses the link on load.
+    const orphan = validateWorkspace(JSON.parse(JSON.stringify({ ...workspace, places: [], dailyLog: [{ ...placed, placeWhen: "both" }] })));
+    expect("placeId" in orphan.dailyLog![0]).toBe(false);
+    expect("placeWhen" in orphan.dailyLog![0]).toBe(false);
+    // Bad note place fields are refused.
+    expect(() => validateWorkspace(JSON.parse(JSON.stringify({ ...ws, dailyLog: [{ ...placed, placeRepeat: "twice" }] })))).toThrow();
   });
 });

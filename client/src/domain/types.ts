@@ -292,9 +292,15 @@ export interface Task {
   placeId?: string;
   /**
    * When the place reminder rings (2026-11-29): absent = on arrival,
-   * "leave" = as you leave. Only present on tasks with a place.
+   * "leave" = as you leave, "both" = arriving and leaving (2026-11-30).
+   * Only present on tasks with a place.
    */
-  placeWhen?: "leave";
+  placeWhen?: "leave" | "both";
+  /**
+   * Optional "Remind me to…" lines (2026-11-30), shown in the place notice
+   * instead of the title. Only present on tasks with a place.
+   */
+  placeRemind?: PlaceRemind;
   /** Owner-confirmed source link for a generated obligation preparation task. */
   obligation?: TaskObligationOrigin;
   /** Photo references (2026-11-15). The files live on the server, never in the workspace. */
@@ -433,6 +439,17 @@ export interface DailyLogEntry {
   updatedAt: string;
   /** A web link kept with the note (29 Nov 2026). */
   link?: ItemLink;
+  /** A saved place that brings this note up (30 Nov 2026); it stays a note. */
+  placeId?: string;
+  /** Absent = on arrival, "leave" = as you leave, "both" = either. Only with a place. */
+  placeWhen?: "leave" | "both";
+  /** Absent = rings once then stays quiet; "every" = every visit. Only with a place. */
+  placeRepeat?: "every";
+}
+/** "Remind me to…" lines for a task's place reminder; each is optional. */
+export interface PlaceRemind {
+  arrive?: string;
+  leave?: string;
 }
 /** Read-Do: read each step, then do it. Do-Confirm: do from memory, then confirm. */
 export type ListKind = "read-do" | "do-confirm";

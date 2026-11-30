@@ -849,10 +849,16 @@ export default function Home() {
   const location = useLocationReminders(
     placesOf(store.workspace),
     tasks,
+    store.workspace.dailyLog ?? [],
     voice,
-    taskId => {
-      const task = store.workspace.tasks.find(t => t.id === taskId);
-      if (task) openTaskView(task);
+    target => {
+      if (target.kind === "task") {
+        const task = store.workspace.tasks.find(t => t.id === target.id);
+        if (task) openTaskView(task);
+        return;
+      }
+      // Notes and several things at a place: Near me (refined by the notes work).
+      setView("near");
     }
   );
   // The Android app's location set-up returns /?background=on|off|denied|nokey.

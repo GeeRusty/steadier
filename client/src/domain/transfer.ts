@@ -817,8 +817,10 @@ function validateTask(value: unknown, label: string, requireV2 = false): Task {
   delete shapeRecord.link;
   const hasPlaceWhen = Object.prototype.hasOwnProperty.call(value, "placeWhen");
   delete shapeRecord.placeWhen;
-  if (hasPlaceWhen && value.placeWhen !== "leave")
-    fail(`${label} placeWhen must be "leave" when present.`);
+  if (hasPlaceWhen && value.placeWhen !== "leave" && value.placeWhen !== "both")
+    fail(`${label} placeWhen must be "leave" or "both" when present.`);
+  const hasPlaceRemind = Object.prototype.hasOwnProperty.call(value, "placeRemind");
+  delete shapeRecord.placeRemind;
   // Removed fields (2026-11-12): older saves, backups and CSVs still load.
   // Important is dropped; a chosen Area is moved into the notes.
   delete shapeRecord.area;
@@ -956,9 +958,34 @@ function validateTask(value: unknown, label: string, requireV2 = false): Task {
     ...(hasLink ? { link: validateLink(value.link, label, fail) } : {}),
     // Leaving reminder (2026-11-29): kept only alongside a place.
     ...(hasPlaceWhen && (baseShape === 5 || baseShape === 6)
-      ? { placeWhen: "leave" as const }
+      ? { placeWhen: value.placeWhen as "leave" | "both" }
+      : {}),
+    // "Remind me to…" lines (2026-11-30): kept only alongside a place.
+    ...(hasPlaceRemind && (baseShape === 5 || baseShape === 6)
+      ? { placeRemind: placeRemindField(value.placeRemind, label, fail) }
       : {}),
   };
+}
+/** Longest "Remind me to…" line. */
+export const MAX_PLACE_REMIND = 120;
+function placeRemindField(
+  value: unknown,
+  label: string,
+  fail: (message: string) => never
+): { arrive?: string; leave?: string } {
+  if (!isRecord(value)) fail(`${label} placeRemind must be an object.`);
+  const record = value as Record<string, unknown>;
+  const keys = Object.keys(record);
+  if (!keys.length || keys.some(k => k !== "arrive" && k !== "leave"))
+    fail(`${label} placeRemind has unknown or missing fields.`);
+  const out: { arrive?: string; leave?: string } = {};
+  for (const key of keys as ("arrive" | "leave")[]) {
+    const text = record[key];
+    if (typeof text !== "string" || !text.trim() || text.length > MAX_PLACE_REMIND)
+      fail(`${label} placeRemind.${key} must be 1–${MAX_PLACE_REMIND} characters.`);
+    out[key] = text as string;
+  }
+  return out;
 }
 function notificationsField(value: unknown): NotificationSettings {
   if (!isRecord(value)) fail("notifications must be an object.");
