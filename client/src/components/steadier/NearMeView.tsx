@@ -4,13 +4,14 @@ import {
   Crosshair,
   MapPin,
   Navigation,
+  Pencil,
   Plus,
   Search,
   StickyNote,
   Trash2,
   Volume2,
 } from "lucide-react";
-import type { DailyLogEntry, Task, Workspace } from "../../domain/types";
+import type { DailyLogEntry, Place, Task, Workspace } from "../../domain/types";
 import TimingShapeMark from "./TimingShapeMark";
 import {
   DEFAULT_RADIUS,
@@ -33,7 +34,7 @@ import {
 } from "../../hooks/useLocationReminders";
 import type { VoiceControls } from "../../hooks/useVoice";
 import { privateJSON } from "../../lib/cloudApi";
-import PlaceResult, { type PlaceSearchResult } from "./PlaceResult";
+import PlaceResult, { placeResultWhere, type PlaceSearchResult } from "./PlaceResult";
 
 const RADII = [50, 100, 150, 250, 500, 1000, 2000];
 
@@ -88,6 +89,7 @@ export default function NearMeView({
     () => nearGroups(workspace.tasks, places, location.position, manualPlaceId, workspace.dailyLog),
     [workspace.tasks, places, location.position, manualPlaceId, workspace.dailyLog]
   );
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [placesOpen, setPlacesOpen] = useState(places.length === 0);
   const [wakeLock, setWakeLock] = useState<WakeLockSentinel | null>(null);
   const wakeSupported =
@@ -311,7 +313,18 @@ export default function NearMeView({
       >
         <summary>Your places · {places.length}</summary>
         <ul className="near-place-list">
-          {places.map(p => (
+          {places.map(p => editingId === p.id ? (
+            <li key={p.id}>
+              <EditPlaceForm
+                place={p}
+                linked={openTasksAt(workspace.tasks, p.id).length}
+                notes={notesAt(workspace.dailyLog, p.id).length}
+                onMutate={onMutate}
+                location={location}
+                onDone={() => setEditingId(null)}
+              />
+            </li>
+          ) : (
             <li key={p.id}>
               <div>
                 <strong>{p.name}</strong>
@@ -371,6 +384,15 @@ export default function NearMeView({
               <button
                 type="button"
                 className="icon-button"
+                aria-label={`Edit place ${p.name}`}
+                disabled={readOnly}
+                onClick={() => setEditingId(p.id)}
+              >
+                <Pencil size={16} />
+              </button>
+              <button
+                type="button"
+                className="icon-button"
                 aria-label={`Remove place ${p.name}`}
                 disabled={readOnly}
                 onClick={() => {
@@ -411,29 +433,164 @@ export default function NearMeView({
   );
 }
 
-function AddPlaceForm({
+/** Near me › Your places › Edit: rename or move a place (2026-11-30). Links stay. */
+function EditPlaceForm({
+  place,
+  linked,
+  notes,
   onMutate,
   location,
-  nearHint,
+  onDone,
 }: {
+  place: Place;
+  linked: number;
+  notes: number;
   onMutate: Props["onMutate"];
   location: LocationControls;
-  nearHint: { lat: number; lng: number } | null;
+  onDone: () => void;
 }) {
-  const [name, setName] = useState("");
+  const [name, setName] = useState(place.name);
+  const { query, setQuery, results, setResults, searching, search, error, setError } =
+    usePlaceSearch({ lat: place.lat, lng: place.lng });
+  const [spot, setSpot] = useState<{ lat: number; lng: number; address: string; where: string } | null>(null);
+  const trimmed = name.trim();
+  const renamed = trimmed !== place.name;
+  const kept = [
+    ...(linked ? [`${linked} ${linked === 1 ? "task" : "tasks"}`] : []),
+    ...(notes ? [`${notes} ${notes === 1 ? "note" : "notes"}`] : []),
+  ].join(" and ");
+
+  const useHere = async () => {
+    setError("");
+    const here = await location.locateOnce();
+    if (!here) {
+      setError(location.message || "Could not get your location.");
+      return;
+    }
+    setSpot({ lat: here.lat, lng: here.lng, address: "Where I was standing", where: "where you are now" });
+    setResults([]);
+  };
+
+  const save = () => {
+    if (!trimmed) {
+      setError("Give the place a name.");
+      return;
+    }
+    if (!renamed && !spot) {
+      onDone();
+      return;
+    }
+    const ok = onMutate(w =>
+      updatePlace(w, place.id, {
+        name: trimmed,
+        ...(spot ? { spot: { lat: spot.lat, lng: spot.lng, address: spot.address } } : {}),
+      })
+    );
+    if (ok === false) {
+      setError("That wasn't saved. Check sync and try again.");
+      return;
+    }
+    toast(spot ? `Moved ${trimmed}` : `Renamed to ${trimmed}`);
+    onDone();
+  };
+
+  return (
+    <form
+      className="near-add near-edit"
+      aria-label={`Edit ${place.name}`}
+      onSubmit={e => {
+        e.preventDefault();
+        save();
+      }}
+    >
+      <strong>Edit {place.name}</strong>
+      <label>
+        Name
+        <input value={name} maxLength={120} onChange={e => setName(e.target.value)} />
+      </label>
+      <div className="near-edit-now">
+        <span className="small">Where it is now</span>
+        <span>{place.address || `${place.lat.toFixed(4)}, ${place.lng.toFixed(4)}`}</span>
+      </div>
+      <div className="near-search">
+        <label>
+          Move it: search an address or business (optional)
+          <input
+            value={query}
+            maxLength={200}
+            onChange={e => setQuery(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                void search();
+              }
+            }}
+          />
+        </label>
+        <button
+          type="button"
+          className="button secondary"
+          onClick={() => void search()}
+          disabled={searching}
+        >
+          <Search size={16} /> {searching ? "Searching…" : "Search"}
+        </button>
+      </div>
+      <div className="near-actions">
+        <button type="button" className="button secondary" onClick={() => void useHere()}>
+          <Navigation size={16} /> Use where I am now
+        </button>
+      </div>
+      {results.length > 0 && (
+        <ul className="near-results" aria-label="Search results">
+          {results.map(r => (
+            <li key={`${r.lat},${r.lng}`}>
+              <PlaceResult
+                result={r}
+                active={Boolean(spot && spot.lat === r.lat && spot.lng === r.lng)}
+                onChoose={() => setSpot({ lat: r.lat, lng: r.lng, address: r.address, where: placeResultWhere(r) })}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      {(spot || renamed) && trimmed && (
+        <p className="near-will" role="status">
+          {spot ? (
+            <>
+              Will move <strong>{trimmed}</strong> to <strong>{spot.where}</strong>.
+            </>
+          ) : (
+            <>
+              Will rename <strong>{place.name}</strong> to <strong>{trimmed}</strong>.
+            </>
+          )}
+          {kept ? ` Its ${kept} ${linked + notes === 1 ? "stays" : "stay"} linked.` : ""}
+        </p>
+      )}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="near-actions">
+        <button type="submit" className="button primary">
+          Save
+        </button>
+        <button type="button" className="button secondary" onClick={onDone}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** Address search shared by Add a place and Edit (2026-11-30). */
+function usePlaceSearch(nearHint: { lat: number; lng: number } | null) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
-  const [link, setLink] = useState("");
-  const [spot, setSpot] = useState<{
-    lat: number;
-    lng: number;
-    address: string;
-  } | null>(null);
-  const [radius, setRadius] = useState(DEFAULT_RADIUS);
   const [error, setError] = useState("");
-  const nameRef = useRef<HTMLInputElement>(null);
-
   const search = async () => {
     const q = query.trim();
     if (q.length < 2) {
@@ -462,6 +619,30 @@ function AddPlaceForm({
       setSearching(false);
     }
   };
+
+  return { query, setQuery, results, setResults, searching, search, error, setError };
+}
+
+function AddPlaceForm({
+  onMutate,
+  location,
+  nearHint,
+}: {
+  onMutate: Props["onMutate"];
+  location: LocationControls;
+  nearHint: { lat: number; lng: number } | null;
+}) {
+  const [name, setName] = useState("");
+  const { query, setQuery, results, setResults, searching, search, error, setError } =
+    usePlaceSearch(nearHint);
+  const [link, setLink] = useState("");
+  const [spot, setSpot] = useState<{
+    lat: number;
+    lng: number;
+    address: string;
+  } | null>(null);
+  const [radius, setRadius] = useState(DEFAULT_RADIUS);
+  const nameRef = useRef<HTMLInputElement>(null);
 
   const useHere = async () => {
     setError("");

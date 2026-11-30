@@ -123,7 +123,7 @@ Opens with **+** (tap).
 
 ## Sheet: Notifications
 
-Phone notifications that arrive when Steadier is closed. Only two kinds: a task's own reminders, and leave by.
+Phone notifications that arrive when Steadier is closed. Only three kinds: a task's own reminders, leave by, and place reminders (arrive or leave). Turning **Place reminders** off stops them on every phone; your places and links stay.
 Get there: ⋮ (top right, any page) › **Notifications**.
 - First line: whether this phone is on. **Turn on** asks the phone for permission and signs it up; **Turn off** stops this phone.
 - **Task reminders**: on or off. **Leave by**: on or off.
@@ -331,7 +331,7 @@ Get there: ☰ › **Assets & Upkeep**, or Overview › **Upkeep due** › an it
 Job: places and the tasks at them.
 Get there: ☰ › **Near me**.
 - Tasks near you, grouped by place (needs location permission).
-- Your places (n): tap to open the list. Each place has **Arrive within** (the arrival distance), **Allow to get there** (time to allow, for "leave by" on Today) and a bin button to remove it.
+- Your places (n): tap to open the list. Each place has **Arrive within** (the arrival distance), **Allow to get there** (time to allow, for "leave by" on Today), a pencil button to **Edit** it (rename it, or move it by searching or using where you are now; its tasks and notes stay linked) and a bin button to remove it.
 - **Add a place**: search an address or business, name it, then save.
 
 ### Walk: Set a place's Allow to get there time

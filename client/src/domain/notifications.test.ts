@@ -8,6 +8,7 @@ import {
   inQuietHours,
   leaveByInstants,
   notificationSettings,
+  placeRemindersOn,
   pushesDue,
   setNotificationSettings,
 } from "./notifications";
@@ -70,7 +71,21 @@ describe("phone notifications", () => {
   it("saves and loads the settings with the workspace", () => {
     const w = setNotificationSettings(ws([]), { leaveBy: false, quietHours: { on: true, from: "21:30", to: "06:45" } });
     const loaded = validateWorkspace(JSON.parse(JSON.stringify(w)));
-    expect(loaded.notifications).toEqual({ taskReminders: true, leaveBy: false, quietHours: { on: true, from: "21:30", to: "06:45" } });
+    expect(loaded.notifications).toEqual({ taskReminders: true, leaveBy: false, placeReminders: true, quietHours: { on: true, from: "21:30", to: "06:45" } });
     expect(() => validateWorkspace(JSON.parse(JSON.stringify({ ...w, notifications: { ...w.notifications, quietHours: { on: true, from: "25:00", to: "06:00" } } })))).toThrow();
+  });
+
+  it("Place reminders: on unless switched off; old saved settings without it still load", () => {
+    expect(placeRemindersOn(ws([]))).toBe(true);
+    const off = setNotificationSettings(ws([]), { placeReminders: false });
+    expect(placeRemindersOn(off)).toBe(false);
+    expect(notificationSettings(off).placeReminders).toBe(false);
+    expect(placeRemindersOn(validateWorkspace(JSON.parse(JSON.stringify(off))))).toBe(false);
+    const old = { ...ws([]), notifications: { taskReminders: true, leaveBy: false, quietHours: { on: true, from: "22:00", to: "07:00" } } };
+    const loaded = validateWorkspace(JSON.parse(JSON.stringify(old)));
+    expect(loaded.notifications).toEqual(old.notifications);
+    expect(placeRemindersOn(loaded)).toBe(true);
+    const bad = { ...ws([]), notifications: { ...old.notifications, placeReminders: "no" } };
+    expect(() => validateWorkspace(JSON.parse(JSON.stringify(bad)))).toThrow();
   });
 });

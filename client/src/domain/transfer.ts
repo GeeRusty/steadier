@@ -989,8 +989,18 @@ function placeRemindField(
 }
 function notificationsField(value: unknown): NotificationSettings {
   if (!isRecord(value)) fail("notifications must be an object.");
-  hasExactKeys(value, ["taskReminders", "leaveBy", "quietHours"], "notifications");
-  if (typeof value.taskReminders !== "boolean" || typeof value.leaveBy !== "boolean")
+  hasExactKeys(
+    value,
+    "placeReminders" in value
+      ? ["taskReminders", "leaveBy", "placeReminders", "quietHours"]
+      : ["taskReminders", "leaveBy", "quietHours"],
+    "notifications"
+  );
+  if (
+    typeof value.taskReminders !== "boolean" ||
+    typeof value.leaveBy !== "boolean" ||
+    ("placeReminders" in value && typeof value.placeReminders !== "boolean")
+  )
     fail("notifications switches must be true or false.");
   const q = value.quietHours;
   if (!isRecord(q)) fail("quiet hours must be an object.");
@@ -1001,6 +1011,7 @@ function notificationsField(value: unknown): NotificationSettings {
   return {
     taskReminders: value.taskReminders as boolean,
     leaveBy: value.leaveBy as boolean,
+    ...("placeReminders" in value ? { placeReminders: value.placeReminders as boolean } : {}),
     quietHours: { on: q.on as boolean, from: q.from as string, to: q.to as string },
   };
 }

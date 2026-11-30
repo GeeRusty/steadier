@@ -1,3 +1,4 @@
+import { placeRemindersOn } from "../domain/notifications";
 import type { ReactNode } from "react";
 import LinkCheckView, { LINK_CHECK_INFO, linkCheckSpeech } from "../components/steadier/LinkCheckView";
 import { attentionCounts } from "../domain/attentionCount";
@@ -872,7 +873,7 @@ export default function Home() {
   });
   // Location reminders while open (v2.7); off until switched on in Near me.
   const location = useLocationReminders(
-    placesOf(store.workspace),
+    placeRemindersOn(store.workspace) ? placesOf(store.workspace) : [],
     tasks,
     store.workspace.dailyLog ?? [],
     voice,

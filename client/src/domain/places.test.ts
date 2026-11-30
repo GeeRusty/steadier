@@ -390,4 +390,28 @@ describe("places", () => {
     // A note with no place adds no group.
     expect(nearGroups([], places, null, null, [note])).toEqual([]);
   });
+
+  it("Edit: renames and moves a place, keeping its tasks linked; a bad spot is ignored", () => {
+    const { workspace, place } = withBunnings([task("Buy screws")]);
+    const tasks = workspace.tasks.map(t => setTaskPlace(t, place.id, workspace.places!));
+    const moved = updatePlace({ ...workspace, tasks }, place.id, {
+      name: "  Mum's ",
+      spot: { lat: -34.99, lng: 138.52, address: "Kingston Park SA 5049" },
+    });
+    const p = moved.places![0];
+    expect(p).toMatchObject({ id: place.id, name: "Mum's", lat: -34.99, lng: 138.52, address: "Kingston Park SA 5049", radius: place.radius });
+    expect(moved.tasks[0].placeId).toBe(place.id);
+    expect(validateWorkspace(JSON.parse(JSON.stringify(moved))).places![0].lat).toBe(-34.99);
+    const bad = updatePlace(moved, place.id, { spot: { lat: Number.NaN, lng: 500, address: "x" } });
+    expect(bad.places![0]).toMatchObject({ lat: -34.99, lng: 138.52, address: "Kingston Park SA 5049" });
+  });
+
+  it("Place reminders off: the phone gets no places, so it stops watching", () => {
+    const { workspace, place } = withBunnings([task("Buy screws")]);
+    const tasks = workspace.tasks.map(t => setTaskPlace(t, place.id, workspace.places!));
+    const off = placesSnapshot({ ...workspace, tasks }, { on: true, from: "22:00", to: "07:00" }, false);
+    expect(off.version).toBe(1);
+    expect(off.places).toEqual([]);
+    expect(off.quietHours).toEqual({ on: true, from: "22:00", to: "07:00" });
+  });
 });

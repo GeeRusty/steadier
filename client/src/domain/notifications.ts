@@ -14,6 +14,7 @@ import type { NotificationSettings, Task, Workspace } from "./types";
 export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   taskReminders: true,
   leaveBy: true,
+  placeReminders: true,
   quietHours: { on: true, from: "22:00", to: "07:00" },
 };
 
@@ -24,8 +25,14 @@ export function notificationSettings(workspace: Pick<Workspace, "notifications">
   return {
     taskReminders: saved.taskReminders,
     leaveBy: saved.leaveBy,
+    placeReminders: saved.placeReminders !== false,
     quietHours: { ...saved.quietHours },
   };
+}
+
+/** Place reminders are on unless switched off in Notifications. */
+export function placeRemindersOn(workspace: Pick<Workspace, "notifications">): boolean {
+  return workspace.notifications?.placeReminders !== false;
 }
 
 export function setNotificationSettings(workspace: Workspace, change: Partial<NotificationSettings>): Workspace {

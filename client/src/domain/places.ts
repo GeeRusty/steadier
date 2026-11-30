@@ -164,8 +164,21 @@ export function addPlace(
 export function updatePlace(
   workspace: Workspace,
   placeId: string,
-  changes: Partial<Pick<Place, "name" | "radius">> & { travelMinutes?: number | null }
+  changes: Partial<Pick<Place, "name" | "radius">> & {
+    travelMinutes?: number | null;
+    /** Move the place (Edit, 2026-11-30). Tasks and notes keep their link. */
+    spot?: { lat: number; lng: number; address: string };
+  }
 ): Workspace {
+  const spot = changes.spot;
+  const move =
+    spot &&
+    Number.isFinite(spot.lat) &&
+    Number.isFinite(spot.lng) &&
+    Math.abs(spot.lat) <= 90 &&
+    Math.abs(spot.lng) <= 180
+      ? { lat: spot.lat, lng: spot.lng, address: spot.address.trim().slice(0, 300) }
+      : {};
   return {
     ...workspace,
     places: placesOf(workspace).map(p =>
@@ -179,6 +192,7 @@ export function updatePlace(
             ...(changes.radius !== undefined
               ? { radius: clampRadius(changes.radius) }
               : {}),
+            ...move,
           }
     ).map(p => {
       if (p.id !== placeId || changes.travelMinutes === undefined) return p;
@@ -621,7 +635,9 @@ export interface PlacesSnapshot {
  */
 export function placesSnapshot(
   workspace: Workspace,
-  quietHours: { on: boolean; from: string; to: string }
+  quietHours: { on: boolean; from: string; to: string },
+  /** Notifications › Place reminders. Off sends no places, so the phone stops watching. */
+  on = true
 ): PlacesSnapshot {
   const tasks = workspace.tasks;
   const pick = (placeId: string, kind: PlaceKind): SnapshotKind => {
@@ -642,7 +658,7 @@ export function placesSnapshot(
   };
   return {
     version: 1,
-    places: placesOf(workspace)
+    places: (on ? placesOf(workspace) : [])
       .slice(0, BACKGROUND_MAX_PLACES)
       .map(place => ({
         id: place.id,

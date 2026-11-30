@@ -698,6 +698,8 @@ export interface WorkspaceContact {
 export interface NotificationSettings {
   taskReminders: boolean;
   leaveBy: boolean;
+  /** Arrive / leave reminders at saved places (2026-11-30). Absent = on. */
+  placeReminders?: boolean;
   quietHours: { on: boolean; from: string; to: string };
 }
 /**

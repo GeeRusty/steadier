@@ -151,7 +151,7 @@ Retired 17 Nov: no longer in the menu. Anything saved in it is kept, and the pag
 Compares the time you have this week with the work you've planned, so you can see whether the plan fits.
 
 ### Near me
-Tasks and notes linked to saved places. A task or note can be tied to one saved place and rings **when I arrive**, **as I leave**, or both. A task can have optional **Remind me to…** lines (one for arriving, one for leaving); the reminder shows that line instead of the title. A note rings once and then stays quiet, unless you set it to ring every visit; it stays a note. On the Android app these reminders work with Steadier closed (allow location **all the time**); in a browser, Steadier must be open. Your phone works out where it is by itself: its position is never sent to Steadier's server. Claude and Grok can read which place a task or note is tied to, when it rings and the Remind me lines, but can't change them.
+Tasks and notes linked to saved places. A task or note can be tied to one saved place and rings **when I arrive**, **as I leave**, or both. A task can have optional **Remind me to…** lines (one for arriving, one for leaving); the reminder shows that line instead of the title. A note rings once and then stays quiet, unless you set it to ring every visit; it stays a note. On the Android app these reminders work with Steadier closed (allow location **all the time**); in a browser, Steadier must be open. Your phone works out where it is by itself: its position is never sent to Steadier's server. To rename or move a place, tap its pencil under Your places; its tasks and notes stay linked. Claude and Grok can read which place a task or note is tied to, when it rings and the Remind me lines, but can't change them.
 
 ### Obligations
 Bills, licences, renewals, insurance and tax dates, with lead time to prepare. It isn't accounting.
@@ -220,7 +220,7 @@ A spreadsheet-style snapshot of the last saved server copy, which you can view o
 
 Give a booked task a reminder, for example 15 minutes before. While Steadier is open it chimes in the app.
 
-**Phone notifications (Steadier closed):** tap ⋮ › **Notifications**, then **Turn on** and allow them. Only two kinds are ever sent: a task's own reminders, and **Leave by** for a booked task at a place with an Allow to get there time. Each has its own switch, and **Quiet hours** (22:00–07:00 to start) drop anything in that time. **Send a test** checks it reaches your phone. Each message is encrypted on Steadier's server before it goes out through the phone's push service. Calendar feed alerts depend on your calendar app's settings.
+**Phone notifications (Steadier closed):** tap ⋮ › **Notifications**, then **Turn on** and allow them. Only three kinds are ever sent: a task's own reminders, **Leave by** for a booked task at a place with an Allow to get there time, and **Place reminders** when you arrive at or leave a saved place. Each has its own switch (turning Place reminders off also stops the phone watching your places; your places and links stay), and **Quiet hours** (22:00–07:00 to start) drop anything in that time. **Send a test** checks it reaches your phone. Each message is encrypted on Steadier's server before it goes out through the phone's push service. Calendar feed alerts depend on your calendar app's settings.
 
 ## The voice assistant
 

@@ -12,7 +12,7 @@ interface Props {
 }
 
 export const NOTIFICATIONS_INFO =
-  "Phone notifications reach you when Steadier is closed. Only two kinds: a task's own reminders, and leave by for a place with an Allow to get there time. Nothing else is ever sent. A reminder in quiet hours is dropped, not held. Each message is encrypted before it leaves the server.";
+  "Phone notifications reach you when Steadier is closed. Only three kinds: a task's own reminders, leave by for a place with an Allow to get there time, and place reminders when you arrive at or leave a saved place. Nothing else is ever sent. A reminder in quiet hours is dropped, not held. Each message is encrypted before it leaves the server. Place reminders are worked out on the phone and never leave it.";
 
 const STATE_TEXT: Record<PushState, string> = {
   unsupported: "This browser can't receive notifications.",
@@ -21,7 +21,7 @@ const STATE_TEXT: Record<PushState, string> = {
   on: "On for this phone.",
 };
 
-/** ⋮ › Notifications: this phone on or off, the two kinds, quiet hours and Send a test. */
+/** ⋮ › Notifications: this phone on or off, the three kinds, quiet hours and Send a test. */
 export default function NotificationsSheet({ workspace, readOnly, onMutate, onClose }: Props) {
   const titleId = useId();
   const settings = notificationSettings(workspace);
@@ -90,6 +90,13 @@ export default function NotificationsSheet({ workspace, readOnly, onMutate, onCl
           <span>Leave by</span>
           <input type="checkbox" checked={settings.leaveBy} disabled={readOnly} onChange={e => change({ leaveBy: e.target.checked })} />
         </label>
+        <div className="nt-row nt-row-stack">
+          <label className="nt-row-main">
+            <span>Place reminders</span>
+            <input type="checkbox" checked={settings.placeReminders !== false} disabled={readOnly} onChange={e => change({ placeReminders: e.target.checked })} />
+          </label>
+          <span className="lv-meta">Off: no arrive or leave reminders on any phone, and the phone stops watching your places. Your places and links stay.</span>
+        </div>
         <label className="nt-row">
           <span>Quiet hours</span>
           <input type="checkbox" checked={settings.quietHours.on} disabled={readOnly} onChange={e => change({ quietHours: { ...settings.quietHours, on: e.target.checked } })} />

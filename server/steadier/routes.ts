@@ -6,7 +6,7 @@ import { reviewStatus } from "../../client/src/domain/review";
 import { readWeather, roundPoint, type WeatherReader } from "./weather";
 import { widgetSnapshot } from "../../client/src/domain/widget";
 import { placesSnapshot } from "../../client/src/domain/places";
-import { notificationSettings } from "../../client/src/domain/notifications";
+import { notificationSettings, placeRemindersOn } from "../../client/src/domain/notifications";
 import { adelaideClock } from "../../client/src/domain/time";
 import { sdk } from "../_core/sdk";
 import { parseNear, searchPlaces } from "./placeSearch";
@@ -516,7 +516,7 @@ export function registerSteadierRoutes(
       const workspace = record.workspace;
       response
         .status(200)
-        .json(placesSnapshot(workspace, notificationSettings(workspace).quietHours));
+        .json(placesSnapshot(workspace, notificationSettings(workspace).quietHours, placeRemindersOn(workspace)));
     })
   );
 
