@@ -5,6 +5,7 @@ import { createTask } from "../../domain/engine";
 import type { Task, Workspace } from "../../domain/types";
 import TodayCheckIn from "./TodayCheckIn";
 import TodayPlanView from "./TodayPlanView";
+import { adelaideClock } from "../../domain/time";
 
 function task(id: string, createdAt: string, patch: Partial<Task> = {}): Task {
   const base = createTask({ title: `Synthetic ${id}` }, createdAt.slice(0, 10));
@@ -96,5 +97,35 @@ describe("Today check-in line", () => {
     expect(html).not.toContain("tp-act-list");
     expect(html).toContain("Tidy-up · 4 when you have a moment");
     expect(html).not.toContain("Needs attention");
+  });
+
+  it("leaves the check-in's task out of the Today list while it's asked, and brings it back after", () => {
+    const today = adelaideClock().date;
+    const due = task("rego", "2026-10-01T09:00:00+10:30", { title: "Rego renewal", deadline: today });
+    const view = (asking: string | null) =>
+      renderToStaticMarkup(
+        <TodayPlanView
+          workspace={workspace([due])}
+          tasks={[due]}
+          readOnly={false}
+          tidyUpCount={0}
+          askingTaskId={asking}
+          onOverview={() => {}}
+          onDone={() => true}
+          onFinishedEarly={() => true}
+          onStart={() => {}}
+          onOpenFocus={() => {}}
+          onOpen={() => {}}
+          onMove={() => {}}
+          onDrop={() => true}
+          onMutate={() => true}
+          onChoose={() => true}
+        />
+      );
+    expect(view(null)).toContain("Today · things to act on now");
+    expect(view(null)).toContain("Due today");
+    const asked = view("rego");
+    expect(asked).not.toContain("Due today");
+    expect(asked).toContain("Today · nothing to act on");
   });
 });

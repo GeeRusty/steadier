@@ -537,6 +537,8 @@ describe("Home screen widget key", () => {
     expect(Array.isArray(snap.frames)).toBe(true);
     expect(snap.glance).toMatchObject({ review: expect.stringMatching(/^(due|done)$/) });
     expect(typeof snap.glance.attention).toBe("number");
+    expect(typeof snap.glance.today).toBe("number");
+    expect(typeof snap.glance.tidyUp).toBe("number");
     // Tests never reach the internet for weather.
     expect(snap.weather).toBeNull();
 

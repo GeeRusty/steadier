@@ -39,6 +39,8 @@ interface Props {
   onUpkeep?: (item: UpkeepItem) => void;
   /** The weekday check-in line, shown at the top when a question is set. */
   checkIn?: ReactNode;
+  /** The task the check-in is asking about right now; left out of the Today list until answered or put off. */
+  askingTaskId?: string | null;
   onOverview: () => void;
   onDone: (id: string) => boolean;
   onFinishedEarly: (task: Task) => boolean;
@@ -321,8 +323,11 @@ export default function TodayPlanView(p: Props) {
 
   const pool = poolTasks(p.tasks, clock.date, minute);
   const here = p.here ?? null;
-  const actItems = actNowItems(p.workspace, p.tasks, plan, clock.date, here);
-  const actIds = new Set(actItems.map(item => item.taskId).filter((id): id is string => Boolean(id)));
+  const allActItems = actNowItems(p.workspace, p.tasks, plan, clock.date, here);
+  // Never twice: the check-in's task waits there, and comes back here once answered or put off.
+  const actItems = p.askingTaskId ? allActItems.filter(item => item.taskId !== p.askingTaskId) : allActItems;
+  const actIds = new Set(allActItems.map(item => item.taskId).filter((id): id is string => Boolean(id)));
+  if (p.askingTaskId) actIds.add(p.askingTaskId);
   const candidates = nextCandidates({
     plan,
     pool,

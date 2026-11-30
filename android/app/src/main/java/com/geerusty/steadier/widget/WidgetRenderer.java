@@ -290,17 +290,34 @@ final class WidgetRenderer {
             dayLine(context, snap, c.day, minute, c.start, c.end, night, widthPx, heightPx, false));
         views.setContentDescription(R.id.dayline, "Day line for " + (day == null ? "today" : str(day, "label")));
 
-        // Glance: Needs attention stays the only number; review status is a word.
+        // Glance (30 Nov 2026): the Today count, matching Today and reaching zero;
+        // the review word; then a quiet Tidy-up count only if the row has room.
         List<String> glance = new ArrayList<>();
         long age = nowMs - store.fetchedAt();
         if (age > STALE_NOTE_MS) glance.add("As of " + clock(minuteOfDay(store.fetchedAt())));
         JSONObject g = snap.optJSONObject("glance");
+        String tidy = null;
         if (g != null) {
-            int attention = g.optInt("attention");
-            glance.add(attention > 0 ? "Needs attention " + attention : "Nothing needs attention");
+            if (g.has("today")) {
+                int today = g.optInt("today");
+                glance.add(today > 0 ? "Today " + today + " to act on" : "Today · nothing to act on");
+                int tidyUp = g.optInt("tidyUp");
+                if (tidyUp > 0) tidy = "Tidy-up " + tidyUp;
+            } else {
+                int attention = g.optInt("attention");
+                glance.add(attention > 0 ? "Needs attention " + attention : "Nothing needs attention");
+            }
             glance.add("due".equals(str(g, "review")) ? "Weekly review due" : "Weekly review done");
         }
-        views.setTextViewText(R.id.glance, android.text.TextUtils.join(" · ", glance));
+        String row = android.text.TextUtils.join(" · ", glance);
+        if (tidy != null) {
+            String withTidy = row + " · " + tidy;
+            Paint measure = new Paint(Paint.ANTI_ALIAS_FLAG);
+            measure.setTextSize(12 * context.getResources().getDisplayMetrics().scaledDensity);
+            float room = widthPx - 8 * context.getResources().getDisplayMetrics().density;
+            if (measure.measureText(withTidy) <= room) row = withTidy;
+        }
+        views.setTextViewText(R.id.glance, row);
         return views;
     }
 

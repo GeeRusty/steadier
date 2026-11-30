@@ -92,8 +92,16 @@ export interface WidgetDay {
   items: WidgetDayItem[];
 }
 
-/** The quiet bottom row. Needs attention is the only number. */
+/**
+ * The quiet bottom row (30 Nov 2026): the Today count ("things to act on
+ * now"), matching Today and reaching zero, then Tidy-up only if there's room.
+ */
 export interface WidgetGlance {
+  /** Today · things to act on now. */
+  today?: number;
+  /** Tidy-up: what can wait. */
+  tidyUp?: number;
+  /** The old Needs attention total, kept for widgets on an older app. */
   attention: number;
   /** A word, never a count: "due" or "done". */
   review: "due" | "done";

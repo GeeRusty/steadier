@@ -2,6 +2,7 @@ import type { Express, Request, Response } from "express";
 import type { CloudRecord } from "../../shared/cloud";
 import { COMPASS_READ_SCOPE, COMPASS_READ_WRITE_SCOPE, WIDGET_SCOPE, isWidgetScope } from "../../shared/compassConnection";
 import { attentionCounts, attentionTotal } from "../../client/src/domain/attentionCount";
+import { actNowCount, tidyUpCount } from "../../client/src/domain/todayTop";
 import { reviewStatus } from "../../client/src/domain/review";
 import { readWeather, roundPoint, type WeatherReader } from "./weather";
 import { widgetSnapshot } from "../../client/src/domain/widget";
@@ -483,8 +484,12 @@ export function registerSteadierRoutes(
       const { date, minutes } = adelaideClock(now);
       const pending = changes ? (await changes.listPendingDeletes(userId, "pending").catch(() => [])).length : 0;
       const workspace = record.workspace;
+      const counts = attentionCounts(workspace, workspace.tasks, date, minutes, pending);
       const glance = {
-        attention: attentionTotal(attentionCounts(workspace, workspace.tasks, date, minutes, pending)),
+        // The phone's position isn't sent here, so "You're at …" items aren't counted.
+        today: actNowCount(workspace, workspace.tasks, date, minutes),
+        tidyUp: tidyUpCount(counts),
+        attention: attentionTotal(counts),
         review: reviewStatus(workspace, date).due ? ("due" as const) : ("done" as const),
       };
       const weather = await readWidgetWeather().catch(() => null);

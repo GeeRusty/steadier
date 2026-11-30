@@ -4,7 +4,7 @@ import { createTask } from "./engine";
 import { emptyTaskSchedule } from "./time";
 import { todayPlan } from "./todayPlan";
 import { poolTasks } from "./anchorPlanning";
-import { actNowItems, nextCandidates, placeHere, tidyUpCount } from "./todayTop";
+import { actNowCount, actNowItems, nextCandidates, placeHere, tidyUpCount } from "./todayTop";
 import type { Place, Task, Workspace } from "./types";
 
 const DAY = "2026-12-02";
@@ -44,6 +44,14 @@ describe("Today, about now", () => {
   it("reaches zero when there's nothing to do today", () => {
     const w = ws([t("Plain task")]);
     expect(actNowItems(w, w.tasks, todayPlan(w, w.tasks, DAY, MINUTE), DAY, null)).toEqual([]);
+  });
+
+  it("gives the widget the same Today count as the page, reaching zero", () => {
+    const w = ws([t("Rego renewal", { deadline: DAY }), t("Return the hose fitting", { placeId: bunnings.id })]);
+    expect(actNowCount(w, w.tasks, DAY, MINUTE)).toBe(1);
+    expect(actNowCount(w, w.tasks, DAY, MINUTE, atBunnings)).toBe(2);
+    const quiet = ws([t("Plain task")]);
+    expect(actNowCount(quiet, quiet.tasks, DAY, MINUTE)).toBe(0);
   });
 
   it("counts Tidy-up from the rest of Needs attention, not today's items", () => {

@@ -9,7 +9,7 @@
 import type { Place, Task, Workspace } from "./types";
 import type { AttentionKey } from "./attentionCount";
 import type { TodayPlan } from "./todayPlan";
-import { pastDueOffToday, todayTaskIds } from "./todayPlan";
+import { pastDueOffToday, todayPlan, todayTaskIds } from "./todayPlan";
 import { upkeepDue, type UpkeepItem } from "./assets";
 import { describeDistance, distanceMeters, placesOf } from "./places";
 import { formatCompactDuration, formatTime, minutesToTime } from "./time";
@@ -102,6 +102,14 @@ export function actNowItems(
     }
   }
   return out;
+}
+
+/**
+ * The Today count for places without the page (the home screen widget). Same
+ * items as the page; "You're at …" only when a position is given.
+ */
+export function actNowCount(workspace: Workspace, tasks: Task[], date: string, minute: number, here: Here | null = null): number {
+  return actNowItems(workspace, tasks, todayPlan(workspace, tasks, date, minute), date, here).length;
 }
 
 /** Tidy-up: the rest of the old Needs attention, which can wait. */

@@ -325,6 +325,8 @@ export default function Home() {
   const pendingAutosavesRef = useRef(new Map<string, PendingTaskAutosave>());
   const autosaveSequenceRef = useRef(0);
   const autosaveWashTimerRef = useRef<number | null>(null);
+  // The task the check-in is asking about, left out of Today's list meanwhile.
+  const [checkInTaskId, setCheckInTaskId] = useState<string | null>(null);
   const [autosaveWashId, setAutosaveWashId] = useState(0);
   const autosaveCloud: TaskAutosaveCloudState = {
     active: store.cloud.active,
@@ -2692,6 +2694,7 @@ export default function Home() {
                     tasks={tasks}
                     readOnly={store.readOnly}
                     tidyUpCount={todayTidyUp}
+                    askingTaskId={checkInTaskId}
                     here={location.position}
                     onUpkeep={item => openAsset(item)}
                     checkIn={
@@ -2703,6 +2706,7 @@ export default function Home() {
                         onCompleteTask={commandCentreCompleteTask}
                         onOpenProject={commandCentreOpenProject}
                         onOpenImperative={commandCentreOpenImperative}
+                        onAsking={setCheckInTaskId}
                       />
                     }
                     onOverview={() => {

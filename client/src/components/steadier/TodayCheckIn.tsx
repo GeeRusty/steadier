@@ -20,6 +20,8 @@ interface Props {
   onCompleteTask: Answer;
   onOpenProject: Answer;
   onOpenImperative: Answer;
+  /** Told which task the shown question is about (null when none), so Today doesn't list it twice. */
+  onAsking?: (taskId: string | null) => void;
   /** For tests: a fixed time. */
   now?: Date;
 }
@@ -73,6 +75,10 @@ export default function TodayCheckIn(p: Props) {
 
   const questions = snapshot.questions.filter(q => !answered.includes(q.id) && !later.includes(q.id));
   const title = TITLE[snapshot.mode];
+  const askingTaskId = title && questions[0]?.itemKind === "task" ? questions[0].itemId : null;
+  const onAsking = p.onAsking;
+  useEffect(() => onAsking?.(askingTaskId), [onAsking, askingTaskId]);
+  useEffect(() => () => onAsking?.(null), [onAsking]);
   if (!title || questions.length === 0) return null;
   const q = questions[0];
 
