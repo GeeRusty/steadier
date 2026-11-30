@@ -177,7 +177,8 @@ export default function NearMeView({
             <p className="small" role="status">
               {location.background === "on"
                 ? "On. The Android app watches your places and shows a notice when you arrive or leave, even with Steadier closed. This page stays quiet so you don't get two."
-                : "The Android app can watch your places with Steadier closed. It needs the home screen widget connected and location allowed all the time. Your position stays on the phone."}
+                : "The Android app can watch your places with Steadier closed. It needs the home screen widget connected and location allowed all the time. Your position stays on the phone."}{" "}
+              Places smaller than 100 m are watched at 100 m, and new places reach the phone within about an hour.
             </p>
             <a
               className="button secondary"
