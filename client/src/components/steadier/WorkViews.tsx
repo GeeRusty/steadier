@@ -402,7 +402,7 @@ export default function WorkViews(p: Props) {
         >
           <option value="">Everything</option>
           <option value="pastdue">Past due (date or window passed)</option>
-          <option value="held">Held</option>
+          <option value="held">On hold</option>
           <option value="active">Active (scheduled or chosen)</option>
           <option value="suggested">Suggested</option>
           <option value="ready">Can start</option>

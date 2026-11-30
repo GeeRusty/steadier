@@ -1645,8 +1645,8 @@ describe("Place reminders for connectors (read only)", () => {
   });
 });
 
-describe("Link check connector rules", () => {
-  it("saves Claude's project–Imperative links as suggestions and reads the Link check", async () => {
+describe("Not linked up connector rules", () => {
+  it("saves Claude's project–Imperative links as suggestions and reads the Not linked up", async () => {
     const store = new MemoryStore();
     store.addKey(WRITE_TOKEN, "steadier:read steadier:write");
     const ws = store.stored!.workspace;
@@ -1687,7 +1687,7 @@ describe("Link check connector rules", () => {
     const project = store.stored!.workspace.projects.find(p => p.id === "project-1")!;
     expect(project.compass).toMatchObject({ imperativeIds: ["imp-home"], imperativesSuggested: true });
 
-    // A suggestion does not count: both items are still in the Link check.
+    // A suggestion does not count: both items are still in the Not linked up.
     const after = await client.callTool({ name: "read_my_life_link_check", arguments: {} });
     const again = after.structuredContent as {
       count: number;

@@ -21,7 +21,7 @@ export const RECURRING_MIN = 3;
 
 export const STAGE_LABEL: Record<OrphanStage | 0, string> = {
   0: "New",
-  1: "Unplaced",
+  1: "No project",
   2: "Needs a home",
   3: "Overdue for placement",
 };
@@ -176,7 +176,7 @@ export function dismissBanner(
 }
 
 // ---------------------------------------------------------------------------
-// Life Admin watch and recurring-job check (weekly review)
+// Life Admin watch and recurring-job check (weekly reset)
 // ---------------------------------------------------------------------------
 export interface CatchAllWatch {
   lifeAdminOpen: number;

@@ -3,6 +3,23 @@ import type { Task, Workspace } from "../../domain/types";
 import { poolTasks, passOverThreshold, taskPassOvers, pastDueTasks } from "../../domain/anchorPlanning";
 import { parentOf } from "../../domain/subtasks";
 import V2FoldableCard from "./V2FoldableCard";
+import { freeNow, taskContext, type Here } from "../../domain/todayTop";
+import { todayPlan } from "../../domain/todayPlan";
+import { DEFAULT_PLANNING, timeToMinutes } from "../../domain/time";
+
+/** The context tags under a task: only the ones that apply. Never a ranking. */
+function ContextTags({ tags }: { tags: { kind: string; text: string }[] }) {
+  if (!tags.length) return null;
+  return (
+    <span className="tn-ctx">
+      {tags.map(tag => (
+        <span key={tag.kind} className={`tn-tag tn-tag--${tag.kind}`}>
+          {tag.text}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 interface Props {
   workspace: Workspace;
@@ -21,6 +38,8 @@ interface Props {
   afterNextThing?: React.ReactNode;
   /** Overview keeps the Pool folded until asked. */
   poolFolded?: boolean;
+  /** Where the phone is, for distances on the place tag. */
+  here?: Here | null;
 }
 
 export default function TodayNextThing({
@@ -37,6 +56,7 @@ export default function TodayNextThing({
   onOpenPastDue,
   afterNextThing,
   poolFolded = false,
+  here = null,
 }: Props) {
   const [choosingId, setChoosingId] = useState<string | null>(null);
   const [editingSelected, setEditingSelected] = useState(false);
@@ -57,6 +77,11 @@ export default function TodayNextThing({
   const parent = selected ? parentOf(tasks, selected) : undefined;
   const candidates = available.filter(task => task.id !== selected?.id);
   const threshold = passOverThreshold(workspace);
+  const free = useMemo(
+    () => freeNow(todayPlan(workspace, tasks, day, minute), minute, timeToMinutes((workspace.planning ?? DEFAULT_PLANNING).dayEnd)),
+    [workspace, tasks, day, minute]
+  );
+  const context = (task: Task) => taskContext(task, workspace, free, here);
 
   function beginChoose(task: Task, editCurrent = false) {
     setChoosingId(task.id);
@@ -144,7 +169,7 @@ export default function TodayNextThing({
         title="Next thing"
         storageKey="today-next-thing"
         defaultOpen
-        className="v2-next-card"
+        className={`v2-next-card${selected && context(selected).green ? " tn-green" : ""}`}
       >
         <div className="v2-next-content" aria-live="polite">
           {selected && choosingId === selected.id ? (
@@ -166,6 +191,7 @@ export default function TodayNextThing({
                 <p className="v2-next-for">
                   for: {parent?.title || selected.title}
                 </p>
+                <ContextTags tags={context(selected).tags} />
               </div>
               <div className="next-thing-actions v2-next-actions">
                 <button
@@ -216,8 +242,10 @@ export default function TodayNextThing({
         )}
         {candidates.length ? (
           <ul className="today-pool-list v2-pool-list">
-            {candidates.map(task => (
-              <li className="today-pool-item v2-pool-item" key={task.id}>
+            {candidates.map(task => {
+              const ctx = context(task);
+              return (
+              <li className={`today-pool-item v2-pool-item${ctx.green ? " tn-green" : ""}`} key={task.id}>
                 <button
                   type="button"
                   className="today-pool-title v2-pool-task-title"
@@ -226,9 +254,11 @@ export default function TodayNextThing({
                 >
                   {task.title}
                 </button>
+                <ContextTags tags={ctx.tags} />
                 {choosingId === task.id && !editingSelected && choiceForm(task.id)}
               </li>
-            ))}
+              );
+            })}
           </ul>
         ) : (
           <p className="small muted" role="status">No available tasks in the pool right now.</p>

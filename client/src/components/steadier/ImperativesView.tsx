@@ -25,7 +25,7 @@ import {
 } from "../../domain/mapPages";
 
 /** The page's explanation, word for word, behind the i. */
-export const IMPERATIVES_INFO = `What, given present reality, you cannot responsibly ignore. Set in your Weekly Reality Review. About ${MAX_ACTIVE_IMPERATIVES} active. One can stand without any project. Steadier flags any that go quiet for ${QUIET_DAYS} days; it never sets or retires them for you.`;
+export const IMPERATIVES_INFO = `What, given present reality, you cannot responsibly ignore. Set in your Weekly reset. About ${MAX_ACTIVE_IMPERATIVES} active. One can stand without any project. Steadier flags any that go quiet for ${QUIET_DAYS} days; it never sets or retires them for you.`;
 
 interface Props {
   workspace: Workspace;

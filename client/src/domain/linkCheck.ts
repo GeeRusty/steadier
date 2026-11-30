@@ -1,5 +1,5 @@
 /**
- * Link check and the hybrid matrix row.
+ * Not linked up and the hybrid matrix row.
  *
  * List 1: active Imperatives with no open work (no active project and no open
  * task linked to them).
@@ -8,7 +8,7 @@
  *
  * Only the owner's own (confirmed) links count. Suggested links never count
  * and nothing here links anything by itself. "Not yet" holds an item until
- * the next Weekly Reality Review is saved; then it comes back.
+ * the next Weekly reset is saved; then it comes back.
  *
  * The hybrid row is computed each time it is shown and never written: a task
  * or project linked to an active Imperative is in the Imperative row; anything
@@ -141,7 +141,7 @@ export function rowLabel(task: Task, workspace: LinkSource): string {
 // ---------------------------------------------------------------------------
 // Not yet holds
 
-/** The moment the last Weekly Reality Review was saved, if any. */
+/** The moment the last Weekly reset was saved, if any. */
 export function lastReviewAt(
   workspace: Pick<Workspace, "reviews" | "trial">
 ): string | null {
@@ -276,7 +276,7 @@ export function unlinkedProjects(workspace: Workspace): Project[] {
 
 /**
  * Active projects with no confirmed Goal Outcome (the broken-link icon).
- * Counted in Link check since 2026-11-12 (owner-approved).
+ * Counted in Not linked up since 2026-11-12 (owner-approved).
  */
 export function projectsWithoutGoalOutcome(workspace: Workspace): Project[] {
   const linked = new Set<string>();
@@ -295,7 +295,7 @@ export function linkCheckCount(workspace: Workspace): number {
   );
 }
 
-/** Not yet items that still need a decision (for the Weekly Review step). */
+/** Not yet items that still need a decision (for the Weekly reset step). */
 export function heldLinkItems(workspace: Workspace): {
   imperatives: Imperative[];
   projects: Project[];
@@ -351,7 +351,7 @@ export function linkTaskToImperative(
       updatedAt: stamp,
       history: [
         ...t.history,
-        { at: stamp, text: `Linked to Imperative “${title}” in Link check.` },
+        { at: stamp, text: `Linked to Imperative “${title}” from Not linked up.` },
       ],
     };
     return next;
@@ -453,7 +453,7 @@ export function stepDownImperative(
                 ...i.history,
                 {
                   at: stamp,
-                  text: `Link check: ${retire ? "retired" : outcome}.`,
+                  text: `Not linked up: ${retire ? "retired" : outcome}.`,
                 },
               ],
             }
@@ -532,9 +532,9 @@ export function minutesText(minutes: number): string {
 }
 
 /**
- * On saving a Weekly Review: holds chosen again during this review ("Not yet
+ * On saving a Weekly reset: holds chosen again during this review ("Not yet
  * again") are carried to the new review time; every older hold expires and
- * is removed, so its item comes back to Link check.
+ * is removed, so its item comes back to Not linked up.
  */
 export function renewHoldsForReview(
   workspace: Workspace,

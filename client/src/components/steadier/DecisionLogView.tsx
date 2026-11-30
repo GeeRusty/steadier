@@ -47,14 +47,14 @@ export default function DecisionLogView({ workspace, voice }: Props) {
       <div className="page-heading">
         <div className="eyebrow">OWNER-CONFIRMED HISTORY</div>
         <h1>Decision Log</h1>
-        <p>A read-only record of decisions saved in Weekly Reality Reviews.</p>
+        <p>A read-only record of decisions saved in Weekly resets.</p>
       </div>
       {allEntries.length === 0 ? (
         <div className="empty-state">
           <History size={28} />
           <h2>No saved decisions yet.</h2>
           <p>
-            When you record a decision in a Weekly Reality Review, it will
+            When you record a decision in a Weekly reset, it will
             appear here.
           </p>
         </div>

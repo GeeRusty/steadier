@@ -282,7 +282,7 @@ export default function ObligationsView({
     if (!isNew && form.status === "active") {
       if (
         !window.confirm(
-          "Move this obligation back to draft? Any open preparation task will be moved to Held, not deleted."
+          "Move this obligation back to draft? Any open preparation task will be moved to On hold, not deleted."
         )
       )
         return;

@@ -27,7 +27,7 @@ interface Props {
   workspace: Workspace;
   readOnly: boolean;
   onMutate: (fn: (w: Workspace) => Workspace) => boolean | void;
-  /** Weekly Review step: show the Not yet items that must be decided again. */
+  /** Weekly reset step: show the Not yet items that must be decided again. */
   reviewMode?: boolean;
   /** Opens a project so its Goal Outcome can be linked there. */
   onOpenProject?: (id: string) => void;
@@ -37,15 +37,15 @@ type Open = { id: string; panel: "link" | "step" } | null;
 
 /** The page's explanation, word for word, behind the i (the page itself shows none). */
 export const LINK_CHECK_INFO =
-  "Only links you made count. Work means open tasks and active projects. Not yet holds an item until your next Weekly Review.";
+  "Only links you made count. Work means open tasks and active projects. Not yet holds an item until your next Weekly reset.";
 
-/** Read aloud for the Link check page (⋮ › Read aloud). */
+/** Read aloud for the Not linked up page (⋮ › Read aloud). */
 export function linkCheckSpeech(workspace: Workspace): string {
   const imps = unlinkedImperatives(workspace);
   const projects = unlinkedProjects(workspace);
   const noOutcome = projectsWithoutGoalOutcome(workspace);
-  if (!imps.length && !projects.length && !noOutcome.length) return "Link check. Everything is linked.";
-  const parts = ["Link check."];
+  if (!imps.length && !projects.length && !noOutcome.length) return "Not linked up. Everything is linked.";
+  const parts = ["Not linked up."];
   if (imps.length) parts.push(`Imperatives with no work: ${imps.map(i => i.title).join("; ")}.`);
   if (projects.length) parts.push(`Imperative projects with no Imperative: ${projects.map(p => p.title).join("; ")}.`);
   if (noOutcome.length) parts.push(`Projects with no Goal Outcome: ${noOutcome.map(p => p.title).join("; ")}.`);
@@ -53,7 +53,7 @@ export function linkCheckSpeech(workspace: Workspace): string {
 }
 
 /**
- * Link check: Imperatives with no work, and Imperative-row projects with no
+ * Not linked up: Imperatives with no work, and Imperative-row projects with no
  * Imperative. Every choice is one owner tap; nothing links itself.
  */
 export default function LinkCheckView({ workspace, readOnly, onMutate, reviewMode = false, onOpenProject }: Props) {
@@ -98,7 +98,7 @@ export default function LinkCheckView({ workspace, readOnly, onMutate, reviewMod
             type="button"
             className="card-btn"
             disabled={readOnly}
-            onClick={() => run((w, stamp) => holdItem(w, "imperative", imp.id, stamp), `“${imp.title}” held until your next Weekly Review.`)}
+            onClick={() => run((w, stamp) => holdItem(w, "imperative", imp.id, stamp), `“${imp.title}” held until your next Weekly reset.`)}
           >
             {notYetLabel}
           </button>
@@ -220,7 +220,7 @@ export default function LinkCheckView({ workspace, readOnly, onMutate, reviewMod
             type="button"
             className="card-btn card-btn--quiet"
             disabled={readOnly}
-            onClick={() => run((w, stamp) => holdItem(w, "project", project.id, stamp), `“${project.title}” held until your next Weekly Review.`)}
+            onClick={() => run((w, stamp) => holdItem(w, "project", project.id, stamp), `“${project.title}” held until your next Weekly reset.`)}
           >
             {notYetLabel}
           </button>
@@ -252,13 +252,13 @@ export default function LinkCheckView({ workspace, readOnly, onMutate, reviewMod
   return (
     <section className="ideas-shelf link-check" aria-labelledby="link-check-title">
       {reviewMode ? (
-        <h3 id="link-check-title">Link check: Not yet ({imperatives.length + projects.length})</h3>
+        <h3 id="link-check-title">Not linked up: Not yet ({imperatives.length + projects.length})</h3>
       ) : (
-        <h1 id="link-check-title" className="sr-only">Link check</h1>
+        <h1 id="link-check-title" className="sr-only">Not linked up</h1>
       )}
       {reviewMode && (
         <p className="small muted">
-          These were held with Not yet. Decide each again: link it, change it, or hold it one more week. Anything left expires when you save the review and comes back to Link check.
+          These were held with Not yet. Decide each again: link it, change it, or hold it one more week. Anything left expires when you save the review and comes back to Not linked up.
         </p>
       )}
       {nothing ? (

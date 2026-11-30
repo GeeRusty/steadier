@@ -256,7 +256,7 @@ export function TodayInfo() {
         <span className="today-info-pop" role="note">
           You don’t need to do everything. Just the next right thing.
           <br />
-          Suggestions are not instructions. Held work returns through review,
+          Suggestions are not instructions. Work on hold returns through review,
           not invented urgency.
         </span>
       )}

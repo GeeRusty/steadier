@@ -156,7 +156,7 @@ function Row({
           <Chips item={item} today={today} />
         </span>
         <span className="lv-meta">
-          {item.imperativeDraft ? "Imperative draft · decide in Weekly Review" : metaLine(item, today)}
+          {item.imperativeDraft ? "Imperative draft · decide in Weekly reset" : metaLine(item, today)}
         </span>
       </button>
       {item.letGoSuggestion && (
@@ -229,7 +229,7 @@ function Row({
                 Why it matters now (optional)
                 <textarea rows={2} maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} />
               </label>
-              <span className="lv-meta">It waits for your next Weekly Review, where you choose Add as Imperative or Not now.</span>
+              <span className="lv-meta">It waits for your next Weekly reset, where you choose Add as Imperative or Not now.</span>
               <span className="lv-row-actions">
                 <button type="submit" className="tp-btn tp-btn-primary" disabled={!text.trim()}>
                   Save draft
@@ -281,7 +281,7 @@ export function Actions({
   onPromote: () => void;
   onKeep: () => void;
   onLetGo: () => void;
-  /** Weekly Review: the choice made so far (applied on save). */
+  /** Weekly reset: the choice made so far (applied on save). */
   chosen?: "task" | "promote" | "keep" | "letgo" | null;
 }) {
   const cls = (key: string) => `tp-btn${chosen === key ? " fm-on" : ""}`;

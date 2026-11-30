@@ -991,7 +991,7 @@ export default function CaptureDialog({
                 <>
               <div className="capture-dots">
                 <CardDotsMark task={draftTask} tasks={tasks} showLabels />
-                <span className="small muted">Light all three now, or later in Sort. Nothing stops you saving.</span>
+                <span className="small muted">Light all three now, or later in Not set up. Nothing stops you saving.</span>
               </div>
               <div className="capture-action">
                 <button
@@ -1085,7 +1085,7 @@ export default function CaptureDialog({
                 </label>
               )}
                 <p className="small muted">
-                  Role, pattern and Imperative links are set in the Weekly Review.
+                  Role, pattern and Imperative links are set in the Weekly reset.
                 </p>
               </details>
                 </>

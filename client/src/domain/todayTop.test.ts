@@ -4,7 +4,7 @@ import { createTask } from "./engine";
 import { emptyTaskSchedule } from "./time";
 import { todayPlan } from "./todayPlan";
 import { poolTasks } from "./anchorPlanning";
-import { actNowCount, actNowItems, nextCandidates, placeHere, tidyUpCount } from "./todayTop";
+import { actNowCount, actNowItems, freeNow, nextCandidates, placeHere, taskContext, tidyUpCount } from "./todayTop";
 import type { Place, Task, Workspace } from "./types";
 
 const DAY = "2026-12-02";
@@ -90,5 +90,22 @@ describe("Today, about now", () => {
   it("knows which saved place you're at", () => {
     expect(placeHere([bunnings, kingston], atBunnings)?.id).toBe(bunnings.id);
     expect(placeHere([bunnings], { lat: -35.5, lng: 138.6 })).toBeNull();
+  });
+
+  it("gives a Pool task only the context tags that apply, never 'No place' or 'No Imperative'", () => {
+    const fits = t("Get screws", { estimate: 20, placeId: bunnings.id });
+    const bare = t("Think about it", { estimate: 0 });
+    const w = ws([booked("Site meeting", "15:00"), fits, bare]);
+    const free = freeNow(todayPlan(w, w.tasks, DAY, MINUTE), MINUTE, 18 * 60);
+    expect(free.minutes).toBe(85);
+    const ctx = taskContext(fits, w, free, { lat: -34.94, lng: 138.58 });
+    expect(ctx.tags.map(tag => tag.text)).toEqual([
+      expect.stringMatching(/^About 20m · fits your 1h 25m free before 3(:00)? ?pm$/),
+      expect.stringMatching(/^Bunnings Mile End · .+/),
+    ]);
+    expect(ctx.green).toBe(false);
+    const none = taskContext(bare, w, free, null);
+    expect(none.tags).toEqual([]);
+    expect(taskContext(t("Big job", { estimate: 120 }), w, free, null).tags[0].text).toContain("more than your 1h 25m free");
   });
 });

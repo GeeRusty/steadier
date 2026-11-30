@@ -61,7 +61,7 @@ describe("screen guide", () => {
   it("covers the owner's walks", () => {
     const walks = guideSections(screenGuideText()).filter(s => s.heading.startsWith("Walk: ")).map(s => s.heading);
     for (const w of [
-      "Walk: Do the Weekly Review",
+      "Walk: Do the Weekly reset",
       "Walk: Confirm a suggested link",
       "Walk: Link work to an Imperative",
       "Walk: Not yet",
@@ -90,7 +90,7 @@ describe("screen guide", () => {
     expect(today).toContain("### Walk: Move today's block");
     expect(today).not.toContain("## Screen: Overview");
     expect(screenFor("task")!.startsWith("## Sheet: Task\n")).toBe(true);
-    expect(screenFor("screen: weekly review")).toContain("Save review");
+    expect(screenFor("screen: weekly reset")).toContain("Save review");
     expect(screenFor("nowhere at all")).toBeNull();
   });
 });

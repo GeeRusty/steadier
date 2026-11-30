@@ -8,6 +8,7 @@ import { emptyTaskSchedule } from "../../domain/time";
 import { kindContext } from "../../domain/todayStates";
 import type { Task, Workspace } from "../../domain/types";
 import TodayNextThing from "./TodayNextThing";
+import { emptyWorkspace } from "../../../../server/steadier/validation";
 import { TaskKindContext } from "./TaskStates";
 
 const day = adelaideClock().date;
@@ -19,6 +20,7 @@ function renderToday(
   afterNextThing?: React.ReactNode
 ) {
   const workspace = {
+    ...emptyWorkspace(),
     tasks,
     projects: [],
     planning: { dayStart: "08:00", dayEnd: "18:00", bufferMinutes: 10 },

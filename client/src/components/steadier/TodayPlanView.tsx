@@ -31,7 +31,7 @@ interface Props {
   workspace: Workspace;
   tasks: Task[];
   readOnly: boolean;
-  /** Tidy-up: review due, Link check, unplaced and the like (one quiet line). */
+  /** Tidy-up: review due, Not linked up, unplaced and the like (one quiet line). */
   tidyUpCount: number;
   /** Where the phone is, when location is on (for "You're at …" and "Near …"). */
   here?: Here | null;
@@ -61,7 +61,7 @@ interface Props {
 /** One line behind each section's i (owner, 30 Nov 2026). */
 export const SECTION_INFO = {
   act: "Only what you can do today: due or overdue, a booking that slipped, upkeep due, and tasks at the place you're at. Deal with them and it goes away.",
-  tidy: "Housekeeping that can wait: reviews due, Link check, tasks without a home and the like. Tap the line to see them in Overview.",
+  tidy: "Housekeeping that can wait: Still right?, Not linked up, Weekly reset, Not set up, No project and Waiting for your OK. Tap the line to see them in Overview.",
   now: "A booking in progress or your focus timer. Shows only while something is running.",
   next: "The one thing you've picked to do next. Until you pick, up to three that fit now are suggested, with why. They're in no order.",
   anyTime: "Dated for today with no clock time. Do them whenever suits.",
@@ -69,15 +69,18 @@ export const SECTION_INFO = {
 } as const;
 
 /** A section label in plain words with its one-line explanation behind the i. */
-function SectionLabel({ title, info, count }: { title: string; info: string; count?: number }) {
+export function SectionLabel({ title, info, count, sub }: { title: string; info: string; count?: number; sub?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <div className="tp-head">
-        <h2 className="tp-label">
-          {title}
-          {count !== undefined && count > 0 && <span className="tp-count">{count}</span>}
-        </h2>
+        <div className="tp-label-wrap">
+          <h2 className="tp-label">
+            {title}
+            {count !== undefined && count > 0 && <span className="tp-count">{count}</span>}
+          </h2>
+          {sub && <span className="tp-label-sub">{sub}</span>}
+        </div>
         <button
           type="button"
           className="tp-info-button"
@@ -541,7 +544,7 @@ export default function TodayPlanView(p: Props) {
           </section>
           {e.slipped && (
             <div className="tp-extra tp-ag-extra">
-              {e.again && <p className="tp-meta">Slipped again. It'll be in your Weekly Review if you leave it.</p>}
+              {e.again && <p className="tp-meta">Slipped again. It'll be in your Weekly reset if you leave it.</p>}
               <div className={`tp-actions${e.again ? "" : " tp-actions--three"}`}>
                 {!e.again && (
                   <button type="button" className="tp-btn" disabled={p.readOnly} onClick={() => keep(row)}>

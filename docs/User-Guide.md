@@ -19,7 +19,7 @@ Steadier holds everything you're responsible for, then shows you a manageable fe
 
 For exactly where to tap on each screen, see the screen guide (**Screens: where to tap** at the top of the guide page). Claude can read it too and walk you through, one tap at a time.
 
-Open the menu to move between areas. The main ones are **My life today**, **Calendar**, **All work** and **Weekly Reality Review**. On other pages, tap the **i** button at the top for a short "What this page is for" note and the page's own explanation.
+Open the menu to move between areas. The main ones are **My life today**, **Calendar**, **All work** and **Weekly reset**. On other pages, tap the **i** button at the top for a short "What this page is for" note and the page's own explanation.
 
 **Opening:** the app opens straight onto your day from the copy saved on this phone, with "Updating…" at the top while it checks your sign-in and fetches the latest. Until that finishes (usually a second or two) you can look but not change anything. If the sign-in check fails, you see the sign-in screen as before.
 
@@ -35,7 +35,7 @@ The **+** button at the right of the tab bar is the one capture button: **tap** 
 The **Today** tab is for doing, and its top is about now. From the top: **Check-in**, **Today · things to act on now**, **Tidy-up**, **Now**, **Next thing**, **Any time today**, the week, then **The day · in time order**. Every label says what it is in plain words; tap its **i** for one line about it. Nothing is ranked.
 - **Check-in · one question (weekdays):** one plain question with its answers right under it. Evening (from 17:00): "Your 2 pm 'Fix gate' at Di's – done?" **Done · Move · Later**. Morning (from 08:00): "'Order timber' isn't linked to a project yet – link it now?" **Link it · Later**, and on Mondays "You changed 'Shed build' over the weekend – still right?" **Yes · Open · Later**. **Later** puts that question off until the next check-in, and the next one shows. Nothing at weekends, before 08:00, or when there's nothing to ask. While it asks about a task, that task isn't also listed under Today · things to act on now; once you answer or tap Later it comes back there if it still needs doing.
 - **Today · things to act on now (n):** only what you can do today, each with why: due today, overdue, a booking that slipped (tap to go to its row), upkeep due, and tasks at the place you're at (with location on). Deal with them and it goes away; at zero it's one quiet line, "Today · nothing to act on".
-- **Tidy-up · n when you have a moment:** one quiet line for what can wait (review due, Link check, weekly review, Sort, unplaced, AI requests). Tap it for Overview.
+- **Tidy-up · n when you have a moment:** one quiet line for what can wait (Still right?, Not linked up, Weekly reset, Not set up, No project, Waiting for your OK). Tap it for Overview.
 - **Now:** only what's running. A booked block in progress shows its likely finish, a red now mark, and big **Done** / **Finished early** buttons. A running focus timer shows too, with **Done** and **Return to focus**. If your booking and your focus are on different tasks, both show, each labelled. When nothing is running, there's no Now.
 - **Next thing · your choice:** only the Next thing you chose, with **Start** and **Change**. It's never filled in with your next booking. None chosen? Up to three that fit now are suggested (dashed), each with why: "Booked next, 3 pm", "Near Kingston, 1.2 km away", or "Fits your 1h 20m free before 3 pm". They're in no order, never a task already in Today's list, and never chosen for you: tap **Make it my Next thing** (if it has no first small action yet, type one first). **Choose another…** opens the full list. You're never sent to another screen.
 - **Any time today:** tasks dated for today with no clock time. Tap the circle to tick one off. Undated work is never on Today.
@@ -43,27 +43,30 @@ The **Today** tab is for doing, and its top is about now. From the top: **Check-
 - **Your day:** each booking is one row with its time range and length, title and a round done circle, in time order. The red line is now. Longer bookings are a little taller, up to a limit. Past and done ones fade. The next booking shows "in 25 min" on its own row just above it.
 - **Free:** a gap of over an hour shows as one quiet row, such as "Free · 2h 15m", counted from now if you're in it. **+ Add** opens capture with "today at" and the time filled in: type the task after it.
 - **Leave by:** a booked task at a saved place that has an **Allow to get there** time shows "leave by 10:35" in grey, until its start. Set the time per place under Near me › Your places. Places without one show nothing.
-- **Slipped:** a block past its likely finish stays at full strength in your day and shows **Keep going** (stretches it to its likely finish), **Move** or **Drop** (off today, kept in All work). If it slips again and you leave it, it's listed in the Weekly Review (Capacity step).
+- **Slipped:** a block past its likely finish stays at full strength in your day and shows **Keep going** (stretches it to its likely finish), **Move** or **Drop** (off today, kept in All work). If it slips again and you leave it, it's listed in the Weekly reset (Capacity step).
 - **Blocked by:** a booked task waiting on an unfinished prerequisite offers **Move it** or **Remove prerequisite**.
-- **Overview** still lists everything under Needs attention, one row per kind; Today splits it into what's for today and Tidy-up.
+- **Overview** shows the same split, with each Tidy-up row named and explained.
 - Tap any row to open its sheet: notes, outcome, prerequisites, subtasks. The **i** button explains the signals.
 
-**Signals (everywhere):** a green left bar means it serves an Imperative. Dashed means suggested (tap to confirm). Faded with dots means not set up. Grey chips show only what's off normal: ⏱ +20m / −10m (only at 10 minutes or more), slipped, overdue 2d, moved 3×, quiet 9d, review due. A chip turns red only when it will clash with a fixed booking or deadline. The broken-link icon means a project, or a task in it, is missing its Goal Outcome or Imperative link (also in Link check). The old shape-and-colour arrows are gone.
+**Signals (everywhere):** a green left bar means it serves an Imperative. Dashed means suggested (tap to confirm). Faded with dots means not set up. Grey chips show only what's off normal: ⏱ +20m / −10m (only at 10 minutes or more), slipped, overdue 2d, moved 3×, quiet 9d, review due. A chip turns red only when it will clash with a fixed booking or deadline. The broken-link icon means a project, or a task in it, is missing its Goal Outcome or Imperative link (also in Not linked up). The old shape-and-colour arrows are gone.
 
 ### Editing a task
 Open a task and tap **Edit**. Changes save as you go: the line under the title says **Saved**. There's no save button.
 - The done circle sits left of the title, as on every row. The **i** on the right holds voice: anything you dictate waits as a **Voice draft, not saved yet** until you tap **Keep it** (or **Undo**).
 - From the top: **When** (summary, type when, then day, start and length in hours and minutes, and **Booked on the calendar**), **Repeat** (tap its summary, e.g. "Every Wed", to change it, skip one or set when it ends), **Reminders**, **Place**, **Next physical step** (tick **Title is the step** when the title says it all), **Where it belongs** (tap its summary to change Imperative, project, catch-all, role and attention pattern), then notes, subtasks, small steps and lists.
 - **More** holds the rest: **Finish by** (one date and time), **Not before** (hidden from your lists until then; it replaces Available from and Set aside until), **Start preparing from** (offered as preparation, nothing hidden), **Next review**, context, workflow, waiting on, prerequisites, decision outcome, pin, Major anchor, evidence of progress and activity.
-- Repeating tasks don't get a Next review date, so they never show "review due".
+- Repeating tasks don't get a Next review date, so they never show "still right?".
 
 ### Overview
 Overview is for seeing, top to bottom:
-- **Your day (top):** today's date and the weather where you are (location rounded to about 10 km, or Adelaide if location is off), then the day line: hour labels, bookings, gaps, the past faded and the red now line. Below it, a drum of your bookings you roll with a finger: up for today's finished jobs (ticked), down for the rest of today and the next three days. The day line follows the day in the slot and outlines that booking. Four seconds after you let go, it rolls back to Now (what you're on, or how much free time you have). Tap the booking in the slot to open it. Tap the day line for Calendar.
-- **Needs attention (n):** one row per kind (Review due, Link check, Weekly review, Sort, Unplaced, Upkeep due, Past due, AI requests). Upkeep due opens in place to list each item. Only rows above zero show, and the total matches Today's.
-- **Next thing:** your chosen one, and the Pool to choose from (Not now, Still on and Drop work as before).
-- **Moving:** up to three active projects with their signals, then **All projects**.
-- **Held and waiting**, then **Why:** Compass, Pillars, Front of Mind (no number) and Movement.
+- **Your day (top):** today's date and the weather where you are (location rounded to about 10 km, or Adelaide if location is off), then the day line: hour labels, bookings, gaps, the past faded and the red now line. Below it, two rolling columns: the days on the left (today and the next three) and that day's bookings on the right. Roll either with your thumb; the day line follows. Up on today shows its finished jobs (ticked). Four seconds after you let go, both roll back to today and Now (what you're on, or how much free time you have). Tap the booking in the slot to open it. Tap the day line for Calendar.
+- **Needs attention**, split the same way as Today:
+  - **Today · things to act on now:** the same items and count as on Today (due today, overdue, a booking that slipped, upkeep due, tasks at the place you're at), each with its reason. At zero it's one quiet line.
+  - **Tidy-up · n when you have a moment:** quiet rows, each with a one-line subtitle: **Still right?** (tasks to check are still right), **Not linked up** (work not connected to an Imperative or Pillar), **Weekly reset** (with when it's due), **Not set up** (tasks missing an action, a home or a first step), **No project** (tasks without a project or other home yet) and **Waiting for your OK** (deletes Claude or Grok asked for). Only rows above zero show.
+- **Next thing:** your chosen one, and the Pool to choose from (Not now, Still on and Drop work as before). Each task shows only the tags that apply: "About 20m · fits your 25m free before 2 pm", its place ("Bunnings Mile End · 1.2 km" when location is on) and "Imperative: …". A green bar marks Imperative work. The Pool is in no order.
+- **Active projects:** projects you're working on now; up to three with their signals, then **All projects**.
+- **On hold & waiting:** **On hold** (paused by you) and **Waiting and blocked**.
+- **Your Compass:** what it's all for: **Imperatives**, Pillars, Front of Mind (no number) and Movement.
 
 ### Calendar
 Day, 3-day, week, month and **Board** views of your booked anchors (tasks with a day and a clock time). Blocks show the title first; the green left bar marks Imperative work. Week shows titles only, with "Nh free" under each date. Explanations are in the ⋮ menu under **How this calendar works**.
@@ -78,24 +81,24 @@ Every task in one list, for finding things. Search, one filter, and groups by pr
 - Rows are the same as Today: a round **Done** circle, the title, a grey date/time chip, at most two chips for anything off normal (blocked, overdue, moved…), the green bar for Imperative work, dashed for suggestions. Normal things show nothing.
 - Tap a row to open its sheet: next action, prerequisites, notes, location and reminders. Choose the **Not ready** filter to see only faded cards.
 
-### Sort
-One minute a day. When you have faded tasks, **Needs attention** on Overview shows **Sort** with a count. Sort shows one faded card at a time: tap a big **Place** button (recent projects first, then Life Admin and Erosion Guard), say or type the **First step**, tap **It's an action**, then **Done** or **Skip**. After the last card you go back to Today.
+### Not set up
+One minute a day. When you have faded tasks, **Tidy-up** on Overview shows **Not set up** with a count. Not set up shows one faded card at a time: tap a big **Place** button (recent projects first, then Life Admin and Erosion Guard), say or type the **First step**, tap **It's an action**, then **Done** or **Skip**. After the last card you go back to Today.
 
 ### Front of Mind
 What's on your mind that isn't a task yet: ideas, concerns, things you're weighing. (It replaced the Ideas shelf on 14 Nov 2026; every idea came across with its wording, date and history.) Open it from the menu or Overview (**Front of Mind ›**).
 - **Add** with the **+** button and choose **Idea**, or say "Idea: …" to the voice assistant, or use Paste anything.
 - **Tap an item** for the four actions, the same everywhere:
   - **Make it a task:** the usual unsaved task draft with the wording filled in. Once you save it, the item leaves the list, and its history says it became a task.
-  - **Promote to Imperative:** saves a draft on the item only. Your next Weekly Review's Imperatives step offers **Add as Imperative** or **Not now**. Nothing changes your Imperatives until you say yes there.
+  - **Promote to Imperative:** saves a draft on the item only. Your next Weekly reset's Imperatives step offers **Add as Imperative** or **Not now**. Nothing changes your Imperatives until you say yes there.
   - **Keep:** it stays, marked as looked at today.
   - **Let go:** it moves under **Let go** with its history, and **Bring back** returns it.
 - **Chips** show only what's off normal, two at most: **added by AI** (until you Keep it), **suggested: Let go** (dashed, with Let go and Keep), and **quiet Nd** after 30 days without being looked at.
 - **History** on each item shows every change, including earlier wording.
-- Tasks dropped to Someday in the Weekly Review, and held obligation tasks, stay tasks: All work's **Someday** filter shows them.
+- Tasks dropped to Someday in the Weekly reset, and held obligation tasks, stay tasks: All work's **Someday** filter shows them.
 
-### Review due / unplaced
-Quick tidy-up: tasks due for a review, and tasks that don't have a place yet. It's for quick maintenance. The full weekly process is Weekly Reality Review.
-The top card opens the Weekly Reality Review and says how long to allow: about 30–40 minutes for your first review, 15–25 minutes after that. Each unplaced task shows its age (for example **Unplaced · 19h**) and four ways to place it: **Project…**, **Imperative…**, **Life Admin**, **Erosion Guard**. Tasks due for a review have a **Reviewed** button (this acknowledges the review; it doesn't complete the work). Explanations sit behind the **i**; Read aloud is in the ⋮ menu.
+### Still right? · No project
+Quick tidy-up: tasks due a check that they're still right, and tasks with no project or other home yet. It's for quick maintenance. The full weekly process is Weekly reset.
+The top card opens the Weekly reset and says how long to allow: about 30–40 minutes for your first review, 15–25 minutes after that. Each task with no project shows its age (for example No project · 19h) and four ways to place it: **Project…**, **Imperative…**, **Life Admin**, **Erosion Guard**. Tasks due for a review have a **Reviewed** button (this acknowledges the review; it doesn't complete the work). Explanations sit behind the **i**; Read aloud is in the ⋮ menu.
 
 ### Waiting & blocked
 Tasks waiting on another person or on something else first. Decide when to check back.
@@ -124,14 +127,14 @@ Your few current focus areas: what you can't responsibly ignore right now. Each 
 - **Edit** changes the wording, reason, decision and Notion link. **Retire…** asks first, then moves it to **Retired** with its history; you can make it active again.
 - **+ Add an Imperative** at the bottom adds one. Read aloud, Undo and Theme are in the ⋮ menu; the **i** explains the page.
 
-### Link check
-Three short lists, shown as **Link check (n)** in Needs attention:
+### Not linked up
+Three short lists, shown as **Not linked up** in Overview's Tidy-up:
 
 - **Imperatives with no work**: an active Imperative with no open task and no active project linked. Choose **Link work** (pick a project or task), **Not yet**, or **Step down** (Sustain, Delegate or Retire).
 - **Imperative projects with no Imperative**: an active project in the Imperative row that isn't linked to an active Imperative. Choose **Link to an Imperative**, **Make it Support**, or **Not yet**.
 - **Projects with no Goal Outcome**: an active project that no Goal Outcome has confirmed. Tap **Open project** and link it there.
 
-Only links you made count. Suggested links show a **Confirm** button. **Not yet** holds an item until your next Weekly Reality Review, where you decide it again. Sustain or Delegate also holds it until then.
+Only links you made count. Suggested links show a **Confirm** button. **Not yet** holds an item until your next Weekly reset, where you decide it again. Sustain or Delegate also holds it until then.
 
 ### Compass view, Compass map, and Pillars & Goals
 - **Compass view**: active Imperatives and Projects at a glance, with status marks.
@@ -141,11 +144,11 @@ Only links you made count. Suggested links show a **Confirm** button. **Not yet*
 ### Compass Library
 Four reference links in the menu (Projects, Pillars, Goal Outcomes, Compass Library). Front of Mind's Notion page was retired when Front of Mind moved into Steadier. They open Notion in a new tab for now and will be swapped for server library links when Notion is retired. (The old Command Centre page is gone: its check-in is on Today, its Imperatives summary is Overview's Compass row, and its sync details are on Server & Compass.)
 
-### Weekly Reality Review
-The full weekly decision process: look at what happened, what's waiting, and what to change. The steps run Start → Unplaced → Front of Mind → Link check → Money → Action → Capacity → Imperatives → Map → Save. One line at the top shows **Step n of 10** with a thin bar; tap it to see the steps and jump to one. **Back** and **Next** move one step. Notes about how a step works sit behind the **i**, and Read aloud (in the ⋮ menu) reads the step you're on. Decisions you make are saved to the **Decision Log**. The **Link check** step shows everything you held with Not yet. Decide each one, or tap **Not yet again** to hold it one more week. Anything you leave comes back to Link check when you save the review. The **Front of Mind** step lists every item, Claude's items and suggestions first, each with Make it a task, Promote, Keep or Let go; choices apply when you save, and an item you skip stays as it was. Items promoted (or with a draft) appear in the **Imperatives** step under **From Front of Mind**, with **Add as Imperative** or **Not now**.
+### Weekly reset
+The full weekly decision process: look at what happened, what's waiting, and what to change. The steps run Start → No project → Front of Mind → Not linked up → Money → Action → Capacity → Imperatives → Map → Save. One line at the top shows **Step n of 10** with a thin bar; tap it to see the steps and jump to one. **Back** and **Next** move one step. Notes about how a step works sit behind the **i**, and Read aloud (in the ⋮ menu) reads the step you're on. Decisions you make are saved to the **Decision Log**. The **Not linked up** step shows everything you held with Not yet. Decide each one, or tap **Not yet again** to hold it one more week. Anything you leave comes back to Not linked up when you save the review. The **Front of Mind** step lists every item, Claude's items and suggestions first, each with Make it a task, Promote, Keep or Let go; choices apply when you save, and an item you skip stays as it was. Items promoted (or with a draft) appear in the **Imperatives** step under **From Front of Mind**, with **Add as Imperative** or **Not now**.
 
 ### Decision Log
-Read-only list of decisions saved during Weekly Reality Reviews.
+Read-only list of decisions saved during Weekly resets.
 
 ### Evidence Feed (retired)
 Retired 17 Nov: no longer in the menu. Anything saved in it is kept, and the page can be brought back.
@@ -188,7 +191,7 @@ Physical things you look after: vehicles, places, equipment and appliances. (Ass
 - **Log entry:** Service, Repair, Inspection or Note, with date, reading, cost, who did it, notes and condition after.
 - **Places hold assets** (the shack holds the hot water system). A place's history includes what it holds.
 - **Edit** is on the page; **Delete** is behind **⋯**. **Retire** is the quiet button at the bottom and keeps the history. Retiring a place asks whether to retire what it holds too (default: keep them active).
-- **Upkeep due:** a service due within 14 days or 500 km (10 h), a revisit due within 14 days, or a vehicle or equipment reading over 60 days old shows once in Needs attention and in the Weekly Review's Action step. Nothing else reminds you. **Create task** opens an editable draft linked to the asset, with the due date filled in (today, if it's overdue); nothing is saved until you confirm. When you tick that task, Steadier asks **Log the service now?** (or **Record the check now?**) with today's date and the latest reading filled in. **Yes** logs it and the next one counts from then; **Not now** leaves it in Upkeep due, where **Log it done** is still there.
+- **Upkeep due:** a service due within 14 days or 500 km (10 h), a revisit due within 14 days, or a vehicle or equipment reading over 60 days old shows once under Today · things to act on now and in the Weekly reset's Action step. Nothing else reminds you. **Create task** opens an editable draft linked to the asset, with the due date filled in (today, if it's overdue); nothing is saved until you confirm. When you tick that task, Steadier asks **Log the service now?** (or **Record the check now?**) with today's date and the latest reading filled in. **Yes** logs it and the next one counts from then; **Not now** leaves it in Upkeep due, where **Log it done** is still there.
 - **Costs:** the ⋮ menu has **Export costs (CSV)**: total per asset per year.
 - Fuel, photos and warranty alerts aren't tracked; the warranty end date just shows under Details.
 
@@ -246,7 +249,7 @@ Things you can say:
 ## Share into Steadier (Android)
 From Chrome, YouTube, a news app or Photos, tap **Share › Steadier** (app version 7 or later).
 - **A link or text** opens the + capture sheet's look with **Task · Idea · Note**. The page title is the wording (edit it); the link sits on its own **Link** line (tap **Remove link** to drop it). Anything else shared goes into the notes. Nothing is saved until you tap **Save**; there's no autosave here. If the text holds several things, **Split into items** shows, as in Paste anything.
-- **A task** lands not ready, for Sort. During a capture session it goes to that project.
+- **A task** lands not ready, for Not set up. During a capture session it goes to that project.
 - **The link stays with it:** the task card, the idea and the note show **Open link**, which opens in your browser. Making an idea or a note into a task keeps its link. Only https links are kept; tracking extras (utm_…, fbclid) and anything that looks like a login or token are removed first. Claude sees the link as kept.
 - **No title?** Steadier uses the site name and the end of the address. It never fetches the page.
 - **A photo** asks **Task photo** (a new not-ready task, location removed, as + Photo) or **Scan bill** (read once, never kept).
@@ -259,7 +262,7 @@ Add it from your home screen's Widgets list (app version 5 or later). To connect
 - **Day line:** the day's bookings as blocks, with hour labels and gaps. The past is faded and the red line is the time now.
 - **Barrel:** your bookings in a column. The middle one is full strength and outlined on the day line. The up arrow shows today's finished jobs (ticked). The down arrow goes on into the next three days, and the day line switches to that day. Four seconds after you stop, it rolls back to now. Under the middle booking, "leave in 25m" shows when its place has an Allow to get there time. It turns red only when there's no cushion left.
 - It counts you as on something only when the focus timer is on it. A started booking without the timer says "Scheduled now · not started", and a slip is named "slipped · not marked".
-- **Bottom:** Needs attention (the only number) and whether the weekly review is due.
+- **Bottom:** the Today count of things to act on now (from app version 10), whether the Weekly reset is due, and Tidy-up if there is room.
 - **Tap a booking** to open that task in Steadier. Tap anywhere else to open Calendar › Board.
 - **Mic:** tap it and speak, for example "still on this one, another twenty" or "add fix the gutter". A small panel opens over your home screen, reads back what it heard, and saves only after you say or tap yes. Silence saves nothing.
 - It updates about every 15 minutes, and soon after you save something by voice or open the app. It shows "As of …" when the picture is over 20 minutes old.
@@ -270,15 +273,15 @@ Claude can see your Front of Mind and which tasks are set up, and can suggest a 
 
 In any chat you can say "add that as an idea" and Claude (or another connected AI) adds it to Front of Mind, labelled **added by AI** until you Keep it, with a backup saved first. Claude reads Front of Mind before advising. It can change an item's wording (the earlier wording stays in History) and suggest Let go (dashed), but only you can Keep, Let go, make a task or promote.
 
-Claude can read your Link check. It can suggest a link between a task or project and an Imperative, but the link waits for your **Confirm**. Only you can choose Not yet, make a project Support, or step an Imperative down.
+Claude can read your Not linked up. It can suggest a link between a task or project and an Imperative, but the link waits for your **Confirm**. Only you can choose Not yet, make a project Support, or step an Imperative down.
 
 Claude can read and change your Steadier when you ask it to in a chat. For example: "What's on my calendar this week?", "Find duplicate tasks", "Add milk to the shopping list" (it shows dashed on the list until you confirm it), or "What did I note about the car?" Claude can also read your assets (names, condition, next due, last done, and the type and date of recent entries, never costs, prices, serial numbers, documents or notes) so a voice review can mention upkeep; it can't change them. Claude always asks before changing anything, and Steadier saves a full backup before every change. Connect it in Claude under **Settings → Connectors**.
 
 ## How do I…
 
 - **Add a task?** Tap **+** on My life today, or tell the voice assistant. After the title, choose **Task** or **Idea** (Task is the default).
-- **Set up a task / make it ready?** Open it, or use **Sort**, and light the three dots on its card: Action, Place, First step.
-- **Link a project to an Imperative?** Open **Link check**, or open the project and pick under **Serves Imperative**.
+- **Set up a task / make it ready?** Open it, or use **Not set up**, and light the three dots on its card: Action, Place, First step.
+- **Link a project to an Imperative?** Open **Not linked up**, or open the project and pick under **Serves Imperative**.
 - **Save an idea for later?** Tap **+** and choose **Idea**, or start with "Idea:" and it switches for you. You can also say "Idea: …" to the voice assistant, use Paste anything, or tell Claude "add that as an idea".
 - **Find what Area a task had?** Look in its notes for a line like `Area: Home`.
 - **Give a task a time on the calendar?** Open the task and set its day and start time, or say "book X on Friday at 3".

@@ -220,7 +220,7 @@ export function TaskCompassFields({
     >
       {!hideDecision && (
         <summary>
-          Compass · {unplaced ? "unplaced" : "placed"}
+          Compass · {unplaced ? "no project" : "placed"}
           {compass.decision
             ? ` · ${DECISION_LABEL[compass.decision.outcome]}${compass.decision.confirmed ? "" : " (suggested)"}`
             : ""}

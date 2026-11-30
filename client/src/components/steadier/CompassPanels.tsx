@@ -50,7 +50,7 @@ function place(
 export const UNPLACED_INTRO =
   "Open tasks with no confirmed project, Imperative, Life Admin or Erosion Guard. Flagged, never blocked; nothing is filed until you tap.";
 export const UNPLACED_REVIEW_INTRO =
-  "Only what is still unplaced. For each one: does this belong to a project? If not, an Imperative, Life Admin or Erosion Guard.";
+  "Only what still has no project. For each one: does this belong to a project? If not, an Imperative, Life Admin or Erosion Guard.";
 
 /** What Read aloud says for the unplaced list. */
 export function unplacedSpokenText(
@@ -82,7 +82,7 @@ export function UnplacedPanel({
   onRead?: (text: string) => void;
   readOnly: boolean;
   limit?: number;
-  /** Weekly review lead-in: ask about projects, add Life Admin watch. */
+  /** Weekly reset lead-in: ask about projects, add Life Admin watch. */
   reviewMode?: boolean;
   /** The intro paragraph sits behind the page's info icon instead. */
   introInInfo?: boolean;
@@ -184,7 +184,7 @@ export function UnplacedPanel({
           </div>
           <h2 id="unplaced-title">
             {unplaced.length
-              ? `${unplaced.length} unplaced${report.overdue ? ` · ${report.overdue} overdue` : ""}`
+              ? `${unplaced.length} with no project${report.overdue ? ` · ${report.overdue} overdue` : ""}`
               : "Every task has a home"}
           </h2>
         </div>
@@ -417,7 +417,7 @@ export function CompassStrip({
       ? `Gone quiet: ${quiet.map(v => `${v.imperative.title}, ${v.quietDays} days`).join("; ")}. Worth one small step today?`
       : "",
     unplaced
-      ? `${unplaced} step${unplaced === 1 ? " is" : "s are"} unplaced.`
+      ? `${unplaced} step${unplaced === 1 ? " has" : "s have"} no project.`
       : "",
     mapGapCount
       ? `${mapGapCount} gap${mapGapCount === 1 ? "" : "s"} in your Compass map.`
@@ -446,7 +446,7 @@ export function CompassStrip({
       )}
       {review.due && (
         <button className="quiet-chip" onClick={onOpenReview}>
-          Review due
+          Weekly reset due
           {review.daysSince !== null ? ` · ${review.daysSince} days` : ""}
         </button>
       )}
@@ -466,7 +466,7 @@ export function reviewCardText(workspace: Workspace, today: string): string {
   const status = reviewStatus(workspace, today);
   return [
     status.daysSince === null
-      ? "Not done yet. Unplaced, Front of Mind and Link check first, then Floor Check (money, action, capacity), Imperatives and the map, in about 30–40 minutes."
+      ? "Not done yet. No project, Front of Mind and Not linked up first, then Floor Check (money, action, capacity), Imperatives and the map, in about 30–40 minutes."
       : `Last done ${status.lastReviewDate} (${status.daysSince} day${status.daysSince === 1 ? "" : "s"} ago). About 15–25 minutes.`,
     status.commitments
       ? `${status.commitments} commitment${status.commitments === 1 ? "" : "s"} to confirm.`
@@ -491,10 +491,10 @@ export function ReviewDueBanner({
   return (
     <section
       className={`review-banner${status.due ? " due" : ""}`}
-      aria-label="Weekly Reality Review"
+      aria-label="Weekly reset"
     >
       <div>
-        <strong>Weekly Reality Review</strong>
+        <strong>Weekly reset</strong>
         <p className="small muted">
           {reviewCardText(workspace, adelaideClock().date)}
         </p>
@@ -502,9 +502,9 @@ export function ReviewDueBanner({
       <button
         className="button primary small-button"
         onClick={onStart}
-        aria-label="Open Weekly Reality Review"
+        aria-label="Open Weekly reset"
       >
-        Open weekly review
+        Open weekly reset
       </button>
     </section>
   );

@@ -360,8 +360,8 @@ export default function ClaudeChangesPanel({
       >
         <div className="section-heading">
           <h2 id="claude-requests-title">
-            <Trash2 size={19} /> Waiting for you: connector delete request
-            {pending.length === 1 ? "" : "s"}
+            <Trash2 size={19} /> Waiting for your OK: delete request
+            {pending.length === 1 ? "" : "s"} from Claude or Grok
           </h2>
           {speakButton}
         </div>
@@ -403,7 +403,7 @@ export default function ClaudeChangesPanel({
         {speakButton}
       </div>
 
-      <h3>Delete requests from connectors</h3>
+      <h3>Waiting for your OK: delete requests from connectors</h3>
       {pending.length ? (
         pendingList
       ) : (

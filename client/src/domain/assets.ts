@@ -66,7 +66,7 @@ export const METER_LABEL: Record<AssetMeterUnit, string> = { km: "Odometer", h: 
 
 export const ASSETS_INFO = "Physical things you look after: vehicles, places, equipment and appliances.";
 export const ASSETS_INFO_MORE =
-  "Each can have a meter, service plans and revisits. When a service or revisit comes due it shows once in Needs attention as Upkeep due, and in the Weekly Review; nothing else reminds you. Registration and insurance stay in Obligations and show here when linked to the asset.";
+  "Each can have a meter, service plans and revisits. When a service or revisit comes due it shows once in Needs attention as Upkeep due, and in the Weekly reset; nothing else reminds you. Registration and insurance stay in Obligations and show here when linked to the asset.";
 
 function idToken(): string {
   return typeof globalThis.crypto?.randomUUID === "function"

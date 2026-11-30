@@ -171,7 +171,7 @@ export function taskChips(
   const moved = taskRescheduleCount(task);
   if (moved >= 3) chips.push({ kind: "moved", text: `moved ${moved}×`, red: false });
   const stale = statusMarkStalenessForTask(task, ctx.lastReviewDate, { date: ctx.day, minutes: ctx.minute });
-  if (task.reviewDate && task.reviewDate <= ctx.day) chips.push({ kind: "review", text: "review due", red: false });
+  if (task.reviewDate && task.reviewDate <= ctx.day) chips.push({ kind: "review", text: "still right?", red: false });
   else if (!task.schedule.date && !task.deadline && stale.quietDays !== null && stale.quietDays >= 7)
     chips.push({ kind: "quiet", text: `quiet ${stale.quietDays}d`, red: false });
   return chips.slice(0, 2);
@@ -467,7 +467,7 @@ export function removePrerequisites(task: Task, ids: string[], titles: string[],
 }
 
 /**
- * For the Weekly Review: tasks that slipped again after "Keep going" and
+ * For the Weekly reset: tasks that slipped again after "Keep going" and
  * weren't touched since (no done, no move, no later history).
  */
 export function slippedAgainUntouched(tasks: Task[], since: string | null, day: string, minute: number): Task[] {

@@ -268,17 +268,17 @@ const DEEP_LINK_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const nav: { id: View; title: string; Icon: typeof CircleDot }[] = [
   { id: "attention", title: "My life today", Icon: CircleDot },
   { id: "all", title: "All work", Icon: ListTodo },
-  { id: "sort", title: "Sort", Icon: Shuffle },
+  { id: "sort", title: "Not set up", Icon: Shuffle },
   { id: "ideas", title: "Front of Mind", Icon: Lightbulb },
   { id: "calendar", title: "Calendar", Icon: CalendarDays },
-  { id: "review", title: "Review due / unplaced", Icon: RefreshCw },
+  { id: "review", title: "Still right? · No project", Icon: RefreshCw },
   { id: "near", title: "Near me", Icon: MapPin },
   { id: "imperatives", title: "Imperatives", Icon: Compass },
-  { id: "linkcheck", title: "Link check", Icon: Link2 },
+  { id: "linkcheck", title: "Not linked up", Icon: Link2 },
   { id: "compass-view", title: "Compass view", Icon: Compass },
   { id: "waiting", title: "Waiting & blocked", Icon: Clock3 },
   { id: "projects", title: "Project Outcomes", Icon: Layers3 },
-  { id: "weekly", title: "Weekly Reality Review", Icon: RefreshCw },
+  { id: "weekly", title: "Weekly reset", Icon: RefreshCw },
   { id: "progress", title: "Completed steps", Icon: CheckCheck },
   { id: "matrix", title: "My life matrix", Icon: CircleDot },
   { id: "map", title: "Compass map", Icon: MapIcon },
@@ -2292,40 +2292,30 @@ export default function Home() {
   const nowTask =
     nowBlock ?? focused ?? intentionTask ?? liveResult.items[0]?.task;
   const nowIds = nowTask ? [nowTask.id] : [];
+  // Overview › Tidy-up: the part of Needs attention that can wait, by plain names (owner, 30 Nov 2026).
+  // Past due and Upkeep due are listed one by one under Today · things to act on now.
   const attentionItems: AttentionItem[] = (() => {
     if (view !== "attention") return [];
     const clock = adelaideClock();
-    // Shared with the home screen widget, so both show the same number.
+    // Shared with the home screen widget, so both show the same numbers.
     const counts = attentionCounts(store.workspace, tasks, clock.date, clock.minutes, pendingDeleteCount);
+    const weekly = reviewStatus(store.workspace, clock.date);
     return [
-      { key: "review", label: "Review due", count: counts.review, onOpen: () => navigate("review") },
-      { key: "linkcheck", label: "Link check", count: counts.linkcheck, onOpen: () => navigate("linkcheck") },
-      { key: "weekly", label: "Weekly review", count: counts.weekly, onOpen: () => navigate("weekly") },
-      { key: "sort", label: "Sort (not set up)", count: counts.sort, onOpen: () => navigate("sort") },
-      { key: "unplaced", label: "Unplaced", count: counts.unplaced, onOpen: () => setOrphanOpen(true) },
+      { key: "review", label: "Still right?", sub: "Tasks to check are still right", count: counts.review, onOpen: () => navigate("review") },
+      { key: "linkcheck", label: "Not linked up", sub: "Work not connected to an Imperative or Pillar", count: counts.linkcheck, onOpen: () => navigate("linkcheck") },
       {
-        key: "upkeep",
-        label: "Upkeep due",
-        count: counts.upkeep,
-        onOpen: () => navigate("assets"),
-        detail: (
-          <UpkeepDueList
-            workspace={store.workspace}
-            today={clock.date}
-            readOnly={store.readOnly}
-            onCreateTask={openUpkeepTask}
-            onOpenTask={id => {
-              const t = store.workspace.tasks.find(x => x.id === id);
-              if (t) openTaskView(t);
-            }}
-            onAct={openAsset}
-          />
-        ),
+        key: "weekly",
+        label: "Weekly reset",
+        sub: weekly.daysSince === null ? "Due now · not done yet" : `Due now · last done ${weekly.daysSince} day${weekly.daysSince === 1 ? "" : "s"} ago`,
+        count: counts.weekly,
+        onOpen: () => navigate("weekly"),
       },
-      { key: "pastdue", label: "Past due", count: counts.pastdue, onOpen: () => openAll("pastdue") },
+      { key: "sort", label: "Not set up", sub: "Tasks missing an action, a home or a first step", count: counts.sort, onOpen: () => navigate("sort") },
+      { key: "unplaced", label: "No project", sub: "Tasks without a project or other home yet", count: counts.unplaced, onOpen: () => setOrphanOpen(true) },
       {
         key: "claude",
-        label: "AI requests",
+        label: "Waiting for your OK",
+        sub: "Deletes Claude or Grok asked for",
         count: counts.claude,
         onOpen: () => document.getElementById("overview-claude")?.scrollIntoView({ behavior: "smooth", block: "start" }),
       },
@@ -2463,7 +2453,7 @@ export default function Home() {
                     />
                     <div className="v2-topbar-center" aria-live="polite">
                       <strong className="v2-page-title">
-                        {view === "calendar" ? "Calendar" : view === "all" ? "All work" : view === "projects" ? "Projects" : view === "review" ? "Review due / unplaced" : view === "weekly" ? "Weekly Review" : view === "shopping" ? "Lists" : view === "assets" ? "Assets & Upkeep" : view === "ideas" ? "Front of Mind" : view === "imperatives" ? "Imperatives" : view === "linkcheck" ? "Link check" : view === "compass-directory" ? "Pillars & Goals" : todayTab === "overview" ? "Overview" : "Today"}
+                        {view === "calendar" ? "Calendar" : view === "all" ? "All work" : view === "projects" ? "Projects" : view === "review" ? "Still right? · No project" : view === "weekly" ? "Weekly reset" : view === "shopping" ? "Lists" : view === "assets" ? "Assets & Upkeep" : view === "ideas" ? "Front of Mind" : view === "imperatives" ? "Imperatives" : view === "linkcheck" ? "Not linked up" : view === "compass-directory" ? "Pillars & Goals" : todayTab === "overview" ? "Overview" : "Today"}
                       </strong>
                       <span className={`v2-sync-status ${topbarConnectionTone}`}>
                         <span>{topbarDate}</span><span aria-hidden="true"> · </span><i aria-hidden="true" />
@@ -2653,7 +2643,7 @@ export default function Home() {
                   </p>
                 )}
                 {view === "review" && (
-                  <h1 className="sr-only">Review due / unplaced</h1>
+                  <h1 className="sr-only">Still right? · No project</h1>
                 )}
                 {view === "attention" && (
                   <div className="today-switch-desktop">
@@ -2731,9 +2721,16 @@ export default function Home() {
                     workspace={store.workspace}
                     tasks={tasks}
                     attention={attentionItems}
+                    here={location.position}
+                    onOpenAct={item => {
+                      if (item.upkeep) return openAsset(item.upkeep);
+                      const t = tasks.find(x => x.id === item.taskId);
+                      if (t) openTaskView(t);
+                    }}
                     nextThing={
                       <TodayNextThing
                       poolFolded
+                      here={location.position}
                       workspace={store.workspace}
                       tasks={tasks}
                       day={now}
@@ -2753,10 +2750,11 @@ export default function Home() {
                       </div>
                     }
                     held={[
-                      { key: "held", label: "Held", value: String((kindValue ? kindCounts(tasks, kindValue.ctx).held : 0)), onOpen: () => openAll("held") },
+                      { key: "held", label: "On hold", sub: "Paused by you for now", value: String((kindValue ? kindCounts(tasks, kindValue.ctx).held : 0)), onOpen: () => openAll("held") },
                       {
                         key: "waiting",
                         label: "Waiting and blocked",
+                        sub: "Waiting on a person, a delivery or another task",
                         value: String(liveResult.waitingCount + liveResult.blockedCount),
                         onOpen: () => navigate("waiting"),
                       },
@@ -2764,8 +2762,8 @@ export default function Home() {
                     why={[
                       {
                         key: "compass",
-                        label: "Compass",
-                        value: `${activeImperatives(store.workspace).length} Imperative${activeImperatives(store.workspace).length === 1 ? "" : "s"}${reviewStatus(store.workspace, now).quiet.length ? ` · ${reviewStatus(store.workspace, now).quiet.length} quiet` : ""}`,
+                        label: "Imperatives",
+                        value: `${activeImperatives(store.workspace).length} active${reviewStatus(store.workspace, now).quiet.length ? ` · ${reviewStatus(store.workspace, now).quiet.length} quiet` : ""}`,
                         onOpen: () => navigate("compass-view"),
                       },
                       { key: "pillars", label: "Pillars", value: `${todayPillarCount} of ${PILLAR_SLOTS} set`, onOpen: () => navigate("map") },
@@ -3554,7 +3552,7 @@ export default function Home() {
                     toast.error("That was not saved. Check sync and try again.");
                     return false;
                   }
-                  toast.success(kind === "task" ? (sessionProject ? `Saved to ${sessionProject.title}, for Sort.` : "Task saved, for Sort.") : kind === "idea" ? "Saved to Front of Mind." : "Note saved.");
+                  toast.success(kind === "task" ? (sessionProject ? `Saved to ${sessionProject.title}, for Not set up.` : "Task saved, for Not set up.") : kind === "idea" ? "Saved to Front of Mind." : "Note saved.");
                   closeShare();
                   return true;
                 }}

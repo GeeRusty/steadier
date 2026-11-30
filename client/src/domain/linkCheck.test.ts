@@ -69,7 +69,7 @@ function base(): Workspace {
   return w;
 }
 
-describe("Link check lists", () => {
+describe("Not linked up lists", () => {
   it("List 1 counts only open tasks and active projects as work", () => {
     const w = base();
     const done = { ...createTask({ title: "Done thing" }), state: "done" as const, compass: { ...createTask({ title: "x" }).compass, imperativeIds: ["i1"] } };

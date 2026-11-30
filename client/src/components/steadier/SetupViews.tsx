@@ -34,7 +34,7 @@ export function SortView({
   if (!queue.length || !current) {
     return (
       <section className="sort-view sort-view--empty" aria-labelledby="sort-title">
-        <h1 id="sort-title" className="page-purpose-heading">Sort</h1>
+        <h1 id="sort-title" className="page-purpose-heading">Not set up</h1>
         <p className="sort-empty"><Check size={20} aria-hidden="true" /> {queue.length ? "All sorted." : "Nothing to sort. Every task is set up."}</p>
         <button type="button" className="card-btn card-btn--main card-btn--wide" onClick={onFinish}>
           Back to Today <ArrowRight size={18} aria-hidden="true" />
@@ -52,7 +52,7 @@ export function SortView({
   return (
     <section className="sort-view" aria-labelledby="sort-title">
       <div className="sort-head">
-        <h1 id="sort-title" className="page-purpose-heading">Sort</h1>
+        <h1 id="sort-title" className="page-purpose-heading">Not set up</h1>
         <span className="sort-count">{position} of {queue.length}</span>
       </div>
       <p className="small muted">Light the three dots: Action, Place and First step. A date is optional. Skip anything you're not sure about.</p>

@@ -14,7 +14,7 @@ export const PAGE_PURPOSE_CORE_VIEWS = [
 export const SPECIALIST_PAGE_PURPOSES: Partial<Record<View, string>> = {
   sort: "One minute a day: set up faded tasks one card at a time. Light Action, Place and First step; skip anything you're unsure about.",
   ideas: FRONT_OF_MIND_INFO,
-  review: "Quick maintenance for work due for review or still unplaced. Weekly Reality Review is the separate full decision process.",
+  review: "Quick maintenance for work due a Still right? check or with no project yet. Weekly reset is the separate full decision process.",
   waiting: "Track work waiting on a person or dependency, and decide when to return to it.",
   progress: "Look back at completed work and recent movement; this is history, not the active backlog.",
   settings: "Manage full backups, restore and trial settings; CSV alone is not a complete workspace backup.",
@@ -31,7 +31,7 @@ export const SPECIALIST_PAGE_PURPOSES: Partial<Record<View, string>> = {
   near: "Find place-linked tasks; arrival alerts depend on location permission and Steadier being open.",
   obligations: "Track bill, licence, renewal, insurance, tax and cancel-by dates with preparation lead time; scan a bill to fill one in. Not accounting.",
   journal: "Keep notes to self by day; they sync with Steadier and are included in backups.",
-  decisions: "Revisit read-only decisions saved during Weekly Reality Reviews.",
+  decisions: "Revisit read-only decisions saved during Weekly resets.",
   evidence: "Add dated evidence to a task or project; evidence alone never marks it Done.",
   sites: "Keep reference cards and links for useful places; links open only when you choose.",
   shopping: "Reusable lists. Each use is a run with its own ticks and date; the list itself is never ticked. Attach one to a task or project.",

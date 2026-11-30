@@ -22,11 +22,11 @@ const voice = {
   stopSpeaking: () => {},
 } as unknown as VoiceControls;
 
-describe("Review due card", () => {
+describe("Still right? card", () => {
   it("allows 30–40 minutes for a first review, in the current step order", () => {
     const text = reviewCardText(emptyWorkspace(), "2026-11-13");
     expect(text).toContain("about 30–40 minutes");
-    expect(text).toContain("Unplaced, Front of Mind and Link check first, then Floor Check (money, action, capacity), Imperatives and the map");
+    expect(text).toContain("No project, Front of Mind and Not linked up first, then Floor Check (money, action, capacity), Imperatives and the map");
   });
 
   it("allows 15–25 minutes once a review has been done", () => {
@@ -55,7 +55,7 @@ describe("Explanations behind the info icon", () => {
   });
 });
 
-describe("Weekly Review", () => {
+describe("Weekly reset", () => {
   const html = renderToStaticMarkup(
     <WeeklyReviewFlow workspace={emptyWorkspace()} onMutate={() => true} onOpenTask={() => {}} onDone={() => {}} voice={voice} readOnly={false} />
   );
@@ -68,9 +68,9 @@ describe("Weekly Review", () => {
   });
 
   it("Start card names the steps in their current order and keeps the closing line", () => {
-    expect(html).toContain("Unplaced, Front of Mind and Link check first, then Floor Check (money, action, capacity), Imperatives and the map.");
+    expect(html).toContain("No project, Front of Mind and Not linked up first, then Floor Check (money, action, capacity), Imperatives and the map.");
     expect(html).toContain("You decide everything; Steadier only writes it down.");
-    expect(html).toContain("This is your first Weekly Reality Review.");
+    expect(html).toContain("This is your first Weekly reset.");
   });
 
   it("has no Read aloud on the page (it lives in the ⋮ menu)", () => {

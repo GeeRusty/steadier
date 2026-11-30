@@ -83,7 +83,7 @@ export interface Imperative {
   title: string;
   reason: string;
   status: "active" | "retired";
-  /** YYYY-MM-DD the owner set it, normally in a Weekly Reality Review. */
+  /** YYYY-MM-DD the owner set it, normally in a Weekly reset. */
   setOn: string;
   retiredOn: string | null;
   notionUrl: string | null;

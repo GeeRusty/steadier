@@ -12701,6 +12701,15 @@ a.nav-item { text-decoration: none; }
 .dd-outline { position: absolute; top: 1px; bottom: 1px; min-width: 6px; border: 2.5px solid var(--tp-strong); border-radius: 6px; margin-left: -2px; padding-right: 4px; box-sizing: content-box; pointer-events: none; }
 .dd-now { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; background: var(--tp-red); border-radius: 2px; }
 .dd-drum-wrap { position: relative; }
+.dd-wheels { display: flex; gap: 8px; }
+.dd-wheels .dd-drum-wrap { border: 1px solid var(--tp-line); border-radius: 12px; overflow: hidden; background: var(--card); }
+.dd-days { flex: 0 0 92px; }
+.dd-wheels .dd-slot { left: 4px; right: 4px; border-radius: 8px; }
+.dd-days .dd-row { justify-content: center; padding: 0 6px; font-size: 14px; }
+.dd-days .dd-text { flex: 0 1 auto; text-align: center; }
+.dd-items { flex: 1 1 auto; min-width: 0; }
+.dd-items .dd-row { padding: 0 10px; }
+.dd-items .dd-time { flex-basis: 60px; font-size: 13px; }
 .dd-slot { position: absolute; left: 0; right: 0; border-radius: 10px; background: var(--tp-chip-bg); pointer-events: none; }
 .dd-drum { position: relative; overflow-y: scroll; scroll-snap-type: y mandatory; overscroll-behavior: contain; perspective: 600px; scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
 .dd-drum::-webkit-scrollbar { display: none; }
@@ -12888,6 +12897,13 @@ a.nav-item { text-decoration: none; }
 .tp-act-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 10px 14px; border: 0; background: none; text-align: left; font: inherit; color: inherit; }
 .tp-act-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .tp-act-title { font-size: 16px; font-weight: 600; color: var(--tp-strong, #26382f); }
+.tp-label-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tp-label-sub { font-size: 13px; color: var(--muted-foreground, #69756c); }
+.ov-row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 0; }
+.ov-row-sub { font-size: 13px; color: var(--muted-foreground, #69756c); }
+.ov-tidy { background: var(--tp-chip-bg, #fbfcf9); }
+.ov-attention-title { font-size: 15px; }
+.ov-section { display: flex; flex-direction: column; gap: 6px; }
 .tp-quiet-line { margin: 4px 2px; font-size: 14px; color: var(--muted-foreground, #69756c); }
 .tp-tidy { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 0 2px; border: 0; background: none; font: inherit; font-size: 14px; color: var(--muted-foreground, #485f4c); text-align: left; }
 .tp-tidy-go { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; }
@@ -12895,3 +12911,8 @@ a.nav-item { text-decoration: none; }
 .tp-candidate-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .tp-candidate { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1.5px dashed var(--tp-btn-line, #a9b8a2); border-radius: 12px; background: var(--card, #fff); }
 .tp-candidate-main { display: flex; flex-direction: column; gap: 2px; width: 100%; border: 0; padding: 0; background: none; text-align: left; font: inherit; color: inherit; min-height: 44px; justify-content: center; }
+
+/* Next thing and Pool context (owner, 30 Nov 2026): only tags that apply; the green bar marks Imperative work. */
+.tn-ctx { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.tn-tag { font-size: 12px; line-height: 1.3; color: var(--tp-strong, #485f4c); background: var(--tp-chip-bg, #eef2eb); border-radius: 8px; padding: 3px 8px; }
+.tn-green { box-shadow: inset 5px 0 0 var(--tp-green, #3d7a62); padding-left: 10px; }

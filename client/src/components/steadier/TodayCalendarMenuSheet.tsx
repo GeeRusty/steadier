@@ -3,7 +3,7 @@ import { Flag, Info, Mic, RotateCcw, ShieldCheck, Volume2, X } from "lucide-reac
 import type { Appearance } from "../../domain/appearance";
 import AppearanceToggle from "./AppearanceToggle";
 
-/** "plain": a page whose explanation sits behind its own info icon (Review due, Weekly Review). */
+/** "plain": a page whose explanation sits behind its own info icon (Review due, Weekly reset). */
 export type ScreenMenuPage = "today" | "calendar" | "all" | "plain";
 export type ScreenMenuKind = "app" | "page";
 

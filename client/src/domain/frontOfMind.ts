@@ -22,7 +22,7 @@ export const QUIET_DAYS = 30;
 /** Behind the ⓘ. */
 export const FRONT_OF_MIND_INFO = "What's on your mind that isn't a task yet: ideas, concerns, things you're weighing.";
 export const FRONT_OF_MIND_INFO_MORE =
-  "Add with the + button and choose Idea. Tap an item for Make it a task, Promote to Imperative (decided in the Weekly Review), Keep or Let go. Let go keeps it under Let go, so you can bring it back. Claude can add items, change wording (kept in History) and suggest Let go; only you decide.";
+  "Add with the + button and choose Idea. Tap an item for Make it a task, Promote to Imperative (decided in the Weekly reset), Keep or Let go. Let go keeps it under Let go, so you can bring it back. Claude can add items, change wording (kept in History) and suggest Let go; only you decide.";
 
 /**
  * "Front of Mind — The Promise Behind the List", copied from the owner's
@@ -54,7 +54,7 @@ export const FRONT_OF_MIND_PROMISE: string[] = [
   "## Constitutional Rule — Living Context",
   "Information stored within Compass only has value if it is actively consulted. Storage alone is not stewardship.",
   "Before Compass advises, plans, prioritises or helps make decisions, it should actively consult the relevant parts of the system, including: Current Model, Active Imperatives, Front of Mind, relevant Projects, and constitutional guidance. Only after considering this living context should Compass provide advice.",
-  "Therefore, Front of Mind is not merely stored, it is consulted. There are two distinct behaviours:\n- **Consulted** during every relevant conversation.\n- **Reviewed** during the Weekly Reality Review.",
+  "Therefore, Front of Mind is not merely stored, it is consulted. There are two distinct behaviours:\n- **Consulted** during every relevant conversation.\n- **Reviewed** during the Weekly reset.",
   "This distinction is fundamental. Review keeps the list accurate. Consultation makes the list useful. A beautifully organised Current Model, Front of Mind list, or Constitution has little value if it isn't part of the reasoning process — this principle is what keeps Compass an active thinking partner rather than an archive. It's the difference between a knowledge base, which stores information, and an operating system, which consults that information before acting.",
   "## Trigger Phrase — “Check Front of Mind”",
   "Saying “check Front of Mind” is the spoken cue for entering planning or blue-sky thinking mode. It means: before going any further, actively fetch and read the live Front of Mind list in Steadier, then look for genuine overlap with whatever is being planned — same trip, same location, same job, same window of time — and surface anything that lines up.",
@@ -104,7 +104,7 @@ export function letGoItems(workspace: Workspace): FrontOfMindItem[] {
     .items.filter(i => i.letGoAt && !i.became)
     .sort((a, b) => (b.letGoAt ?? "").localeCompare(a.letGoAt ?? ""));
 }
-/** Items with an Imperative draft waiting for the Weekly Review. */
+/** Items with an Imperative draft waiting for the Weekly reset. */
 export function imperativeDrafts(workspace: Workspace): FrontOfMindItem[] {
   return frontOfMindOf(workspace).items.filter(i => isOpen(i) && i.imperativeDraft);
 }
@@ -249,7 +249,7 @@ export function suggestLetGo(workspace: Workspace, id: string, reason: string, a
   );
 }
 
-/** Promote: a draft on the item only; the Weekly Review's Imperatives step decides. */
+/** Promote: a draft on the item only; the Weekly reset's Imperatives step decides. */
 export function saveImperativeDraft(workspace: Workspace, id: string, title: string, reason: string, at: string): Workspace {
   const t = clean(title).slice(0, 300);
   if (!t) return workspace;
@@ -260,7 +260,7 @@ export function saveImperativeDraft(workspace: Workspace, id: string, title: str
           ...i,
           imperativeDraft: { title: t, reason: reason.trim().slice(0, FRONT_OF_MIND_REASON_LIMIT), at },
           updatedAt: at,
-          history: log(i, { at, by: "owner", text: "Imperative draft saved for the Weekly Review." }),
+          history: log(i, { at, by: "owner", text: "Imperative draft saved for the Weekly reset." }),
         }
   );
 }
@@ -270,7 +270,7 @@ export function clearImperativeDraft(workspace: Workspace, id: string, at: strin
   );
 }
 
-/** Weekly Review "Add as Imperative": the owner's yes. Creates the Imperative; the item leaves the list. */
+/** Weekly reset "Add as Imperative": the owner's yes. Creates the Imperative; the item leaves the list. */
 export function addImperativeFromItem(workspace: Workspace, id: string, imperativeId: string, today: string, at: string): Workspace {
   const item = findItem(workspace, id);
   if (!item || !isOpen(item) || !item.imperativeDraft) return workspace;
@@ -283,7 +283,7 @@ export function addImperativeFromItem(workspace: Workspace, id: string, imperati
     retiredOn: null,
     notionUrl: null,
     decision: null,
-    history: [{ at, text: "Set as an Active Imperative in the Weekly Reality Review, from Front of Mind." }],
+    history: [{ at, text: "Set as an Active Imperative in the Weekly reset, from Front of Mind." }],
     createdAt: at,
     updatedAt: at,
   };
@@ -307,7 +307,7 @@ export function markBecameTask(workspace: Workspace, id: string, taskId: string,
   );
 }
 
-/** Weekly Review choices, applied when the review is saved. */
+/** Weekly reset choices, applied when the review is saved. */
 export type ReviewChoice = "keep" | "letgo" | "promote";
 export function applyReviewChoices(workspace: Workspace, choices: Record<string, ReviewChoice>, at: string): Workspace {
   let w = workspace;
@@ -345,7 +345,7 @@ export function pruneFrontOfMindLinks(workspace: Workspace): Workspace {
 /** An idea, not a held task: "someday", not an obligation's held prep task, not a review drop. */
 export function isMovableIdea(task: Task): boolean {
   if (task.state !== "someday" || task.obligation) return false;
-  return !task.history.some(h => /Dropped to Someday in the Weekly Reality Review/.test(h.text));
+  return !task.history.some(h => /Dropped to Someday in the Weekly (Reality Review|reset)/.test(h.text));
 }
 
 /** Idea task ids that other records point at; those stay tasks so nothing breaks. */

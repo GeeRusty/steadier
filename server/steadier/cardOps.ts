@@ -43,7 +43,7 @@ export function setupView(workspace: Workspace, taskId: string | null, limit: nu
 }
 
 // ---------------------------------------------------------------------------
-// Link check (read-only for the connector)
+// Not linked up (read-only for the connector)
 
 export function linkCheckView(workspace: Workspace) {
   const imperative = (i: Imperative) => ({
@@ -71,6 +71,6 @@ export function linkCheckView(workspace: Workspace) {
       projects: held.projects.map(project),
     },
     rules:
-      "List 1: active Imperatives with no open task and no active project linked by the owner. List 2: active projects in the Imperative row (stored role 'direction') not linked to an active Imperative. List 3: active projects with no confirmed Goal Outcome. Suggested links do not count. Not yet items are held until the next Weekly Reality Review. Read-only: you may suggest links with set_my_life_placement (saved as suggestions); only the owner confirms, chooses Not yet, makes a project Support, or steps an Imperative down.",
+      "List 1: active Imperatives with no open task and no active project linked by the owner. List 2: active projects in the Imperative row (stored role 'direction') not linked to an active Imperative. List 3: active projects with no confirmed Goal Outcome. Suggested links do not count. Not yet items are held until the next Weekly reset. Read-only: you may suggest links with set_my_life_placement (saved as suggestions); only the owner confirms, chooses Not yet, makes a project Support, or steps an Imperative down.",
   };
 }

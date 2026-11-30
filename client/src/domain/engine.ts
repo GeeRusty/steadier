@@ -111,8 +111,8 @@ function contextMatches(task: Task, context: Context | undefined): boolean {
 }
 
 function relativeReviewReason(days: number): string {
-  if (days === 0) return "Review due today.";
-  return `Review overdue by ${Math.abs(days)} day${Math.abs(days) === 1 ? "" : "s"}.`;
+  if (days === 0) return "Still right? check due today.";
+  return `Still right? check overdue by ${Math.abs(days)} day${Math.abs(days) === 1 ? "" : "s"}.`;
 }
 
 function actionReason(task: Task, now: string): string {

@@ -5,7 +5,7 @@ import { upkeepDue, type UpkeepItem } from "../../domain/assets";
 export type UpkeepAction = "log" | "record" | "reading";
 
 /**
- * The rows under "Upkeep due" (Needs attention and the Weekly Review): each due
+ * The rows under "Upkeep due" (Needs attention and the Weekly reset): each due
  * service, revisit or stale reading once. Create task only opens a draft.
  */
 export default function UpkeepDueList({

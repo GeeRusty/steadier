@@ -189,7 +189,7 @@ function Overview(p: Props) {
     <div className="overview">
       <section aria-labelledby="held-title">
         <div className="section-heading compact">
-          <h2 id="held-title">Held</h2>
+          <h2 id="held-title">On hold</h2>
           {allCounts && (
             <span className="small muted">{allCounts.held} in total</span>
           )}

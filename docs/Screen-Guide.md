@@ -11,7 +11,7 @@ Job: the parts that are on every page.
 - Page name and date (top middle): shows where you are. Not a button.
 - **⋮** (top right) opens This page: **Read aloud** (reads the page out), **Undo** (undoes your last change), **Theme** (light, dark or automatic) and, on some pages, extras such as **Export costs (CSV)** on Assets & Upkeep. Tap **Close** to shut it. Stays here.
 - ⋮ › **Notifications** opens the phone notifications panel (Sheet: Notifications).
-- **App options** (bottom of the ☰ menu) opens App: **Flag** (the unplaced list), **Connection**, and on Today **Say intention**, **Re-anchor** and **Backups**. Elsewhere it has **Speak** instead.
+- **App options** (bottom of the ☰ menu) opens App: **Flag** (the No project list), **Connection**, and on Today **Say intention**, **Re-anchor** and **Backups**. Elsewhere it has **Speak** instead.
 - The **i** (right side, under the header) opens "What this page is for", the page's explanation. Tap it again to fold it. Stays here.
 - Bottom bar, left to right: **Today**, **Overview**, **All work**, **Calendar**, **Projects**. Leads to: that screen.
 - **+** (bottom right, in the bar): tap to capture by typing, hold to talk to the voice assistant. Leads to: Sheet: Capture.
@@ -47,11 +47,14 @@ Get there: bottom bar › **Today** (1st). Or ☰ › **My life today**.
 
 Job: seeing.
 Get there: bottom bar › **Overview** (2nd). Or tap **Tidy-up** on Today.
-- Needs attention rows (only rows above zero): **Review due** (leads to Screen: Review due), **Link check** (Screen: Link check), **Weekly review** (Screen: Weekly Review), **Sort (not set up)** (Screen: Sort), **Unplaced** (opens the unplaced list), **Upkeep due** (opens in place; each item leads to Screen: Assets & Upkeep), **Past due** and AI requests.
-- Next thing: your chosen one. The Pool under it has **Not now**, **Still on** and **Drop** on each task.
-- **Today**: booked count and free time, with a strip of the day. Leads to: Screen: Calendar.
-- **Moving**: up to three active projects, then All projects. Leads to: Screen: Projects.
-- **Held and waiting**, then **Why**: Compass, Pillars, Front of Mind and Movement. Front of Mind leads to Screen: Front of Mind; Compass leads to Screen: Compass map.
+- **Your day** (top): the day line, then two rolling columns. Left: the days (today and the next three). Right: that day's bookings. Four seconds after you let go, both roll back to today and Now. Tap the booking in the slot to open it. Tap the day line for Screen: Calendar.
+- **Needs attention**, in two parts, as on Today:
+  - **Today · things to act on now**: due today, overdue, a booking that slipped, upkeep due, and tasks at the place you're at, each with its reason. One quiet line at zero. A task opens Sheet: Task; upkeep opens Screen: Assets & Upkeep.
+  - **Tidy-up**: rows above zero, each with a one-line subtitle: **Still right?** (Screen: Still right?), **Not linked up** (Screen: Not linked up), **Weekly reset** (with when it's due; Screen: Weekly reset), **Not set up** (Screen: Not set up), **No project** (opens the No project list) and **Waiting for your OK** (delete requests from Claude or Grok, just below).
+- Next thing: your chosen one. The Pool under it has **Not now**, **Still on** and **Drop** on each task. Each task shows only the tags that apply: how it fits your free time, its place (with distance when location is on) and the Imperative it serves; a green bar marks Imperative work.
+- **Active projects**: up to three, then All projects. Leads to: Screen: Projects.
+- **On hold & waiting**: **On hold** and **Waiting and blocked**.
+- **Your Compass**: **Imperatives** (Screen: Compass map), Pillars, Front of Mind (Screen: Front of Mind) and Movement.
 
 ## Screen: All work
 
@@ -140,10 +143,10 @@ Get there: ⋮ (top right, any page) › **Notifications**.
 - Step 3. Tap **Send a test**. Within a few seconds a "Steadier test" notification should appear. Close Steadier and it still works.
 - If it says "Blocked for Steadier in the phone's settings", open the phone's Settings › Apps › Steadier › Notifications, allow them, and start again.
 
-## Screen: Sort
+## Screen: Not set up
 
 Job: one minute a day to set up faded tasks.
-Get there: Overview › **Sort (not set up)**, or ☰ › **Sort**.
+Get there: Overview › **Not set up**, or ☰ › **Not set up**.
 - One faded card at a time. **Place**: pick a project, Life Admin or Erosion Guard (**Other project…** for more). **First step**: say or type it, or tap **Title is the step**. **It's an action** confirms the title reads as something to do.
 - **Skip**: next card, nothing changed. **Done**: next card.
 - After the last card you go back to Today.
@@ -152,21 +155,21 @@ Get there: Overview › **Sort (not set up)**, or ☰ › **Sort**.
 
 Job: what's on your mind that isn't a task yet.
 Get there: ☰ › **Front of Mind**, or Overview › Why › Front of Mind.
-- Tap a row to open its actions: **Make it a task** (opens a task draft), **Promote to Imperative** (saves a draft for your Weekly Review), **Keep**, **Let go**. Also **Edit wording** and History.
+- Tap a row to open its actions: **Make it a task** (opens a task draft), **Promote to Imperative** (saves a draft for your Weekly reset), **Keep**, **Let go**. Also **Edit wording** and History.
 - Let go (n) at the bottom: the items you let go, each with **Bring back**.
 - Add one with **+** › **Idea** (see Walk: Add an idea).
 
-## Screen: Review due
+## Screen: Still right?
 
-Job: quick check-ins on work due for review, and unplaced work.
-Get there: Overview › **Review due**, or ☰ › **Review due / unplaced**.
-- The review card at the top starts the Weekly Review when it's due. Leads to: Screen: Weekly Review.
+Job: quick checks that tasks are still right, and tasks with no project yet.
+Get there: Overview › **Still right?** or **No project**, or ☰ › **Still right? · No project**.
+- The review card at the top starts the Weekly reset when it's due. Leads to: Screen: Weekly reset.
 - Tap a row to open it. Leads to: Sheet: Task. The tick box completes it.
 
-## Screen: Weekly Review
+## Screen: Weekly reset
 
-Job: turn the week's reality into what you'll do. Ten steps: Start, Unplaced, Front of Mind, Link check, Money, Action, Capacity, Imperatives, Map, Save.
-Get there: Overview › **Weekly review** (when due), the review card on Review due, or ☰ › **Weekly Reality Review**.
+Job: turn the week's reality into what you'll do. Ten steps: Start, No project, Front of Mind, Not linked up, Money, Action, Capacity, Imperatives, Map, Save.
+Get there: Overview › **Weekly reset** (when due), the review card on Still right?, or ☰ › **Weekly reset**.
 - **Step n of 10** (top): opens the list of steps. Tap a step to jump to it.
 - **Begin** (on Start) then **Next** (bottom right): the next step. **Back** (bottom left): the step before.
 - **Answer by voice** and **Dictate**: speak an answer or note.
@@ -176,35 +179,35 @@ Get there: Overview › **Weekly review** (when due), the review card on Review 
 - Save step: notes, a summary, then **Save review**. Leads to: Screen: Today.
 - Your answers are kept on this device until you save, so you can leave and come back.
 
-### Walk: Do the Weekly Review
-- Step 1. Tap **Overview** on the bottom bar, then **Weekly review**. You should see "Step 1 of 10" and **Begin**.
-- Step 2. Read the Start step, then tap **Begin**. You should see Step 2 of 10, Unplaced.
+### Walk: Do the Weekly reset
+- Step 1. Tap **Overview** on the bottom bar, then **Weekly reset**. You should see "Step 1 of 10" and **Begin**.
+- Step 2. Read the Start step, then tap **Begin**. You should see Step 2 of 10, No project.
 - Step 3. Answer each step, then tap **Next**. Tap **Back** to change an earlier answer, or tap **Step n of 10** to jump straight to a step.
 - Step 4. On the last step, Save, add any notes, check the summary, then tap **Save review**. You should land on Today. If it says the review was not saved, your answers are kept: check the connection and tap **Save review** again.
 
-## Screen: Link check
+## Screen: Not linked up
 
 Job: Imperatives with no work, Imperative projects with no Imperative, and projects with no Goal Outcome.
-Get there: Overview › **Link check**, or ☰ › **Link check**. It's also the Link check step of the Weekly Review.
+Get there: Overview › **Not linked up**, or ☰ › **Not linked up**. It's also the Not linked up step of the Weekly reset.
 - Standard header: the page name and date at the top, the **i** for its explanation, and ⋮ with **Read aloud**, **Undo** and **Theme**.
-- An Imperative with no work: **Link work** (pick **A project** or **Or a task**), **Not yet** (held until your next Weekly Review), **Step down** (**Sustain**, **Delegate or minimise** or **Retire**). **Cancel** closes a picker.
+- An Imperative with no work: **Link work** (pick **A project** or **Or a task**), **Not yet** (held until your next Weekly reset), **Step down** (**Sustain**, **Delegate or minimise** or **Retire**). **Cancel** closes a picker.
 - An Imperative project with no Imperative: a **Suggested** line with **Confirm**, **Link to an Imperative** (then tap the Imperative), **Make it Support**, **Not yet**.
 - A project with no Goal Outcome: **Open project**. Leads to: Screen: Project page.
-- In the Weekly Review, Not yet reads **Not yet again**.
+- In the Weekly reset, Not yet reads **Not yet again**.
 
 ### Walk: Confirm a suggested link
-- Step 1. Open Link check. Find the project with a grey **Suggested** line naming an Imperative.
+- Step 1. Open Not linked up. Find the project with a grey **Suggested** line naming an Imperative.
 - Step 2. Tap **Confirm** on that line. The project leaves the list, and a line says it's confirmed.
 
 ### Walk: Link work to an Imperative
-- Step 1. On Link check, under Imperatives with no work, tap **Link work** on the Imperative.
+- Step 1. On Not linked up, under Imperatives with no work, tap **Link work** on the Imperative.
 - Step 2. Choose from **A project** or **Or a task**. It links as soon as you pick, and the Imperative leaves the list.
 
 ### Walk: Not yet
-- Step 1. On Link check, tap **Not yet** on the Imperative or project. It's held, and comes back in your next Weekly Review's Link check step.
+- Step 1. On Not linked up, tap **Not yet** on the Imperative or project. It's held, and comes back in your next Weekly reset's Not linked up step.
 
 ### Walk: Make a project Support
-- Step 1. On Link check, under Imperative projects with no Imperative, tap **Make it Support** on the project. It becomes a Support project and leaves the list.
+- Step 1. On Not linked up, under Imperative projects with no Imperative, tap **Make it Support** on the project. It becomes a Support project and leaves the list.
 
 ## Screen: Imperatives
 
@@ -381,7 +384,7 @@ Short entries for pages you rarely use. Each opens from ☰.
 - **My life matrix**: balance across Imperative/Support and Timely/Sustained, as counts and time. No ranking.
 - **Time / plans**: the week's time against planned work.
 - **Server sheet**: a read-only snapshot of the last confirmed server copy.
-- **Decision Log**: decisions saved in Weekly Reviews. Read-only.
+- **Decision Log**: decisions saved in Weekly resets. Read-only.
 - **Work Pipeline**: projects and their tasks together, by stage.
 - **Routine Runner**: run a repeating task's checklist.
 - **Year Wheel**: seasonal reviews, tasks, projects and obligations across the year.
@@ -398,5 +401,5 @@ Retired 17 Nov (off the menu; their data is kept and they can be brought back): 
 - Sign-in: your email and password.
 - Voice page (/voice): talk to Steadier. Hold the mic, then speak. It can also answer "How do I…" questions.
 - Download (/download): the Android app.
-- Home screen widget (Android app, version 5 or later): date and Adelaide weather (with the time it was read); a day line (hour labels, booking blocks, gaps, past faded, red now line, outline on the booking in the barrel's centre slot); the barrel (five slots, centre full strength, up and down arrows, rolls back to now 4 seconds after the last tap; up shows today's finished jobs, ticked; down goes on into the next three days, and the day line follows); under the centre booking "leave in N" (grey, red only when there's no cushion left); and the glance row (from app version 10: the Today count of things to act on now, matching Today and reading "Today · nothing to act on" at zero, the weekly review due or done as a word, then a quiet Tidy-up count only if the row has room; the widget doesn't know where you are, so "You're at …" items aren't counted there; older versions show Needs attention). It counts you as on something only when the focus timer is on it. Tap a booking to open that task, or anywhere else to open Calendar › Board. The mic opens a small panel over the home screen that uses the voice assistant and saves only after a yes. It needs its own voice-only key, which is made and revoked with the widget's. It updates about every 15 minutes and shows "As of …" past 20 minutes. Connect: Backups & trial, **Home screen widget**, **Connect widget**, **Send to the widget**.
+- Home screen widget (Android app, version 5 or later): date and Adelaide weather (with the time it was read); a day line (hour labels, booking blocks, gaps, past faded, red now line, outline on the booking in the barrel's centre slot); the barrel (five slots, centre full strength, up and down arrows, rolls back to now 4 seconds after the last tap; up shows today's finished jobs, ticked; down goes on into the next three days, and the day line follows); under the centre booking "leave in N" (grey, red only when there's no cushion left); and the glance row (from app version 10: the Today count of things to act on now, matching Today and reading "Today · nothing to act on" at zero, the weekly reset due or done as a word, then a quiet Tidy-up count only if the row has room; the widget doesn't know where you are, so "You're at …" items aren't counted there; older versions show Needs attention). It counts you as on something only when the focus timer is on it. Tap a booking to open that task, or anywhere else to open Calendar › Board. The mic opens a small panel over the home screen that uses the voice assistant and saves only after a yes. It needs its own voice-only key, which is made and revoked with the widget's. It updates about every 15 minutes and shows "As of …" past 20 minutes. Connect: Backups & trial, **Home screen widget**, **Connect widget**, **Send to the widget**.
 - Guide (/guide): the user guide; Screens (/guide/screens): this guide.

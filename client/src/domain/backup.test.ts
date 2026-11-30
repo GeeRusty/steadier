@@ -122,7 +122,7 @@ function workspace(): Workspace {
       at: "2026-10-20T09:00:00",
       by: "owner",
       confirmed: true,
-      note: "Weekly review",
+      note: "Weekly reset",
     },
     projectSuggested: false,
     imperativesSuggested: true,
@@ -169,7 +169,7 @@ function workspace(): Workspace {
         notionUrl: null,
         decision: null,
         history: [
-          { at: "2026-10-19T18:00:00", text: "Set in Weekly Reality Review." },
+          { at: "2026-10-19T18:00:00", text: "Set in Weekly reset." },
         ],
         createdAt: "2026-10-19T18:00:00",
         updatedAt: "2026-10-19T18:00:00",

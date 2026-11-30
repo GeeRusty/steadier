@@ -1,5 +1,5 @@
 /**
- * Weekly Reality Review and Floor Check (v2.3).
+ * Weekly reset and Floor Check (v2.3).
  *
  * A review is the owner's own record: what was checked, what was decided and
  * which Imperatives were held. Steadier only gathers the facts (missed
@@ -109,7 +109,7 @@ export interface ReviewStatus {
   commitments: number;
 }
 
-/** Latest completed Weekly Review day, with the legacy trial timestamp as fallback. */
+/** Latest completed Weekly reset day, with the legacy trial timestamp as fallback. */
 export function latestWeeklyReviewDate(
   source: Pick<Workspace, "reviews" | "trial">
 ): string | null {
@@ -171,7 +171,7 @@ export function applyReview(
     if (check.answer === "done") {
       tasks = complete(tasks, check.taskId).map(t =>
         t.id === check.taskId
-          ? note(t, "Confirmed done in the Weekly Reality Review.")
+          ? note(t, "Confirmed done in the Weekly reset.")
           : t
       );
     } else if (check.answer === "drop") {
@@ -179,14 +179,14 @@ export function applyReview(
         t.id === check.taskId
           ? note(
               { ...t, state: "someday" },
-              "Dropped to Someday in the Weekly Reality Review (kept, not deleted)."
+              "Dropped to Someday in the Weekly reset (kept, not deleted)."
             )
           : t
       );
     } else {
       tasks = tasks.map(t =>
         t.id === check.taskId
-          ? note(t, "Not done yet — checked in the Weekly Reality Review.")
+          ? note(t, "Not done yet — checked in the Weekly reset.")
           : t
       );
     }
@@ -235,7 +235,7 @@ export function applyReview(
         ...i.history,
         {
           at: stamp,
-          text: `Weekly Reality Review: ${d.outcome}${d.note ? ` — ${d.note}` : ""}.`,
+          text: `Weekly reset: ${d.outcome}${d.note ? ` — ${d.note}` : ""}.`,
         },
       ],
     };
@@ -445,5 +445,5 @@ export function describeReview(r: WeeklyReview): string {
   const actions = r.floor.action.length
     ? `${r.floor.action.length} commitments checked (${done} done, ${notYet} not yet, ${dropped} dropped)`
     : "no open commitments to check";
-  return `${r.date}: ${money}; ${actions}; ${cap}. ${r.imperatives.length} Imperatives held, ${r.decisions.length} decisions recorded. Unplaced ${r.unplacedBefore} → ${r.unplacedAfter}.`;
+  return `${r.date}: ${money}; ${actions}; ${cap}. ${r.imperatives.length} Imperatives held, ${r.decisions.length} decisions recorded. No project ${r.unplacedBefore} → ${r.unplacedAfter}.`;
 }

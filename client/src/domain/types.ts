@@ -368,7 +368,7 @@ export interface Workspace {
   planning: PlanningSettings;
   /** Active and retired Imperatives (v2.2). */
   imperatives: Imperative[];
-  /** Weekly Reality Reviews with Floor Check answers (v2.3). */
+  /** Weekly resets with Floor Check answers (v2.3). */
   reviews: WeeklyReview[];
   /** Compass map: Pillars, Value Goals and Goal Outcomes (v2.4). */
   goals: Goal[];
@@ -393,8 +393,8 @@ export interface Workspace {
   /** Notes to self (Daily Log); absent until the first note. */
   dailyLog?: DailyLogEntry[];
   /**
-   * Link check "Not yet" holds; absent until the first one. A hold lasts until
-   * the next Weekly Reality Review is saved after it.
+   * Not linked up "Not yet" holds; absent until the first one. A hold lasts until
+   * the next Weekly reset is saved after it.
    */
   linkCheckHolds?: LinkCheckHold[];
   /**
@@ -560,7 +560,7 @@ export interface FrontOfMindItem {
   letGoAt: string | null;
   /** Claude's suggestion; only the owner can act on it. */
   letGoSuggestion: { at: string; reason: string } | null;
-  /** Waits for the Weekly Review's Imperatives step. */
+  /** Waits for the Weekly reset's Imperatives step. */
   imperativeDraft: { title: string; reason: string; at: string } | null;
   /** Set once it became a task or an Imperative; it then leaves the list. */
   became: { kind: "task" | "imperative"; id: string; at: string } | null;

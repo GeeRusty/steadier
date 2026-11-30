@@ -137,9 +137,9 @@ export default function TodayNow(p: Props) {
     label: string;
     onClick: () => void;
   }[] = [
-    { key: "sort", n: p.sortCount ?? 0, label: "Sort", onClick: () => p.onSort?.() },
+    { key: "sort", n: p.sortCount ?? 0, label: "Not set up", onClick: () => p.onSort?.() },
     { key: "place", n: p.orphanCount, label: "To place", onClick: p.onOpenOrphans },
-    { key: "linkcheck", n: p.linkCheckCount ?? 0, label: "Link check", onClick: () => p.onLinkCheck?.() },
+    { key: "linkcheck", n: p.linkCheckCount ?? 0, label: "Not linked up", onClick: () => p.onLinkCheck?.() },
     { key: "review", n: p.result.reviewDue.length, label: "Needs review", onClick: p.onReview },
     { key: "due", n: p.result.commitments.length, label: "Due soon", onClick: p.onCommitments },
     {

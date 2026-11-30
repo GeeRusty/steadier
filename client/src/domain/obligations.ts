@@ -433,7 +433,7 @@ function holdPreparationTask(
       stamp,
       held
         ? `${reason}; preparation task was already complete.`
-        : `${reason}; open preparation task kept in Held rather than deleted.`
+        : `${reason}; open preparation task kept On hold rather than deleted.`
     );
   });
 }

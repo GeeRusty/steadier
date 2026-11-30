@@ -237,7 +237,7 @@ export default function WorkPipelineView({
                           status={
                             <>
                               <span className={`task-kind ${kind ?? "held"}`}>
-                                {kind ? KIND_LABEL[kind] : "Held"}
+                                {kind ? KIND_LABEL[kind] : "On hold"}
                               </span>
                               {kind === "held" && heldReason && (
                                 <span className="small muted">

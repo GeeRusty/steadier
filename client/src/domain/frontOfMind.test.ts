@@ -52,7 +52,7 @@ describe("the move from the Ideas shelf (the live shape: 2 on the shelf, 2 let g
     idea("c", { history: [] }),
     idea("d", { title: "Weekend trailer hire for builders", history: [{ at: AT, text: "Autosaved captured task details." }] }),
     // Not ideas: a review drop and an ordinary task stay tasks.
-    idea("e", { history: [{ at: AT, text: "Dropped to Someday in the Weekly Reality Review (kept, not deleted)." }] }),
+    idea("e", { history: [{ at: AT, text: "Dropped to Someday in the Weekly reset (kept, not deleted)." }] }),
     { ...createTask({ title: "Ordinary task" }), id: "f" },
   ]);
   const after = validateWorkspace(before);

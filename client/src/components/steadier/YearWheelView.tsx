@@ -55,7 +55,7 @@ const CATEGORY_LABEL: Record<string, string> = {
   "task-completed": "Completed",
   "project-deadline": "Project deadline",
   "project-review": "Project review",
-  "weekly-review": "Weekly Reality Review",
+  "weekly-review": "Weekly reset",
   "obligation-due": "Obligation due",
   "obligation-last-due": "Last paid cycle due",
   "obligation-paid": "Marked paid",

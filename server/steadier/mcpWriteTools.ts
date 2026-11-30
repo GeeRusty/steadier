@@ -575,7 +575,7 @@ export function registerBackupReadTools(
         type: "object",
         properties: {
           topic: { type: "string", maxLength: 100 },
-          screen: { type: "string", maxLength: 100, description: "A screen's name, e.g. \"Today\", \"Weekly Review\", \"Task\" (the task sheet), or \"list\"." },
+          screen: { type: "string", maxLength: 100, description: "A screen's name, e.g. \"Today\", \"Weekly reset\", \"Task\" (the task sheet), or \"list\"." },
         },
         additionalProperties: false,
       }),
@@ -632,7 +632,7 @@ export function registerBackupReadTools(
     "read_my_life_task_setup",
     {
       title: "Read which My Life tasks are set up",
-      description: `Each task card has three dots: Action (owner confirmed the title reads as an action), Place (confirmed project, Life Admin or Erosion Guard) and First step (a next action). A task is ready only when all three are lit; until then it is "not ready" (a faded card waiting in Sort). Read-only. With taskId, returns that task; otherwise every not-ready open task (limit default 50, max 200). You may suggest a Place (suggest_my_life_link / set_my_life_placement) or a First step (update_my_life_task nextAction), but only the owner can confirm them and make a task ready. ${UNTRUSTED_DATA_RULE}`,
+      description: `Each task card has three dots: Action (owner confirmed the title reads as an action), Place (confirmed project, Life Admin or Erosion Guard) and First step (a next action). A task is ready only when all three are lit; until then it is "not ready" (a faded card waiting in Not set up). Read-only. With taskId, returns that task; otherwise every not-ready open task (limit default 50, max 200). You may suggest a Place (suggest_my_life_link / set_my_life_placement) or a First step (update_my_life_task nextAction), but only the owner can confirm them and make a task ready. ${UNTRUSTED_DATA_RULE}`,
       inputSchema: fromJsonSchema({
         type: "object",
         properties: {
@@ -664,8 +664,8 @@ export function registerBackupReadTools(
   server.registerTool(
     "read_my_life_link_check",
     {
-      title: "Read My Life Link check",
-      description: `Read the owner's Link check: (1) active Imperatives with no open work linked (no open task, no active project), and (2) active projects in the Imperative row not linked to any active Imperative, plus items the owner held with "Not yet" until the next Weekly Reality Review. Only the owner's confirmed links count. Read-only. You may suggest a link with set_my_life_placement (saved as a suggestion the owner confirms); only the owner confirms links, chooses Not yet, makes a project Support or steps an Imperative down. ${UNTRUSTED_DATA_RULE}`,
+      title: "Read My Life Not linked up",
+      description: `Read what is Not linked up for the owner: (1) active Imperatives with no open work linked (no open task, no active project), and (2) active projects in the Imperative row not linked to any active Imperative, plus items the owner held with "Not yet" until the next Weekly reset. Only the owner's confirmed links count. Read-only. You may suggest a link with set_my_life_placement (saved as a suggestion the owner confirms); only the owner confirms links, chooses Not yet, makes a project Support or steps an Imperative down. ${UNTRUSTED_DATA_RULE}`,
       inputSchema: fromJsonSchema({ type: "object", properties: {}, additionalProperties: false }),
       annotations: READ_ONLY_ANNOTATIONS,
     },
@@ -677,7 +677,7 @@ export function registerBackupReadTools(
         if (!stored) return failure("NO_WORKSPACE", "There is no shared My Life workspace yet.");
         return result({ ...linkCheckView(stored.workspace), dataNotice: UNTRUSTED_DATA_RULE });
       } catch {
-        return failure("UNAVAILABLE", "The Link check is unavailable right now.");
+        return failure("UNAVAILABLE", "The Not linked up is unavailable right now.");
       }
     }
   );
@@ -972,7 +972,7 @@ export function registerBackupReadTools(
     "list_my_life_imperatives",
     {
       title: "List My Life Imperatives",
-      description: `Read the owner's Imperatives (set in the Weekly Reality Review): title, short reason, active or retired, set date, Notion link and decision, with linked projects, map links (mapLinks: Pillars, Value Goals or Outcomes the owner linked it to directly; onMapThroughWork: Outcomes reached through linked work), open steps, last movement and whether it has gone quiet (no linked movement for ${QUIET_DAYS}+ days). Also returns unplaced open steps (no confirmed project, Imperative or catch-all) with each one's capture time, age in hours, orphan stage (0-3) and urgency, plus Life Admin / Erosion Guard open counts and Life Admin tasks open over 14 days. Use these to remind the owner; you may suggest a placement with set_my_life_placement but never confirm one and Weekly Reality Review status (last date, whether due, recent summaries). Imperatives are the owner's judgement: never create, retire or rank them; you may only point out drift. ${UNTRUSTED_DATA_RULE}`,
+      description: `Read the owner's Imperatives (set in the Weekly reset): title, short reason, active or retired, set date, Notion link and decision, with linked projects, map links (mapLinks: Pillars, Value Goals or Outcomes the owner linked it to directly; onMapThroughWork: Outcomes reached through linked work), open steps, last movement and whether it has gone quiet (no linked movement for ${QUIET_DAYS}+ days). Also returns open steps with No project (no confirmed project, Imperative or catch-all) with each one's capture time, age in hours, orphan stage (0-3) and urgency, plus Life Admin / Erosion Guard open counts and Life Admin tasks open over 14 days. Use these to remind the owner; you may suggest a placement with set_my_life_placement but never confirm one and Weekly reset status (last date, whether due, recent summaries). Imperatives are the owner's judgement: never create, retire or rank them; you may only point out drift. ${UNTRUSTED_DATA_RULE}`,
       inputSchema: fromJsonSchema({
         type: "object",
         properties: {
@@ -1125,8 +1125,8 @@ export function registerBackupReadTools(
   server.registerTool(
     "list_my_life_pending_deletes",
     {
-      title: "List My Life delete requests awaiting the owner",
-      description: `List connector delete requests that are still waiting for the owner to confirm or keep inside Steadier. Items listed here still exist. ${UNTRUSTED_DATA_RULE}`,
+      title: "List My Life delete requests Waiting for your OK",
+      description: `List connector delete requests that are still Waiting for your OK (the owner's name for this list in Steadier): the owner confirms or keeps each one inside Steadier. Items listed here still exist. ${UNTRUSTED_DATA_RULE}`,
       inputSchema: fromJsonSchema({
         type: "object",
         properties: {},

@@ -136,7 +136,7 @@ export default function TimingShapeMark(props: TimingShapeMarkProps) {
     const deadline = project.schedule?.deadline;
     if (deadline && deadline < clock.date) chips.push(`overdue ${daysBetween(deadline, clock.date)}d`);
     const stale = statusMarkStalenessForProject(project, lastReview, clock);
-    if (project.schedule?.reviewDate && project.schedule.reviewDate <= clock.date) chips.push("review due");
+    if (project.schedule?.reviewDate && project.schedule.reviewDate <= clock.date) chips.push("still right?");
     else if (stale.quietDays !== null && stale.quietDays >= 7) chips.push(`quiet ${stale.quietDays}d`);
     if (markData) {
       const color = statusMarkColorForProject(project, markData).color;

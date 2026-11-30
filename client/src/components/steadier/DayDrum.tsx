@@ -144,7 +144,134 @@ function DayLine({
 }
 
 // ---------------------------------------------------------------------------
-// The drum
+// One rolling column
+
+interface WheelRow {
+  key: string;
+  faded?: boolean;
+  className?: string;
+  content: React.ReactNode;
+  label: string;
+}
+
+/**
+ * A rolling column. The parent owns which row sits in the slot (`index`); a
+ * finger rolling it reports the new one through `onIndex`.
+ */
+function Wheel({
+  rows,
+  index,
+  onIndex,
+  onTap,
+  onTouch,
+  label,
+  className,
+}: {
+  rows: WheelRow[];
+  index: number;
+  onIndex: (i: number) => void;
+  onTap: (i: number) => void;
+  /** true while a finger is on it, false when it lets go. */
+  onTouch: (down: boolean) => void;
+  label: string;
+  className: string;
+}) {
+  const el = useRef<HTMLDivElement>(null);
+  const frame = useRef<number | null>(null);
+  const indexRef = useRef(index);
+  indexRef.current = index;
+  /** While the wheel glides to a row the parent picked, rows it passes aren't choices. */
+  const gliding = useRef<{ to: number; until: number } | null>(null);
+
+  /** Tilt and fade each row by its distance from the slot. */
+  const paint = useCallback(() => {
+    const box = el.current;
+    if (!box) return;
+    const top = box.scrollTop;
+    const items = box.querySelectorAll<HTMLElement>(".dd-row");
+    items.forEach((row, i) => {
+      const d = (i * ROW - top) / ROW;
+      const a = Math.min(Math.abs(d), 3);
+      row.style.transform = `rotateX(${Math.max(-60, Math.min(60, -d * 22))}deg)`;
+      row.style.opacity = String(Math.max(0.12, 1 - a * 0.32) * (row.dataset.faded === "1" ? 0.55 : 1));
+    });
+    return Math.max(0, Math.min(items.length - 1, Math.round(top / ROW)));
+  }, []);
+
+  // Follow the parent: roll to its row when it changes (a new day, back to now).
+  useLayoutEffect(() => {
+    const box = el.current;
+    if (!box) return;
+    const at = Math.round(box.scrollTop / ROW);
+    if (at !== index) {
+      gliding.current = { to: index, until: Date.now() + 800 };
+      box.scrollTo({ top: index * ROW, behavior: Math.abs(at - index) > 3 ? "auto" : "smooth" });
+    }
+    paint();
+  }, [index, rows.length, paint]);
+
+  useEffect(() => () => void (frame.current !== null && cancelAnimationFrame(frame.current)), []);
+
+  const onScroll = () => {
+    if (frame.current !== null) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = null;
+      const i = paint();
+      const glide = gliding.current;
+      if (glide) {
+        if (i === glide.to || Date.now() > glide.until) gliding.current = null;
+        return;
+      }
+      if (i !== undefined && i !== indexRef.current) onIndex(i);
+    });
+  };
+
+  return (
+    <div className={`dd-drum-wrap ${className}`} style={{ height: ROW * VISIBLE }}>
+      <div className="dd-slot" aria-hidden="true" style={{ top: ROW * 2, height: ROW }} />
+      <div
+        ref={el}
+        className="dd-drum"
+        style={{ height: ROW * VISIBLE }}
+        onScroll={onScroll}
+        onPointerDown={() => {
+          gliding.current = null;
+          onTouch(true);
+        }}
+        onPointerUp={() => onTouch(false)}
+        onPointerCancel={() => onTouch(false)}
+        role="listbox"
+        aria-label={label}
+      >
+        <div style={{ height: ROW * 2 }} aria-hidden="true" />
+        {rows.map((r, i) => (
+          <button
+            key={r.key}
+            type="button"
+            role="option"
+            aria-selected={i === index}
+            aria-label={r.label}
+            className={`dd-row${r.className ? ` ${r.className}` : ""}${i === index ? " dd-row--centre" : ""}`}
+            data-faded={r.faded ? "1" : "0"}
+            style={{ height: ROW }}
+            onClick={() => onTap(i)}
+          >
+            {r.content}
+          </button>
+        ))}
+        <div style={{ height: ROW * 2 }} aria-hidden="true" />
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The roller: days on the left, that day's bookings on the right
+
+/** The bookings for one day of the roller (no day headings: the left wheel names the day). */
+export function dayRows(entries: DrumEntry[], day: number): DrumEntry[] {
+  return entries.filter(e => e.day === day && e.kind !== "heading");
+}
 
 export default function DayDrum({
   workspace,
@@ -169,134 +296,102 @@ export default function DayDrum({
     [workspace, tasks, now.date, now.minutes]
   );
   const entries = useMemo(() => drumEntries(snap, now.minutes), [snap, now.minutes]);
-  const home = nowIndex(entries);
-  const homeRef = useRef(home);
-  homeRef.current = home;
-  const [centre, setCentre] = useState(home);
-  const drum = useRef<HTMLDivElement>(null);
+  const todayHome = nowIndex(dayRows(entries, 0));
+  const [day, setDay] = useState(0);
+  const [centre, setCentre] = useState(todayHome);
+  const rows = useMemo(() => dayRows(entries, day), [entries, day]);
   const timer = useRef<number | null>(null);
   const touching = useRef(false);
-  const frame = useRef<number | null>(null);
   const weather = useLocalWeather();
 
-  /** Tilt and fade each row by its distance from the slot. */
-  const paint = useCallback(() => {
-    const el = drum.current;
-    if (!el) return;
-    const top = el.scrollTop;
-    const rows = el.querySelectorAll<HTMLElement>(".dd-row");
-    rows.forEach((row, i) => {
-      const d = (i * ROW - top) / ROW;
-      const a = Math.min(Math.abs(d), 3);
-      row.style.transform = `rotateX(${Math.max(-60, Math.min(60, -d * 22))}deg)`;
-      row.style.opacity = String(Math.max(0.12, 1 - a * 0.32) * (row.dataset.faded === "1" ? 0.55 : 1));
-    });
-    const index = Math.max(0, Math.min(rows.length - 1, Math.round(top / ROW)));
-    setCentre(c => (c === index ? c : index));
-  }, []);
-
-  const backToNow = useCallback((smooth: boolean) => {
-    const el = drum.current;
-    if (!el) return;
-    el.scrollTo({ top: homeRef.current * ROW, behavior: smooth ? "smooth" : "auto" });
-  }, []);
+  const backToNow = useCallback(() => {
+    setDay(0);
+    setCentre(nowIndex(dayRows(entries, 0)));
+  }, [entries]);
+  const backRef = useRef(backToNow);
+  backRef.current = backToNow;
 
   const armSnapBack = useCallback(() => {
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
       timer.current = null;
-      if (!touching.current) backToNow(true);
+      if (!touching.current) backRef.current();
     }, DRUM_SNAP_BACK_MS);
-  }, [backToNow]);
-
-  // Start on Now; stay on Now as the day moves on, unless a finger is rolling it.
-  useLayoutEffect(() => {
-    if (timer.current === null && !touching.current) backToNow(false);
-    paint();
-  }, [home, entries.length, backToNow, paint]);
-
-  useEffect(
-    () => () => {
-      if (timer.current !== null) window.clearTimeout(timer.current);
-      if (frame.current !== null) cancelAnimationFrame(frame.current);
-    },
-    []
-  );
-
-  const onScroll = () => {
-    if (frame.current === null)
-      frame.current = requestAnimationFrame(() => {
-        frame.current = null;
-        paint();
-      });
-    const el = drum.current;
-    // Resting on Now needs no snap back.
-    if (el && Math.round(el.scrollTop / ROW) === homeRef.current && timer.current === null) return;
-    armSnapBack();
+  }, []);
+  const onTouch = (down: boolean) => {
+    touching.current = down;
+    if (down && timer.current !== null) window.clearTimeout(timer.current);
+    if (!down) armSnapBack();
   };
 
-  const tap = (i: number, e: DrumEntry) => {
-    if (i === centre && e.taskId) {
+  // Stay on Now as the day moves on, unless a finger has rolled away.
+  useEffect(() => {
+    if (timer.current === null && !touching.current && day === 0) setCentre(todayHome);
+  }, [todayHome, day]);
+  useEffect(() => () => void (timer.current !== null && window.clearTimeout(timer.current)), []);
+
+  const pickDay = (i: number) => {
+    setDay(i);
+    setCentre(i === 0 ? todayHome : 0);
+    armSnapBack();
+  };
+  const pickRow = (i: number) => {
+    setCentre(i);
+    if (!(day === 0 && i === todayHome)) armSnapBack();
+  };
+  const tapRow = (i: number) => {
+    const e = rows[i];
+    if (i === centre && e?.taskId) {
       onOpenTask(e.taskId);
       return;
     }
-    drum.current?.scrollTo({ top: i * ROW, behavior: "smooth" });
-    armSnapBack();
+    pickRow(i);
   };
 
-  const selected = entries[centre] ?? null;
+  const selected = rows[Math.min(centre, rows.length - 1)] ?? null;
+  const dayLabel = snap.days[day]?.label ?? "Today";
   return (
     <section className="dd" aria-label="Your day">
       <div className="dd-head">
-        <h2 className="tp-label dd-title">Today · {dayTitle(now.date)}</h2>
+        <h2 className="tp-label dd-title">Your day · {dayTitle(snap.days[day]?.date ?? now.date)}</h2>
         {weather?.weather && <span className="dd-weather">{weatherLine(weather.weather, weather.place)}</span>}
       </div>
       <button type="button" className="dd-line-button" onClick={onCalendar} aria-label="Open Calendar">
-        <DayLine snap={snap} day={selected?.day ?? 0} minute={now.minutes} selected={selected} />
+        <DayLine snap={snap} day={day} minute={now.minutes} selected={selected} />
       </button>
-      <div className="dd-drum-wrap" style={{ height: ROW * VISIBLE }}>
-        <div className="dd-slot" aria-hidden="true" style={{ top: ROW * 2, height: ROW }} />
-        <div
-          ref={drum}
-          className="dd-drum"
-          style={{ height: ROW * VISIBLE }}
-          onScroll={onScroll}
-          onPointerDown={() => {
-            touching.current = true;
-            if (timer.current !== null) window.clearTimeout(timer.current);
-          }}
-          onPointerUp={() => {
-            touching.current = false;
-            armSnapBack();
-          }}
-          onPointerCancel={() => {
-            touching.current = false;
-            armSnapBack();
-          }}
-          role="listbox"
-          aria-label="Bookings. Roll to look earlier or later; it returns to now after 4 seconds."
-        >
-          <div style={{ height: ROW * 2 }} aria-hidden="true" />
-          {entries.map((e, i) => (
-            <button
-              key={e.key}
-              type="button"
-              role="option"
-              aria-selected={i === centre}
-              className={`dd-row dd-row--${e.kind}${i === centre ? " dd-row--centre" : ""}`}
-              data-faded={e.faded ? "1" : "0"}
-              style={{ height: ROW }}
-              onClick={() => tap(i, e)}
-            >
-              <span className="dd-time">{e.time}</span>
-              <span className="dd-text">
-                {e.ticked && <span aria-label="done">✓ </span>}
-                {e.title}
-              </span>
-            </button>
-          ))}
-          <div style={{ height: ROW * 2 }} aria-hidden="true" />
-        </div>
+      <div className="dd-wheels">
+        <Wheel
+          className="dd-days"
+          rows={snap.days.map((d, i) => ({ key: d.date, label: d.label, content: <span className="dd-text">{d.label}</span>, className: i === 0 ? "dd-row--now" : undefined }))}
+          index={day}
+          onIndex={pickDay}
+          onTap={pickDay}
+          onTouch={onTouch}
+          label="Days. Roll to change day; it returns to today after 4 seconds."
+        />
+        <Wheel
+          className="dd-items"
+          rows={(rows.length ? rows : [{ key: "none", kind: "item" as const, day, time: "", title: "Nothing booked", faded: true } as DrumEntry]).map(e => ({
+            key: e.key,
+            faded: e.faded,
+            className: `dd-row--${e.kind}`,
+            label: [e.time, e.ticked ? "done" : "", e.title].filter(Boolean).join(" "),
+            content: (
+              <>
+                <span className="dd-time">{e.time}</span>
+                <span className="dd-text">
+                  {e.ticked && <span aria-hidden="true">✓ </span>}
+                  {e.title}
+                </span>
+              </>
+            ),
+          }))}
+          index={Math.min(centre, Math.max(0, rows.length - 1))}
+          onIndex={pickRow}
+          onTap={tapRow}
+          onTouch={onTouch}
+          label={`${dayLabel}'s bookings. Roll to look earlier or later; it returns to now after 4 seconds.`}
+        />
       </div>
       <div className="dd-detail" aria-live="polite">
         {selected?.meta && <span>{selected.meta}</span>}

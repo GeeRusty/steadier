@@ -71,9 +71,9 @@ const ACTION_NOTE =
 
 const STEPS = [
   "Start",
-  "Unplaced",
+  "No project",
   "Front of Mind",
-  "Link check",
+  "Not linked up",
   "Money",
   "Action",
   "Capacity",
@@ -407,7 +407,7 @@ export default function WeeklyReviewFlow({
     const lastGroups = groupByStable(last, review => monthGroup(review.at));
     const lines = [
       status.daysSince === null
-        ? "This is your first Weekly Reality Review."
+        ? "This is your first Weekly reset."
         : `Last review ${status.daysSince} day${status.daysSince === 1 ? "" : "s"} ago.`,
       status.commitments
         ? `${status.commitments} commitment${status.commitments === 1 ? "" : "s"} to confirm.`
@@ -416,15 +416,15 @@ export default function WeeklyReviewFlow({
         ? `Gone quiet: ${status.quiet.map(q => `${q.title} (${q.days} days)`).join(", ")}.`
         : "",
       status.unplaced
-        ? `${status.unplaced} unplaced step${status.unplaced === 1 ? "" : "s"}.`
+        ? `${status.unplaced} step${status.unplaced === 1 ? "" : "s"} with no project.`
         : "",
     ].filter(Boolean);
     spokenStep = lines.join(" ");
     body = (
       <>
         <p className="review-lead">
-          Turn this week's reality into what you will faithfully do. Unplaced,
-          Front of Mind and Link check first, then Floor Check (money, action,
+          Turn this week's reality into what you will faithfully do. No project,
+          Front of Mind and Not linked up first, then Floor Check (money, action,
           capacity), Imperatives and the map. You decide everything; Steadier
           only writes it down.
         </p>
@@ -646,7 +646,7 @@ export default function WeeklyReviewFlow({
         )}
       </>
     );
-  } else if (step === "Unplaced") {
+  } else if (step === "No project") {
     spokenStep = unplacedSpokenText(orphanReport(workspace.tasks), true);
     body = (
       <UnplacedPanel
@@ -703,7 +703,7 @@ export default function WeeklyReviewFlow({
         )}
       </>
     );
-  } else if (step === "Link check") {
+  } else if (step === "Not linked up") {
     body = <LinkCheckView workspace={workspace} readOnly={readOnly} onMutate={onMutate} reviewMode />;
   } else if (step === "Imperatives") {
     spokenStep = views
@@ -873,7 +873,7 @@ export default function WeeklyReviewFlow({
           </li>
           <li>Capacity: {draft.floor.capacity.answer ?? "not answered"}</li>
           <li>
-            Unplaced: {draft.unplacedBefore} at start →{" "}
+            No project: {draft.unplacedBefore} at start →{" "}
             {unplacedTasks(workspace.tasks).length} now
           </li>
           <li>
@@ -899,7 +899,7 @@ export default function WeeklyReviewFlow({
 
   return (
     <section className="weekly-review" aria-labelledby="weekly-review-title">
-      <h1 id="weekly-review-title" className="sr-only">Weekly Reality Review</h1>
+      <h1 id="weekly-review-title" className="sr-only">Weekly reset</h1>
       {progress}
       <div className="review-body">{body}</div>
       {message && (

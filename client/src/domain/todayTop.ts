@@ -12,6 +12,7 @@ import type { TodayPlan } from "./todayPlan";
 import { pastDueOffToday, todayPlan, todayTaskIds } from "./todayPlan";
 import { upkeepDue, type UpkeepItem } from "./assets";
 import { describeDistance, distanceMeters, placesOf } from "./places";
+import { taskActiveLinks } from "./linkCheck";
 import { formatCompactDuration, formatTime, minutesToTime } from "./time";
 
 export type ActKind = "overdue" | "due" | "slipped" | "upkeep" | "place";
@@ -181,4 +182,56 @@ export function nextCandidates(args: {
     }
   }
   return out;
+}
+
+/** Free minutes from now until the next booking (or the end of the planned day), and what ends it. */
+export function freeNow(plan: TodayPlan, minute: number, dayEnd: number): { minutes: number; until: string } {
+  const booked = plan.agenda.find(
+    e => e.kind === "item" && e.fixed && !e.done && !e.slipped && e.row.start !== null && e.row.start > minute
+  );
+  const nextStart = booked && booked.kind === "item" ? booked.row.start! : null;
+  return {
+    minutes: Math.max(0, (nextStart ?? dayEnd) - minute),
+    until: nextStart !== null ? `before ${clock(nextStart)}` : "left today",
+  };
+}
+
+export interface TaskContext {
+  /** Only the tags that apply: no "No place" or "No Imperative". */
+  tags: { kind: "time" | "place" | "imperative"; text: string }[];
+  /** Serves an active Imperative: the green bar. */
+  green: boolean;
+}
+
+/**
+ * What a Next thing or Pool task means right now (owner, 30 Nov 2026): how it
+ * fits your free time, where it is, and the Imperative it serves. Shown so
+ * choosing is informed; never used to sort or score.
+ */
+export function taskContext(
+  task: Task,
+  workspace: Workspace,
+  free: { minutes: number; until: string },
+  here: Here | null
+): TaskContext {
+  const tags: TaskContext["tags"] = [];
+  if (task.estimate > 0) {
+    const about = `About ${formatCompactDuration(task.estimate)}`;
+    if (free.minutes >= 10) {
+      const word = task.estimate <= free.minutes ? "fits your" : "more than your";
+      tags.push({ kind: "time", text: `${about} · ${word} ${formatCompactDuration(free.minutes)} free ${free.until}` });
+    } else tags.push({ kind: "time", text: about });
+  }
+  const place = task.placeId ? placesOf(workspace).find(p => p.id === task.placeId) : undefined;
+  if (place) {
+    const d = here ? distanceMeters(here, place) : null;
+    tags.push({
+      kind: "place",
+      text: d === null ? place.name : d <= Math.max(100, place.radius) ? `${place.name} · you're here` : `${place.name} · ${describeDistance(d)}`,
+    });
+  }
+  const ids = taskActiveLinks(task, workspace);
+  const imperative = ids.length ? (workspace.imperatives ?? []).find(i => i.id === ids[0]) : undefined;
+  if (imperative) tags.push({ kind: "imperative", text: `Imperative: ${imperative.title}` });
+  return { tags, green: ids.length > 0 };
 }

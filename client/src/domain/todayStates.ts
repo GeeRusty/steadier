@@ -28,7 +28,7 @@ export const KIND_LABEL: Record<TaskKind, string> = {
   scheduled: "Scheduled",
   chosen: "Chosen",
   suggested: "Suggested",
-  held: "Held",
+  held: "On hold",
 };
 
 export function kindContext(

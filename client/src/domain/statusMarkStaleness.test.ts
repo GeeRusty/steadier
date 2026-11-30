@@ -71,7 +71,7 @@ function imperative(overrides: Partial<Imperative> = {}): Imperative {
 }
 
 describe("Stage 3 status-mark staleness", () => {
-  it("derives 0, 7, 13 and 14+ Adelaide-local days since Weekly Review", () => {
+  it("derives 0, 7, 13 and 14+ Adelaide-local days since Weekly reset", () => {
     expect(
       statusMarkStalenessForTask(task(), "2026-11-03", CLOCK).daysSinceReview
     ).toBe(0);

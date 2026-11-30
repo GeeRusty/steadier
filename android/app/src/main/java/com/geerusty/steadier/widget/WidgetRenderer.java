@@ -307,7 +307,7 @@ final class WidgetRenderer {
                 int attention = g.optInt("attention");
                 glance.add(attention > 0 ? "Needs attention " + attention : "Nothing needs attention");
             }
-            glance.add("due".equals(str(g, "review")) ? "Weekly review due" : "Weekly review done");
+            glance.add("due".equals(str(g, "review")) ? "Weekly reset due" : "Weekly reset done");
         }
         String row = android.text.TextUtils.join(" · ", glance);
         if (tidy != null) {

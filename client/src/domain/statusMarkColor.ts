@@ -15,7 +15,7 @@ export interface StatusMarkData {
   projects: Project[];
   goals: Goal[];
   imperatives: Imperative[];
-  /** Latest completed Weekly Review date, used only for live colour fading. */
+  /** Latest completed Weekly reset date, used only for live colour fading. */
   lastWeeklyReviewDate?: string | null;
   /** Precomputed once per workspace revision so repeated marks stay inexpensive. */
   projectColors?: ReadonlyMap<string, StatusMarkColorResult>;

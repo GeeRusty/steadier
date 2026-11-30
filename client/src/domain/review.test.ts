@@ -78,7 +78,7 @@ function review(patch: Partial<WeeklyReview> = {}): WeeklyReview {
   };
 }
 
-describe("Weekly Reality Review", () => {
+describe("Weekly reset", () => {
   it("asks about passed planned days, passed deadlines and long waits, not future or done work", () => {
     const past = task("Planned last week", {
       schedule: { date: "2026-10-20" } as Task["schedule"],
@@ -199,7 +199,7 @@ describe("Weekly Reality Review", () => {
       ])
     ).toThrow();
     expect(describeReview(r)).toBe(
-      "2026-10-25: Money OK; 1 commitments checked (1 done, 0 not yet, 0 dropped); capacity low. 0 Imperatives held, 0 decisions recorded. Unplaced 5 → 2."
+      "2026-10-25: Money OK; 1 commitments checked (1 done, 0 not yet, 0 dropped); capacity low. 0 Imperatives held, 0 decisions recorded. No project 5 → 2."
     );
   });
 });

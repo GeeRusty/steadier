@@ -214,7 +214,7 @@ export function yearWheelEvents(
       "review",
       review.id,
       "weekly-review",
-      "Weekly Reality Review",
+      "Weekly reset",
       "Review completed"
     );
   }

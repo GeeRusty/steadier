@@ -12,7 +12,7 @@ Every change to Steadier must follow this. If something doesn't serve a screen's
 7. **Built for working hands:** voice first, big targets, glanceable.
 
 ## Screen jobs
-Today = do · Overview = see · All work = find · Calendar = time · Compass = why · Weekly Review = decide · Assets = look after.
+Today = do · Overview = see · All work = find · Calendar = time · Compass = why · Weekly reset = decide · Assets = look after.
 
 ## Colours (three jobs only)
 - **Green** = serves an Imperative (left bar).
@@ -25,12 +25,12 @@ No other colours carry meaning.
 - **Solid card** = ready. **Faded card** = not set up (dots). **Dashed outline** = suggested.
 - **Life Admin / Erosion Guard** = a small text label, no colour.
 - **Status chips** show ONLY what's off normal: at most two per card, the most time-critical first. On track shows nothing.
-  - The chips: `⏱ −10m` / early · `⏱ +20m` · slipped · overdue 2d · moved 3× · quiet 9d · review due
+  - The chips: `⏱ −10m` / early · `⏱ +20m` · slipped · overdue 2d · moved 3× · quiet 9d · still right?
   - Chips are grey. A chip turns red only when it will clash with a fixed booking or deadline.
   - `⏱` shows only at 10 minutes or more early or late, on Today and the Calendar Board alike (decided 17 Nov). The Now card's "likely finish" follows the same rule.
-  - **Unplaced markers** (the unplaced pill, stage badges, row edges and the overdue panel edge) are grey too, decided 17 Nov: later stages are heavier, not a different colour. No amber anywhere.
+  - **No project markers** (the No project pill, stage badges, row edges and the overdue panel edge) are grey too, decided 17 Nov: later stages are heavier, not a different colour. No amber anywhere.
   - **Leave by** is quiet grey text, not a chip: "leave by 10:35" on a booked Today row (and the Up next line) at a place with an "Allow to get there" time. No allowance on the place = nothing shows. There is no distance estimate.
-- **Broken-link icon:** shown when a project, or a task in it, has no Goal Outcome or has an Imperative mismatch. These are also counted in Link check.
+- **Broken-link icon:** shown when a project, or a task in it, has no Goal Outcome or has an Imperative mismatch. These are also counted in Not linked up.
 - **Arrows** are used only for open or move.
 
 ## Type and layout
@@ -74,16 +74,16 @@ No other colours carry meaning.
 - Priority, scores or ranking.
 - Data changes, orphan rules, confirmations, or the three dots.
 
-## Review due and Weekly Review
+## Still right? and Weekly reset
 - **Header:** the same as Today (title, date · sync, ⋮). The theme toggle, Undo and Read aloud live in the menu. No footer.
 - **⋮ (This page) on every page:** Read aloud, Undo and Theme. App options (bottom of ☰) keeps Flag, Connection and the Today extras.
-- **One Read aloud per page**, in ⋮. It reads the page: on Review due, the review card and the unplaced list; on Weekly Review, the current step.
+- **One Read aloud per page**, in ⋮. It reads the page: on Still right?, the review card and the No project list; on Weekly reset, the current step.
 - **Explanations** sit behind the **i**, word for word, never on the page.
-- **Weekly Review steps:** one line, "Step n of 10", with a thin grey bar. Tap it for the step list. Back and Next stay.
+- **Weekly reset steps:** one line, "Step n of 10", with a thin grey bar. Tap it for the step list. Back and Next stay.
 - **Review card time:** first review 30–40 min, after that 15–25 min.
 
 ## One count, one check-in
-- **Needs attention** is the only count. One row per kind; the total is the sum of the rows, the same on Today and Overview.
+- **Needs attention** is split on Today and Overview alike: **Today · things to act on now** (a count that reaches zero) and **Tidy-up** (quiet rows with plain names: Still right?, Not linked up, Weekly reset, Not set up, No project, Waiting for your OK). One thing has one name everywhere (owner, 30 Nov 2026).
 - **The weekday check-in** is one line at the top of Today showing the first question, never a number. Answered or Later, it folds until the next check-in (08:00 / 17:00). It never pushes the day off the first screen.
 - **Compass Library** links live in the menu, not on a page.
 
@@ -91,7 +91,7 @@ No other colours carry meaning.
 - **List of lists first**; tap one to open it. Forms appear only when asked for.
 - **Template / Run / Runs.** The template is never ticked. One round tick per item on a run; edit and delete behind **⋯**.
 - **No counters or dates on items.** The only date is the run's.
-- **Progress on a parent card** is a grey chip when the card has room; with two chips already, a quiet line inside the card. It never replaces "review due" or "moved".
+- **Progress on a parent card** is a grey chip when the card has room; with two chips already, a quiet line inside the card. It never replaces "still right?" or "moved".
 - **Claude's items are dashed** (suggested) until the owner confirms them.
 
 ## Assets & Upkeep
@@ -99,12 +99,12 @@ No other colours carry meaning.
 - **Two chips at most:** condition (none until checked), plus one due chip (service due/overdue, revisit due/overdue, reading due). Everything else is plain text.
 - **Edit is a button, Delete is behind ⋯, Retire is a solid, quiet button at the bottom** (it's a decision; dashed means suggested).
 - **Ticking a task made from Upkeep due asks once** ("Log the service now?", Yes / Not now). Not now changes nothing.
-- **No second reminder system:** due upkeep is one "Upkeep due" row in Needs attention (counted once per item) and the Weekly Review's Action step. Create task only opens a draft.
+- **No second reminder system:** due upkeep is listed item by item under Today · things to act on now and the Weekly reset's Action step. Create task only opens a draft.
 
 ## Front of Mind
 - **One list, calm:** no counts that nag; Overview's row has no number.
 - **Two chips at most**, only what's off normal: added by AI, suggested: Let go (dashed), quiet Nd (after 30 days).
-- **Four actions, the same everywhere:** Make it a task · Promote to Imperative · Keep · Let go. Promote is a draft; Imperatives change only in the Weekly Review.
+- **Four actions, the same everywhere:** Make it a task · Promote to Imperative · Keep · Let go. Promote is a draft; Imperatives change only in the Weekly reset.
 - **Claude adds, rewords (History kept) and suggests.** Only the owner decides.
 - **Idea in + saves on Create or on close** (2026-11-16). If the draft had already autosaved as a task, that task is removed, so an idea never stays behind as a task. Voice and review-only drafts still need Create.
 
@@ -116,7 +116,7 @@ No other colours carry meaning.
 - **Calm cards:** a small camera and the count in the meta line on Today (rows and the Next-thing picker), All work and project task lists. Never a thumbnail, never a chip.
 - **On the task sheet, Photos sit at the top** (under Done, above the card), so they're in sight when the task opens. The Before/After label sits on the photo, not as a chip.
 - **Markup has one ink, yellow,** so red stays for real risk. The original is never changed; copies you save have the markup drawn in.
-- **+ Photo always starts a new captured task** (not-ready, for Sort), titled from the words given, else "Photo job". It never goes on an existing task or the Now task. Adding to an existing task is done from that task's sheet.
+- **+ Photo always starts a new captured task** (not-ready, for Not set up), titled from the words given, else "Photo job". It never goes on an existing task or the Now task. Adding to an existing task is done from that task's sheet.
 - **One question at a time:** ticking a task with a Before and no After asks "Add an after photo?" once. For an Upkeep task, the photo is part of "Log the service now?", never a second sheet.
 - **Claude and Grok never see photos,** their fingerprints or markup text.
 
@@ -124,7 +124,7 @@ No other colours carry meaning.
 - **"capture to Kingston: …"** (by + or voice; the colon is optional when spoken) puts that one task in Kingston. No session starts.
 - **"capture to Kingston"** on its own starts a session; **"end capture"**, End, or choosing another project ends it. It never ends on its own. The session is kept with the workspace (`captureSession`), so every device and the voice page see it.
 - **Quiet banner:** one grey line on every page, "Capturing to Kingston · End". No colour, count or timer. Tapping the name switches project.
-- **Place only:** the same fields picking the project in + sets. Tasks still land not-ready, for Sort. History line "Captured to Kingston (session)".
+- **Place only:** the same fields picking the project in + sets. Tasks still land not-ready, for Not set up. History line "Captured to Kingston (session)".
 - **Session photo:** a + photo during a session starts a new task in that project, titled from the words given, else "Photo job".
 - **Matching:** active projects whose title contains the name; two matches ask, none match lists the projects. Nothing goes to a wrong project.
 - **Not affected:** Front of Mind ideas, Paste anything, notes, lists, and tasks Claude or Grok add through the connector.
@@ -139,14 +139,14 @@ No other colours carry meaning.
 
 - Standard header (page name once, date), the i holds the explanation word for word, the ⋮ (This page) menu has Read aloud, Undo and Theme, as on every page (Theme moved there from App options, 17 Nov); the five tabs and + as everywhere.
 - Cards fit the screen width, with a green left bar for an active Imperative. Dates are written "27 Oct" (year only outside this year).
-- Chips stay grey (quiet, moved, review due) with the "projects · open steps" line.
+- Chips stay grey (quiet, moved, still right?) with the "projects · open steps" line.
 - On the map: a direct link has a small outlined **Unlink** button; a goal reached through work names its route ("via Move house", or "via 2 projects", tap to see them) and has no Unlink.
 - The link picker hides behind **+ Link**; the Add form behind **+ Add an Imperative**; Retired is folded.
 - **Edit** is outlined, **Retire…** is a grey filled button set apart on the right, and asks to confirm (approved 17 Nov).
 
-## Link check
+## Not linked up
 
-- Standard header (page name, date), its explanation behind the i, ⋮ with Read aloud, Undo and Theme; five tabs and +. Moved 17 Nov. The cards and buttons are unchanged, and the Weekly Review's Link check step is unchanged.
+- Standard header (page name, date), its explanation behind the i, ⋮ with Read aloud, Undo and Theme; five tabs and +. Moved 17 Nov. The cards and buttons are unchanged, and the Weekly reset's Not linked up step is unchanged.
 
 ## Phone notifications
 
