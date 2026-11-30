@@ -3295,8 +3295,11 @@ textarea::placeholder {
   font-size: 0.76rem;
   line-height: 1.25;
   cursor: grab;
-  touch-action: none;
+  /* A swipe scrolls; an event moves only after a long press (2026-11-30). */
+  touch-action: manipulation;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   box-shadow: 0 1px 2px rgba(30, 50, 40, 0.08);
 }
 .calendar-day-summary {
@@ -12840,3 +12843,35 @@ a.nav-item { text-decoration: none; }
 .near-edit { flex: 1 1 100%; }
 .near-edit-now { display: grid; gap: 2px; }
 .near-will { margin: 0; font-size: 14px; background: #f3f6f1; border-radius: 10px; padding: 10px 12px; }
+
+/* Calendar on a phone (2026-11-30): thumb strip, long press to move. */
+.resize-handle { touch-action: manipulation; }
+.timeline-scroll-row { display: flex; align-items: stretch; }
+.timeline-scroll-row > .timeline-scroll { flex: 1 1 auto; min-width: 0; }
+.has-thumb-strip .timeline-head { padding-right: 44px; }
+.calendar-page-row { display: flex; align-items: stretch; gap: 0; }
+.calendar-page-content { flex: 1 1 auto; min-width: 0; }
+.thumb-strip { flex: 0 0 44px; width: 44px; position: relative; background: #eef2ec; border-left: 1px solid #e0e5db; }
+.thumb-strip-track { position: absolute; inset: 0; touch-action: none; cursor: pointer; outline-offset: -3px; }
+.thumb-strip-page .thumb-strip-track { position: sticky; top: 8px; height: calc(100dvh - 160px); max-height: 100%; }
+.thumb-strip-thumb { position: absolute; left: 4px; right: 4px; border-radius: 18px; background: #24483e; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 2px 6px rgba(36, 72, 62, 0.25); }
+.thumb-strip-thumb i { display: block; width: 14px; height: 2px; border-radius: 1px; background: #fff; }
+.thumb-strip-thumb.held { background: #315c4d; }
+.thumb-strip-label { font-size: 11px; font-weight: 700; line-height: 1.1; text-align: center; padding: 0 2px; }
+.calendar-lifted { user-select: none; -webkit-user-select: none; }
+.calendar-moving-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 60; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; padding-top: calc(12px + env(safe-area-inset-top, 0px)); background: #24483e; color: #fff; }
+.calendar-moving-bar > div { display: grid; gap: 2px; min-width: 0; }
+.calendar-moving-bar strong { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calendar-moving-bar span { font-size: 13px; }
+.calendar-moving-cancel { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid #fff; border-radius: 10px; background: transparent; color: #fff; font: inherit; font-size: 15px; }
+.time-block.lifted { z-index: 6 !important; cursor: grabbing; outline: 2px solid #24483e; box-shadow: 0 10px 24px rgba(36, 72, 62, 0.28); }
+.time-block-ghost { position: absolute; z-index: 1; border: 1px solid #b7c2b0; border-radius: 8px; background: rgba(240, 244, 238, 0.7); pointer-events: none; }
+.calendar-moving-bar .calendar-moving-time { font-size: 15px; font-weight: 600; }
+.month-item.lifted { outline: 2px solid #24483e; border-radius: 4px; background: #fff; }
+.month-cell.drop-target { outline: 2px solid #24483e; outline-offset: -2px; background: #eef4ef; }
+.month-item { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+:root[data-theme="dark"] .thumb-strip { background: #1d2226; border-left-color: #2a2f35; }
+:root[data-theme="dark"] .thumb-strip-thumb { background: #9fbfae; color: #14201b; }
+:root[data-theme="dark"] .thumb-strip-thumb i { background: #14201b; }
+:root[data-theme="dark"] .time-block-ghost { border-color: #4b5c50; background: rgba(40, 48, 44, 0.6); }
+:root[data-theme="dark"] .month-cell.drop-target { background: #22302a; }

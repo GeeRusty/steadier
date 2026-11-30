@@ -69,6 +69,8 @@ Get there: bottom bar › **Calendar** (4th). Or ☰ › **Calendar**. Or tap th
 - **Day**, **Week**, **Board** (top): switch the view. Stays here.
 - Arrows either side of the date: previous or next day or week. **Today** jumps back to today.
 - A block: opens its task. Leads to: Sheet: Task.
+- Press and hold a block (until the buzz): drag it to a new time (15-minute steps); Cancel, or let go on the green bar, leaves it; Undo after. A swipe always scrolls.
+- Thumb strip (right edge, only when the view is taller than the screen): drag it, or tap it, to scroll.
 - Board: a list of today's bookings with a status, such as "~10:55 · +10m" when one is running 10 minutes or more late.
 
 ## Screen: Projects

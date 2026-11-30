@@ -67,6 +67,7 @@ Overview is for seeing, top to bottom:
 Day, 3-day, week, month and **Board** views of your booked anchors (tasks with a day and a clock time). Blocks show the title first; the green left bar marks Imperative work. Week shows titles only, with "Nh free" under each date. Explanations are in the ⋮ menu under **How this calendar works**.
 - **Board** lists the day's bookings like a departure board: time · task · status. Status shows only when something is off: Done, Due, Now, Slipped, or the likely finish (e.g. "~10:55 · +10m") when it's 10 or more minutes late. It's red only if that runs into the next booking or a deadline.
 - This is where you **change a booked time**: open the task and change its day, time or length.
+- **Scrolling and moving (phone):** a swipe always scrolls, even when it starts on a block. To move a block, **press and hold** it until the phone buzzes, then drag it; it snaps to 15 minutes, and near the top or bottom edge the view scrolls. The green bar at the top shows the new time and the old one ("was …"); let go on that bar, or tap **Cancel**, to leave it where it was. After a move, **Undo** puts it back. Hold the bottom edge of a block the same way to change its length. In Month, hold an event and carry it to another day. A **thumb strip** down the right edge scrolls the view when it's taller than the screen. Today's timeline doesn't move blocks.
 - Untimed tasks and flexible windows are not shown as blocks.
 - Month view also shows bills and renewals due, birthdays, and anchors you've marked as major.
 

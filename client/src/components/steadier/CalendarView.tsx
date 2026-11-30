@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import type { DragEvent, PointerEvent as ReactPointerEvent } from "react";
 import {
   Check,
@@ -42,6 +43,14 @@ import { timingShapeForTask } from "../../domain/timingShape";
 import TimingShapeMark from "./TimingShapeMark";
 import { boardRows, type BoardRow } from "../../domain/calendarBoard";
 import { effectiveTaskRole } from "../../domain/linkCheck";
+import {
+  LONG_PRESS_MS,
+  PRESS_SLOP_PX,
+  draggedSlot,
+  edgeScrollStep,
+  hourLabel,
+} from "../../domain/calendarTouch";
+import ThumbStrip, { pageScroller } from "./ThumbStrip";
 
 /** Board view: time · title · status, like a departure board. */
 function BoardView({ rows, onOpen }: { rows: BoardRow[]; onOpen: (taskId: string | null) => void }) {
@@ -135,7 +144,38 @@ type Drag = {
   dMin: number;
   dDays: number;
   moved: boolean;
+  /** Lifted by a long press (touch) or grabbed with a mouse. */
+  lifted: boolean;
+  /** The grid's scroll position when it lifted, so edge scrolling counts. */
+  scroll0: number;
+  /** Where the finger is now. */
+  cx: number;
+  cy: number;
 };
+
+/** A finger resting on an event, not yet a long press. */
+type Press = {
+  pointerId: number;
+  x: number;
+  y: number;
+  timer: number;
+  element: HTMLElement;
+};
+
+/** Month: an event lifted by a long press, carried to another day. */
+type MonthDrag = {
+  taskId: string;
+  title: string;
+  from: string;
+  over: string | null;
+  start: number | null;
+  pointerId: number;
+  cx: number;
+  cy: number;
+  timeText: string;
+};
+
+const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 function snap(minutes: number): number {
   return Math.round(minutes / SNAP) * SNAP;
@@ -355,7 +395,7 @@ export default function CalendarView({
     minutes?: number,
     verb = "Planned"
   ) {
-    if (readOnly || task.schedule.fixed !== true) return;
+    if (readOnly || task.schedule.fixed !== true) return false;
     const time =
       start === null
         ? null
@@ -396,6 +436,29 @@ export default function CalendarView({
         ? `${task.title}: ${label}`
         : "That change was not saved. Check sync and try again."
     );
+    return ok !== false;
+  }
+
+  /** After a long-press move: "Moved to 5:00 pm" with Undo (2026-11-30). */
+  function moveWithUndo(task: Task, date: string, start: number | null, minutes: number | undefined, verb: "Moved" | "Resized") {
+    const before = task.schedule;
+    if (!schedule(task, date, start, minutes, verb)) return;
+    const where = start === null ? friendlyDate(date, today) : `${date === task.schedule.date ? "" : `${friendlyDate(date, today)} `}${formatTime(minutesToTime(start))}`;
+    toast(verb === "Resized" ? `${task.title}: now ${formatDuration(minutes ?? 0)}` : `Moved to ${where}`, {
+      duration: 8000,
+      action: {
+        label: "Undo",
+        onClick: () => {
+          const ok = onMutate(w => ({
+            ...w,
+            tasks: w.tasks.map(t =>
+              t.id === task.id ? updateTask(t, { schedule: before }, "Undid the move.") : t
+            ),
+          }));
+          setNote(ok === false ? "The undo was not saved. Check sync and try again." : `${task.title}: put back.`);
+        },
+      },
+    });
   }
 
   function minuteFromEvent(clientY: number, column: HTMLElement): number {
@@ -628,19 +691,82 @@ export default function CalendarView({
     tasks,
   ]);
 
-  // ---- Pointer drag (move / resize) ---------------------------------------
+  // ---- Moving events (2026-11-30) ------------------------------------------
+  // A swipe always scrolls. On a phone an event lifts only after a long
+  // press (with a short buzz); a mouse can drag straight away. Moves snap to
+  // 15 minutes; near the top or bottom edge the grid scrolls; dropping on the
+  // Moving bar cancels; a drop gives "Moved to …" with Undo.
+  const dragRef = useRef<Drag | null>(null);
+  dragRef.current = drag;
+  const pressRef = useRef<Press | null>(null);
+  const suppressClickRef = useRef(false);
+  const sectionRef = useRef<HTMLElement>(null);
+  const movingBarRef = useRef<HTMLDivElement>(null);
+  const [monthDrag, setMonthDrag] = useState<MonthDrag | null>(null);
+  const monthDragRef = useRef<MonthDrag | null>(null);
+  monthDragRef.current = monthDrag;
+
+  function swallowNextClick() {
+    suppressClickRef.current = true;
+    window.setTimeout(() => {
+      suppressClickRef.current = false;
+    }, 450);
+  }
+  function buzz() {
+    try {
+      navigator.vibrate?.(25);
+    } catch {
+      /* no vibration on this device */
+    }
+  }
+  function clearPress() {
+    if (pressRef.current) window.clearTimeout(pressRef.current.timer);
+    pressRef.current = null;
+  }
+  function overMovingBar(x: number, y: number): boolean {
+    const bar = movingBarRef.current?.getBoundingClientRect();
+    return Boolean(bar && x >= bar.left && x <= bar.right && y >= bar.top && y <= bar.bottom);
+  }
+  /** A press that might become a long press; moving first means scrolling. */
+  function startPress(event: ReactPointerEvent, onLift: () => void) {
+    clearPress();
+    const element = event.currentTarget as HTMLElement;
+    const timer = window.setTimeout(() => {
+      const press = pressRef.current;
+      if (!press) return;
+      pressRef.current = null;
+      buzz();
+      try {
+        press.element.setPointerCapture(press.pointerId);
+      } catch {
+        /* the finger has already gone */
+      }
+      onLift();
+    }, LONG_PRESS_MS);
+    pressRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, timer, element };
+  }
+  /** True while a press is waiting and the finger has not strayed. */
+  function pressMoved(event: ReactPointerEvent): boolean {
+    const press = pressRef.current;
+    if (!press || press.pointerId !== event.pointerId) return false;
+    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > PRESS_SLOP_PX) {
+      clearPress();
+      return true;
+    }
+    return false;
+  }
+
   function beginDrag(
     event: ReactPointerEvent,
     item: CalendarItem,
     dayIndex: number,
-    mode: Drag["mode"]
+    kind: Drag["mode"]
   ) {
     if (readOnly || item.kind !== "slot" || item.done) return;
     event.stopPropagation();
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    setDrag({
+    const base: Drag = {
       taskId: item.taskId!,
-      mode,
+      mode: kind,
       pointerId: event.pointerId,
       x: event.clientX,
       y: event.clientY,
@@ -650,62 +776,192 @@ export default function CalendarView({
       dMin: 0,
       dDays: 0,
       moved: false,
-    });
+      lifted: true,
+      scroll0: scrollRef.current?.scrollTop ?? 0,
+      cx: event.clientX,
+      cy: event.clientY,
+    };
+    if (event.pointerType === "mouse") {
+      (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+      setDrag(base);
+      return;
+    }
+    startPress(event, () => setDrag({ ...base, scroll0: scrollRef.current?.scrollTop ?? 0 }));
+  }
+  /** Where the lifted event is now, from the finger and any edge scrolling. */
+  function placeDrag(current: Drag, cx: number, cy: number): Drag {
+    const scrolled = (scrollRef.current?.scrollTop ?? current.scroll0) - current.scroll0;
+    const dy = cy - current.y + scrolled;
+    const dx = cx - current.x;
+    const grid = gridRef.current;
+    const colWidth = grid ? grid.getBoundingClientRect().width / dates.length : 1;
+    const moved = current.moved || Math.abs(dy) > 6 || Math.abs(dx) > 6;
+    const landed = draggedSlot({ start: current.start, minutes: current.minutes }, current.mode, dy, pxPerMinute);
+    return {
+      ...current,
+      cx,
+      cy,
+      moved,
+      dMin: current.mode === "move" ? landed.start - current.start : landed.minutes - current.minutes,
+      dDays:
+        current.mode === "move"
+          ? Math.max(-current.dayIndex, Math.min(dates.length - 1 - current.dayIndex, Math.round(dx / colWidth)))
+          : 0,
+    };
   }
   function moveDrag(event: ReactPointerEvent) {
-    if (!drag || event.pointerId !== drag.pointerId) return;
-    const dy = event.clientY - drag.y;
-    const dx = event.clientX - drag.x;
-    const grid = gridRef.current;
-    const colWidth = grid
-      ? grid.getBoundingClientRect().width / dates.length
-      : 1;
-    const moved = drag.moved || Math.abs(dy) > 6 || Math.abs(dx) > 6;
-    setDrag({
-      ...drag,
-      moved,
-      dMin: snap(dy / pxPerMinute),
-      dDays:
-        drag.mode === "move"
-          ? Math.max(
-              -drag.dayIndex,
-              Math.min(
-                dates.length - 1 - drag.dayIndex,
-                Math.round(dx / colWidth)
-              )
-            )
-          : 0,
-    });
+    if (pressMoved(event)) return;
+    const current = dragRef.current;
+    if (!current || event.pointerId !== current.pointerId) return;
+    setDrag(placeDrag(current, event.clientX, event.clientY));
   }
   function endDrag(event: ReactPointerEvent) {
-    if (!drag || event.pointerId !== drag.pointerId) return;
-    const task = taskById.get(drag.taskId);
-    const current = drag;
+    const press = pressRef.current;
+    if (press && press.pointerId === event.pointerId) {
+      // Let go before the long press: a tap, which opens the event.
+      clearPress();
+      return;
+    }
+    const current = dragRef.current;
+    if (!current || event.pointerId !== current.pointerId) return;
     setDrag(null);
+    const task = taskById.get(current.taskId);
     if (!task) return;
-    if (!current.moved) {
-      onOpenTask(task);
+    if (current.moved || event.pointerType !== "mouse") swallowNextClick();
+    if (!current.moved) return;
+    if (overMovingBar(event.clientX, event.clientY)) {
+      setNote(`${task.title}: not moved.`);
       return;
     }
     if (current.mode === "move") {
-      schedule(
-        task,
-        dates[current.dayIndex + current.dDays],
-        current.start + current.dMin,
-        undefined,
-        "Moved"
-      );
+      moveWithUndo(task, dates[current.dayIndex + current.dDays], current.start + current.dMin, undefined, "Moved");
     } else {
-      const minutes = Math.max(SNAP, current.minutes + current.dMin);
-      schedule(
-        task,
-        dates[current.dayIndex],
-        current.start,
-        minutes,
-        "Resized"
-      );
+      moveWithUndo(task, dates[current.dayIndex], current.start, Math.max(SNAP, current.minutes + current.dMin), "Resized");
     }
   }
+  function cancelDrag() {
+    clearPress();
+    if (dragRef.current) swallowNextClick();
+    setDrag(null);
+    setMonthDrag(null);
+  }
+
+  // Month: long press an event, carry it to another day, let go.
+  function beginMonthDrag(event: ReactPointerEvent, item: CalendarItem) {
+    if (readOnly || item.kind !== "slot" || item.done || !item.taskId) return;
+    const task = taskById.get(item.taskId);
+    if (!task || task.schedule.fixed !== true) return;
+    const lift: MonthDrag = {
+      taskId: item.taskId,
+      title: item.title,
+      from: item.date,
+      over: item.date,
+      start: item.start ?? null,
+      pointerId: event.pointerId,
+      cx: event.clientX,
+      cy: event.clientY,
+      timeText: item.start !== undefined ? formatTime(minutesToTime(item.start)) : "",
+    };
+    startPress(event, () => setMonthDrag(lift));
+  }
+  function moveMonthDrag(event: ReactPointerEvent) {
+    if (pressMoved(event)) return;
+    const current = monthDragRef.current;
+    if (!current || event.pointerId !== current.pointerId) return;
+    const cell = document
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest<HTMLElement>("[data-date]");
+    setMonthDrag({ ...current, cx: event.clientX, cy: event.clientY, over: cell?.dataset.date ?? null });
+  }
+  function endMonthDrag(event: ReactPointerEvent) {
+    const press = pressRef.current;
+    if (press && press.pointerId === event.pointerId) {
+      clearPress();
+      return;
+    }
+    const current = monthDragRef.current;
+    if (!current || event.pointerId !== current.pointerId) return;
+    setMonthDrag(null);
+    swallowNextClick();
+    const task = taskById.get(current.taskId);
+    if (!task || !current.over || current.over === current.from) return;
+    if (overMovingBar(event.clientX, event.clientY)) return;
+    moveWithUndo(task, current.over, current.start, undefined, "Moved");
+  }
+
+  const lifted = Boolean(drag?.lifted) || monthDrag !== null;
+  const liftedRef = useRef(false);
+  liftedRef.current = lifted;
+
+  // Once an event is lifted, the finger moves it instead of scrolling. The
+  // listener is there from the start (not passive), so the phone asks first.
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const hold = (event: TouchEvent) => {
+      if (liftedRef.current && event.cancelable) event.preventDefault();
+    };
+    section.addEventListener("touchmove", hold, { passive: false });
+    return () => section.removeEventListener("touchmove", hold);
+  }, []);
+  useEffect(() => clearPress, []);
+
+  // Edge auto-scroll while lifted.
+  useEffect(() => {
+    if (!lifted) return;
+    let frame = 0;
+    const tick = () => {
+      const timeline = dragRef.current;
+      const month = monthDragRef.current;
+      if (timeline && scrollRef.current) {
+        const box = scrollRef.current.getBoundingClientRect();
+        const stepPx = edgeScrollStep(timeline.cy, box.top, box.bottom);
+        if (stepPx) {
+          scrollRef.current.scrollTop += stepPx;
+          const next = placeDrag(timeline, timeline.cx, timeline.cy);
+          dragRef.current = next;
+          setDrag(next);
+        }
+      } else if (month) {
+        const page = pageScroller(sectionRef.current);
+        const top = page === document.scrollingElement ? 0 : page.getBoundingClientRect().top;
+        const bottom = page === document.scrollingElement ? window.innerHeight : page.getBoundingClientRect().bottom;
+        const stepPx = edgeScrollStep(month.cy, top + 64, bottom);
+        if (stepPx) page.scrollTop += stepPx;
+      }
+      frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+    // placeDrag reads the latest refs; restart only when lifting starts or stops.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lifted]);
+
+  const liftedTask = drag?.lifted ? taskById.get(drag.taskId) : monthDrag ? taskById.get(monthDrag.taskId) : undefined;
+
+  const timelineLabel = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return "";
+    return hourLabel(startHour * 60 + el.scrollTop / pxPerMinute);
+  }, [startHour, pxPerMinute]);
+  const pageContentRef = useRef<HTMLDivElement>(null);
+  const pageLabel = useCallback(() => {
+    const box = pageContentRef.current;
+    if (!box) return "";
+    const page = pageScroller(box);
+    const top = (page === document.scrollingElement ? 0 : page.getBoundingClientRect().top) + 8;
+    if (mode === "month") {
+      const cells = Array.from(box.querySelectorAll<HTMLElement>("[data-date]"));
+      const first = cells.find(cell => cell.getBoundingClientRect().bottom > top);
+      const date = first?.dataset.date;
+      return date ? `${Number(date.slice(8))} ${MONTH_SHORT[Number(date.slice(5, 7)) - 1]}` : "";
+    }
+    const rows = Array.from(box.querySelectorAll<HTMLElement>(".board-row:not(.board-head) .board-time"));
+    return rows.find(row => row.getBoundingClientRect().bottom > top)?.textContent ?? "";
+  }, [mode]);
+  const timelineTarget = useCallback(() => scrollRef.current, []);
+  const pageContent = useCallback(() => pageContentRef.current, []);
+  const [gridStrip, setGridStrip] = useState(false);
 
   const title =
     mode === "month"
@@ -757,6 +1013,34 @@ export default function CalendarView({
     return `${formatTime(minutesToTime(start))}–${endTime}${end >= 24 * 60 ? " +1 day" : ""} · ${formatDuration(minutes)}`;
   }
 
+  /** The event as it would land if let go now. */
+  function liftedItem(item: CalendarItem, current: Drag): CalendarItem {
+    if (!current.moved) return item;
+    return current.mode === "move"
+      ? { ...item, start: item.start! + current.dMin }
+      : { ...item, minutes: Math.max(SNAP, item.minutes! + current.dMin) };
+  }
+  /** "11:30 am – 11:45 am · was 10:15 am – 10:30 am" for the Moving bar. */
+  function movingLine(current: Drag): string {
+    const fmt = (start: number, minutes: number) =>
+      `${formatTime(minutesToTime(start))} – ${formatTime(minutesToTime((start + minutes) % (24 * 60)))}`;
+    const now = liftedItem({ start: current.start, minutes: current.minutes } as CalendarItem, current);
+    const day = current.dDays ? `${friendlyDate(dates[current.dayIndex + current.dDays], today)} ` : "";
+    return `${day}${fmt(now.start!, now.minutes!)} · was ${fmt(current.start, current.minutes)}`;
+  }
+
+  /** Where an event sits before it was lifted (the faint outline left behind). */
+  function restingStyle(item: CalendarItem) {
+    const lanes = item.lanes ?? 1;
+    const lane = item.lane ?? 0;
+    return {
+      top: (item.start! - startHour * 60) * pxPerMinute,
+      height: Math.max(18, item.minutes! * pxPerMinute - 2),
+      left: `calc(${(lane / lanes) * 100}% + ${mode === "day" ? 8 : 2}px)`,
+      width: `calc(${100 / lanes}% - ${mode === "day" ? 8 : 4}px)`,
+    } as const;
+  }
+
   function blockStyle(item: CalendarItem) {
     let start = item.start!;
     let minutes = item.minutes!;
@@ -765,7 +1049,8 @@ export default function CalendarView({
       drag &&
       drag.taskId === item.taskId &&
       item.kind === "slot" &&
-      drag.moved
+      drag.moved &&
+      drag.lifted
     ) {
       if (drag.mode === "move") {
         start = Math.max(0, start + drag.dMin);
@@ -790,7 +1075,39 @@ export default function CalendarView({
   }
 
   return (
-    <section className={`calendar-view${mode === "day" ? " v2-calendar-day" : ""}`} aria-label="Calendar">
+    <section
+      ref={sectionRef}
+      className={`calendar-view${mode === "day" ? " v2-calendar-day" : ""}${lifted ? " calendar-lifted" : ""}`}
+      aria-label="Calendar"
+      onClickCapture={event => {
+        // The click a long press or drop leaves behind opens nothing.
+        if (!suppressClickRef.current) return;
+        suppressClickRef.current = false;
+        event.stopPropagation();
+        event.preventDefault();
+      }}
+    >
+      {lifted && liftedTask && (
+        <div ref={movingBarRef} className="calendar-moving-bar" role="status">
+          <div>
+            <strong>Moving {liftedTask.title}</strong>
+            {drag?.lifted && drag.moved && <span className="calendar-moving-time">{movingLine(drag)}</span>}
+            {monthDrag && monthDrag.over && monthDrag.over !== monthDrag.from && (
+              <span className="calendar-moving-time">
+                {friendlyDate(monthDrag.over, today)}{monthDrag.timeText ? ` ${monthDrag.timeText}` : ""} · was {friendlyDate(monthDrag.from, today)}
+              </span>
+            )}
+            <span>
+              {monthDrag
+                ? "Carry it to another day, then let go. Let go here to cancel."
+                : "Drag it to a new time, then let go. Let go here to cancel."}
+            </span>
+          </div>
+          <button type="button" className="calendar-moving-cancel" onClick={cancelDrag}>
+            Cancel
+          </button>
+        </div>
+      )}
       <div className="calendar-toolbar v2-calendar-toolbar" aria-label={`Calendar controls for ${title}`}>
         <div className="calendar-controls v2-calendar-controls">
           <button
@@ -965,6 +1282,9 @@ export default function CalendarView({
         </form>
       )}
 
+      {mode === "board" || mode === "month" ? (
+        <div className="calendar-page-row">
+          <div className="calendar-page-content" ref={pageContentRef}>
       {mode === "board" ? (
         <BoardView
           rows={boardRows(days[0], tasks, workspace, today, clock.minutes)}
@@ -995,7 +1315,8 @@ export default function CalendarView({
               <div
                 key={day.date}
                 role="gridcell"
-                className={`month-cell${inMonth ? "" : " outside"}${day.date === today ? " today" : ""}`}
+                data-date={day.date}
+                className={`month-cell${inMonth ? "" : " outside"}${day.date === today ? " today" : ""}${monthDrag?.over === day.date && monthDrag.over !== monthDrag.from ? " drop-target" : ""}`}
                 onClick={() => {
                   setAnchor(day.date);
                   setMode("day");
@@ -1019,7 +1340,14 @@ export default function CalendarView({
                   return (
                     <span
                       key={item.id}
-                      className={`month-item kind-${item.kind}${item.done ? " done" : ""}${item.overdue && item.kind !== "deadline" && item.kind !== "project-deadline" ? " overdue" : ""}${item.majorAnchor ? " major-anchor" : ""}`}
+                      onPointerDown={e => beginMonthDrag(e, item)}
+                      onPointerMove={moveMonthDrag}
+                      onPointerUp={endMonthDrag}
+                      onPointerCancel={cancelDrag}
+                      onContextMenu={e => {
+                        if (item.kind === "slot" && !readOnly) e.preventDefault();
+                      }}
+                      className={`month-item${monthDrag?.taskId === item.taskId && item.kind === "slot" ? " lifted" : ""} kind-${item.kind}${item.done ? " done" : ""}${item.overdue && item.kind !== "deadline" && item.kind !== "project-deadline" ? " overdue" : ""}${item.majorAnchor ? " major-anchor" : ""}`}
                       title={item.label}
                     >
                       {item.start !== undefined
@@ -1062,8 +1390,18 @@ export default function CalendarView({
             );
           })}
         </div>
+      ) : null}
+          </div>
+          <ThumbStrip
+            kind="page"
+            content={pageContent}
+            label={pageLabel}
+            ariaLabel={mode === "month" ? "Scroll the month" : "Scroll the board"}
+            watch={`${mode}:${dates[0]}:${days.length}`}
+          />
+        </div>
       ) : (
-        <div className={`timeline-wrap${mode === "day" ? " v2-day-grid-wrap" : ""}`}>
+        <div className={`timeline-wrap${mode === "day" ? " v2-day-grid-wrap" : ""}${gridStrip ? " has-thumb-strip" : ""}`}>
           <div
             className={`timeline-head${mode === "day" ? " v2-day-grid-head" : ""}`}
             style={{
@@ -1159,6 +1497,7 @@ export default function CalendarView({
               </div>
             ))}
           </div>
+          <div className="timeline-scroll-row">
           <div className={`timeline-scroll${mode === "day" ? " v2-day-scroll" : ""}`} ref={scrollRef}>
             <div
               className={`timeline-body${mode === "day" ? " v2-day-grid-body" : ""}`}
@@ -1272,10 +1611,14 @@ export default function CalendarView({
                       const shapeLabel = sourceTask
                         ? `, timing ${timingShapeForTask(sourceTask, clock).label.toLowerCase()}`
                         : "";
+                      const isLifted = Boolean(drag?.lifted && drag.taskId === item.taskId && item.kind === "slot");
                       return (
+                        <Fragment key={item.id}>
+                        {isLifted && drag?.moved && (
+                          <div className="time-block-ghost" style={restingStyle(item)} aria-hidden="true" />
+                        )}
                         <div
-                          key={item.id}
-                          className={`time-block kind-${item.kind}${item.done ? " done" : ""}${item.fixed ? " fixed" : ""}${item.overdue ? " overdue" : ""}${(item.lanes ?? 1) > 1 ? " overlap" : ""}${sourceTask && effectiveTaskRole(sourceTask, workspace) === "direction" ? " imp" : ""}`}
+                          className={`time-block${isLifted ? " lifted" : ""} kind-${item.kind}${item.done ? " done" : ""}${item.fixed ? " fixed" : ""}${item.overdue ? " overdue" : ""}${(item.lanes ?? 1) > 1 ? " overlap" : ""}${sourceTask && effectiveTaskRole(sourceTask, workspace) === "direction" ? " imp" : ""}`}
                           style={blockStyle(item)}
                           role="button"
                           tabIndex={0}
@@ -1286,11 +1629,13 @@ export default function CalendarView({
                           }
                           onPointerMove={moveDrag}
                           onPointerUp={endDrag}
-                          onPointerCancel={() => setDrag(null)}
+                          onPointerCancel={cancelDrag}
+                          onContextMenu={e => {
+                            if (item.kind === "slot" && !readOnly) e.preventDefault();
+                          }}
                           onClick={e => {
                             e.stopPropagation();
-                            if (item.kind !== "slot" || readOnly || item.done)
-                              openItem(item);
+                            openItem(item);
                           }}
                           onKeyDown={e => {
                             if (e.key === "Enter") openItem(item);
@@ -1299,7 +1644,7 @@ export default function CalendarView({
                           <span className="block-title">{item.title}</span>
                           {mode !== "week" && (
                             <span className="block-time">
-                              <span className="block-time-label">{timeRangeLabel(item)}</span>
+                              <span className="block-time-label">{timeRangeLabel(isLifted && drag ? liftedItem(item, drag) : item)}</span>
                               {item.repeating && <Repeat size={12} aria-label="repeats" />}
                               {(item.lanes ?? 1) > 1 && (
                                 <span className="block-overlap-indicator" title="Overlaps another timed block">
@@ -1329,12 +1674,22 @@ export default function CalendarView({
                             </span>
                           )}
                         </div>
+                        </Fragment>
                       );
                     })}
                   </div>
                 ))}
               </div>
             </div>
+          </div>
+          <ThumbStrip
+            kind="box"
+            target={timelineTarget}
+            label={timelineLabel}
+            ariaLabel={mode === "day" ? "Scroll the day" : mode === "3day" ? "Scroll the 3 days" : "Scroll the week"}
+            watch={`${mode}:${dates[0]}:${height}`}
+            onShownChange={setGridStrip}
+          />
           </div>
         </div>
       )}
