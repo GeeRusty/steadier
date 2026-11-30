@@ -1,0 +1,176 @@
+/**
+ * The top of Today, about now (owner, 30 Nov 2026):
+ * - "Today · things to act on now": only what can be done today, a count
+ *   that reaches zero.
+ * - "Tidy-up": everything else from the old Needs attention, one quiet line.
+ * - Next thing candidates: up to three that fit now, each with its reason.
+ *   Never ranked; never chosen automatically; never a task already in Today.
+ */
+import type { Place, Task, Workspace } from "./types";
+import type { AttentionKey } from "./attentionCount";
+import type { TodayPlan } from "./todayPlan";
+import { pastDueOffToday, todayTaskIds } from "./todayPlan";
+import { upkeepDue, type UpkeepItem } from "./assets";
+import { describeDistance, distanceMeters, placesOf } from "./places";
+import { formatCompactDuration, formatTime, minutesToTime } from "./time";
+
+export type ActKind = "overdue" | "due" | "slipped" | "upkeep" | "place";
+
+export interface ActItem {
+  key: string;
+  kind: ActKind;
+  title: string;
+  /** Why it's here, in plain words: "Due today", "You're at Bunnings". */
+  reason: string;
+  taskId: string | null;
+  upkeep: UpkeepItem | null;
+}
+
+export interface Here {
+  lat: number;
+  lng: number;
+}
+
+/** How far away a place still counts as "near" for a Next thing candidate. */
+export const NEAR_METRES = 3000;
+export const MAX_CANDIDATES = 3;
+
+function clock(minutes: number): string {
+  return formatTime(minutesToTime(minutes));
+}
+
+function open(task: Task): boolean {
+  return task.state !== "done" && !task.droppedAt;
+}
+
+/** The place you're at: inside a saved place's arrival distance. */
+export function placeHere(places: Place[], here: Here | null): Place | null {
+  if (!here) return null;
+  let best: { place: Place; d: number } | null = null;
+  for (const place of places) {
+    const d = distanceMeters(here, place);
+    if (d <= Math.max(100, place.radius) && (!best || d < best.d)) best = { place, d };
+  }
+  return best?.place ?? null;
+}
+
+/**
+ * Today · things to act on now: overdue, a hard deadline today, a booking
+ * that slipped, upkeep due, and open tasks at the place you're at. Each task
+ * appears once, with the first reason that applies.
+ */
+export function actNowItems(
+  workspace: Workspace,
+  tasks: Task[],
+  plan: TodayPlan,
+  date: string,
+  here: Here | null
+): ActItem[] {
+  const out: ActItem[] = [];
+  const seen = new Set<string>();
+  const addTask = (task: Task, kind: ActKind, reason: string) => {
+    if (seen.has(task.id) || !open(task)) return;
+    seen.add(task.id);
+    out.push({ key: `${kind}:${task.id}`, kind, title: task.title, reason, taskId: task.id, upkeep: null });
+  };
+
+  for (const row of plan.slipped) {
+    addTask(row.task, "slipped", row.start !== null ? `Slipped · booked ${clock(row.start)}` : "Slipped");
+  }
+  for (const task of tasks) {
+    if (task.deadline === date) addTask(task, "due", "Due today");
+  }
+  for (const task of pastDueOffToday(tasks, date, todayTaskIds(plan))) {
+    addTask(task, "overdue", "Overdue");
+  }
+  for (const item of upkeepDue(workspace, date)) {
+    if (item.taskId && seen.has(item.taskId)) continue;
+    if (item.taskId) seen.add(item.taskId);
+    out.push({
+      key: `upkeep:${item.key}`,
+      kind: "upkeep",
+      title: `${item.assetName}: ${item.what}`,
+      reason: item.overdue ? "Upkeep overdue" : "Upkeep due",
+      taskId: null,
+      upkeep: item,
+    });
+  }
+  const at = placeHere(placesOf(workspace), here);
+  if (at) {
+    for (const task of tasks) {
+      if (task.placeId === at.id) addTask(task, "place", `You're at ${at.name}`);
+    }
+  }
+  return out;
+}
+
+/** Tidy-up: the rest of the old Needs attention, which can wait. */
+export const TIDY_UP_KEYS: AttentionKey[] = ["review", "linkcheck", "weekly", "sort", "unplaced", "claude"];
+
+export function tidyUpCount(counts: Record<AttentionKey, number>): number {
+  return TIDY_UP_KEYS.reduce((sum, key) => sum + (counts[key] ?? 0), 0);
+}
+
+export interface Candidate {
+  task: Task;
+  kind: "booked" | "near" | "fits";
+  reason: string;
+}
+
+/**
+ * Up to three tasks that fit now, each with its reason. Grouped by kind
+ * (booked next, near you, fits your free time), never scored or ranked.
+ * Tasks already in "Today · things to act on now" are left out, so nothing
+ * shows twice. A booking may be offered; the owner still has to pick it.
+ */
+export function nextCandidates(args: {
+  plan: TodayPlan;
+  pool: Task[];
+  places: Place[];
+  here: Here | null;
+  minute: number;
+  /** End of the planned day (minutes), for free time when nothing else is booked. */
+  dayEnd: number;
+  exclude: Set<string>;
+}): Candidate[] {
+  const { plan, pool, places, here, minute, dayEnd, exclude } = args;
+  const out: Candidate[] = [];
+  const taken = new Set(exclude);
+  const add = (c: Candidate) => {
+    if (out.length >= MAX_CANDIDATES || taken.has(c.task.id) || !open(c.task)) return;
+    taken.add(c.task.id);
+    out.push(c);
+  };
+
+  const booked = plan.agenda.find(
+    e => e.kind === "item" && e.fixed && !e.done && !e.slipped && e.row.start !== null && e.row.start > minute
+  );
+  const nextStart = booked && booked.kind === "item" ? booked.row.start! : null;
+  if (booked && booked.kind === "item") {
+    add({ task: booked.row.task, kind: "booked", reason: `Booked next, ${clock(booked.row.start!)}` });
+  }
+
+  if (here) {
+    const at = placeHere(places, here);
+    const near = places
+      .filter(place => place.id !== at?.id)
+      .map(place => ({ place, d: distanceMeters(here, place) }))
+      .filter(x => x.d <= NEAR_METRES);
+    for (const task of pool) {
+      const hit = near.find(x => x.place.id === task.placeId);
+      if (hit) add({ task, kind: "near", reason: `Near ${hit.place.name}, ${describeDistance(hit.d)} away` });
+      if (out.length >= 2) break;
+    }
+  }
+
+  const free = (nextStart ?? dayEnd) - minute;
+  if (free >= 10) {
+    const until = nextStart !== null ? ` before ${clock(nextStart)}` : " left today";
+    for (const task of pool) {
+      if (task.estimate > 0 && task.estimate <= free) {
+        add({ task, kind: "fits", reason: `Fits your ${formatCompactDuration(free)} free${until}` });
+      }
+    }
+  }
+  return out;
+}

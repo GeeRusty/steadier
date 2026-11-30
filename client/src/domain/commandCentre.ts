@@ -8,7 +8,8 @@ import { adelaideDate } from "../../../shared/time";
 import { imperativeViews, type ImperativeView } from "./compass";
 import { orphanReport } from "./orphans";
 import { reviewStatus, type ReviewStatus } from "./review";
-import { adelaideClock, shiftDays, weekdayOf } from "./time";
+import { adelaideClock, formatTime, shiftDays, weekdayOf } from "./time";
+import { placesOf } from "./places";
 import type { Task, Workspace } from "./types";
 
 export type CommandCentreMode =
@@ -215,7 +216,7 @@ function buildQuestions(
       itemKind: "task" as const,
       kind: "placement" as const,
       title: item.task.title,
-      question: `Where should “${item.task.title}” live?`,
+      question: `“${item.task.title}” isn't linked to a project yet – link it now?`,
       detail: `Overdue for placement · ${item.urgent ?? "Steadier stage 3"}`,
       updatedAt: item.task.updatedAt,
       taskState: item.task.state,
@@ -245,7 +246,7 @@ function buildQuestions(
             itemKind: "task",
             kind: "weekend-task",
             title: task.title,
-            question: `Review “${task.title}” after its weekend change?`,
+            question: `You changed “${task.title}” over the weekend – still right?`,
             detail: "Changed over the weekend · open the current Steadier record to review it.",
             updatedAt: task.updatedAt,
             taskState: task.state,
@@ -260,7 +261,7 @@ function buildQuestions(
             itemKind: "project",
             kind: "weekend-project",
             title: project.title,
-            question: `Review “${project.title}” after its weekend change?`,
+            question: `You changed “${project.title}” over the weekend – still right?`,
             detail: "Changed over the weekend · open the current Project Outcome to review it.",
             updatedAt: project.updatedAt,
           });
@@ -274,7 +275,7 @@ function buildQuestions(
             itemKind: "imperative",
             kind: "weekend-imperative",
             title: imperative.title,
-            question: `Review “${imperative.title}” after its weekend change?`,
+            question: `You changed “${imperative.title}” over the weekend – still right?`,
             detail: "Changed over the weekend · open Imperatives to review it.",
             updatedAt: imperative.updatedAt,
           });
@@ -299,7 +300,7 @@ function buildQuestions(
       itemKind: "task",
       kind: "commitment",
       title: task.title,
-      question: `“${task.title}” was dated for today. Is it done or does the plan need changing?`,
+      question: commitmentQuestion(task, workspace),
       detail: item.label || (item.kind === "deadline" ? "Hard deadline today" : "Dated commitment today"),
       updatedAt: task.updatedAt,
       taskState: task.state,
@@ -310,6 +311,18 @@ function buildQuestions(
   questions.push(...todayTasks.slice(0, questionSlots));
   questions.push(...placement.slice(0, MAX_QUESTIONS - questions.length));
   return uniqueQuestions(questions).slice(0, MAX_QUESTIONS);
+}
+
+/**
+ * One plain question about a task on today (owner, 30 Nov 2026):
+ * "Your 2:00 pm “Fix gate” at Di's – done?", or "“Rego” was for today – done?".
+ */
+export function commitmentQuestion(task: Task, workspace: Workspace): string {
+  const time = task.schedule.fixed && task.schedule.time ? formatTime(task.schedule.time) : null;
+  const place = task.placeId ? placesOf(workspace).find(p => p.id === task.placeId)?.name : undefined;
+  return time
+    ? `Your ${time} “${task.title}”${place ? ` at ${place}` : ""} – done?`
+    : `“${task.title}” was for today – done?`;
 }
 
 /**

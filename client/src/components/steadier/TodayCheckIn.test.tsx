@@ -38,12 +38,27 @@ function render(now: Date, tasks = [stageThree]) {
 }
 
 describe("Today check-in line", () => {
-  it("is one line with the first question and no count", () => {
+  it("asks one plain question with its answers right there, never a vague prompt", () => {
     const html = render(new Date("2026-11-04T08:00:00+10:30"));
-    expect(html).toContain('class="tp-checkin-line"');
-    expect(html).toContain("Check-in");
-    expect(html).toContain("Where should “Deliver gas heater to Andy” live?");
+    expect(html).toContain("Check-in · one question");
+    expect(html).toContain("“Deliver gas heater to Andy” isn&#x27;t linked to a project yet – link it now?");
+    expect(html).toContain(">Link it</button>");
+    expect(html).toContain(">Later</button>");
+    expect(html).not.toContain("Where should");
     expect(html).not.toMatch(/\d+ questions?/);
+  });
+
+  it("asks about a booked job today as “Your 2:00 pm … – done?” with Done, Move and Later", () => {
+    const booked = task("booked", "2026-11-03T00:00:00Z", {
+      title: "Fix gate",
+      projectId: null,
+      schedule: { ...stageThree.schedule, date: "2026-11-04", time: "14:00", minutes: 60, fixed: true },
+    });
+    const html = render(new Date("2026-11-04T17:30:00+10:30"), [booked]);
+    expect(html).toMatch(/Your 2(:00)? ?pm “Fix gate” – done\?/);
+    expect(html).toContain(">Done</button>");
+    expect(html).toContain(">Move</button>");
+    expect(html).toContain(">Later</button>");
   });
 
   it("is silent when no question is set: before 08:00, at weekends, or nothing to ask", () => {
@@ -59,9 +74,8 @@ describe("Today check-in line", () => {
         workspace={workspace()}
         tasks={[]}
         readOnly={false}
-        attentionCount={0}
+        tidyUpCount={4}
         checkIn={<p className="checkin-slot">line</p>}
-        onAttention={() => {}}
         onOverview={() => {}}
         onDone={() => true}
         onFinishedEarly={() => true}
@@ -76,5 +90,11 @@ describe("Today check-in line", () => {
     );
     expect(html.indexOf("checkin-slot")).toBeGreaterThan(-1);
     expect(html.indexOf("checkin-slot")).toBeLessThan(html.indexOf("Next thing · your choice"));
+    // Nothing to act on: one quiet line, no 0 badge, no empty box. Tidy-up is one quiet line.
+    expect(html).toContain("Today · nothing to act on");
+    expect(html).not.toContain("tp-count");
+    expect(html).not.toContain("tp-act-list");
+    expect(html).toContain("Tidy-up · 4 when you have a moment");
+    expect(html).not.toContain("Needs attention");
   });
 });

@@ -2,7 +2,10 @@ import React, { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ChevronRight, Info, Unlink } from "lucide-react";
 import { toast } from "sonner";
 import { adelaideTimestamp } from "../../../../shared/time";
-import { adelaideClock } from "../../domain/time";
+import { adelaideClock, DEFAULT_PLANNING, timeToMinutes } from "../../domain/time";
+import { actNowItems, nextCandidates, type ActItem, type Here } from "../../domain/todayTop";
+import { placesOf } from "../../domain/places";
+import type { UpkeepItem } from "../../domain/assets";
 import { poolTasks } from "../../domain/anchorPlanning";
 import {
   clockText,
@@ -28,10 +31,14 @@ interface Props {
   workspace: Workspace;
   tasks: Task[];
   readOnly: boolean;
-  attentionCount: number;
+  /** Tidy-up: review due, Link check, unplaced and the like (one quiet line). */
+  tidyUpCount: number;
+  /** Where the phone is, when location is on (for "You're at …" and "Near …"). */
+  here?: Here | null;
+  /** Open an upkeep item that's due (Assets). */
+  onUpkeep?: (item: UpkeepItem) => void;
   /** The weekday check-in line, shown at the top when a question is set. */
   checkIn?: ReactNode;
-  onAttention: () => void;
   onOverview: () => void;
   onDone: (id: string) => boolean;
   onFinishedEarly: (task: Task) => boolean;
@@ -47,6 +54,45 @@ interface Props {
   onOpenList?: (templateId: string) => void;
   /** "+ Add" on a Free row: capture something for today at this minute. */
   onAddAt?: (minute: number) => void;
+}
+
+/** One line behind each section's i (owner, 30 Nov 2026). */
+export const SECTION_INFO = {
+  act: "Only what you can do today: due or overdue, a booking that slipped, upkeep due, and tasks at the place you're at. Deal with them and it goes away.",
+  tidy: "Housekeeping that can wait: reviews due, Link check, tasks without a home and the like. Tap the line to see them in Overview.",
+  now: "A booking in progress or your focus timer. Shows only while something is running.",
+  next: "The one thing you've picked to do next. Until you pick, up to three that fit now are suggested, with why. They're in no order.",
+  anyTime: "Dated for today with no clock time. Do them whenever suits.",
+  day: "Your bookings in time order, with the red now line. Gaps over an hour show as Free.",
+} as const;
+
+/** A section label in plain words with its one-line explanation behind the i. */
+function SectionLabel({ title, info, count }: { title: string; info: string; count?: number }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <div className="tp-head">
+        <h2 className="tp-label">
+          {title}
+          {count !== undefined && count > 0 && <span className="tp-count">{count}</span>}
+        </h2>
+        <button
+          type="button"
+          className="tp-info-button"
+          aria-label={`What ${title.split(" · ")[0]} is`}
+          aria-expanded={open}
+          onClick={() => setOpen(v => !v)}
+        >
+          <Info size={18} aria-hidden="true" />
+        </button>
+      </div>
+      {open && (
+        <p className="tp-info" role="note">
+          {info}
+        </p>
+      )}
+    </>
+  );
 }
 
 export const TODAY_INFO =
@@ -217,7 +263,6 @@ function ListOffer({
 
 export default function TodayPlanView(p: Props) {
   const [clock, setClock] = useState(() => adelaideClock());
-  const [info, setInfo] = useState(false);
   const [picking, setPicking] = useState(false);
   const [pickId, setPickId] = useState<string | null>(null);
   const [pickDo, setPickDo] = useState("");
@@ -275,6 +320,44 @@ export default function TodayPlanView(p: Props) {
     );
 
   const pool = poolTasks(p.tasks, clock.date, minute);
+  const here = p.here ?? null;
+  const actItems = actNowItems(p.workspace, p.tasks, plan, clock.date, here);
+  const actIds = new Set(actItems.map(item => item.taskId).filter((id): id is string => Boolean(id)));
+  const candidates = nextCandidates({
+    plan,
+    pool,
+    places: placesOf(p.workspace),
+    here,
+    minute,
+    dayEnd: timeToMinutes((p.workspace.planning ?? DEFAULT_PLANNING).dayEnd),
+    exclude: actIds,
+  });
+  const openAct = (item: ActItem) => {
+    if (item.upkeep) {
+      p.onUpkeep?.(item.upkeep);
+      return;
+    }
+    const task = p.tasks.find(t => t.id === item.taskId);
+    if (!task) return;
+    if (item.kind === "slipped") {
+      // Its row below has Keep going / Move / Drop.
+      const row = document.querySelector(`[data-task-row="${CSS.escape(task.id)}"]`);
+      if (row) {
+        row.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+    }
+    p.onOpen(task);
+  };
+  /** One tap: a task with a first small action becomes the Next thing; otherwise ask for one. */
+  const pickCandidate = (task: Task) => {
+    if (task.nextAction.trim()) {
+      p.onChoose(task.id, "now", task.nextAction.trim());
+      return;
+    }
+    setPickId(task.id);
+    setPickDo("");
+  };
   const choose = (task: Task) => {
     const doAction = pickDo.trim() || task.nextAction.trim();
     if (!doAction) return;
@@ -436,7 +519,7 @@ export default function TodayPlanView(p: Props) {
     const row = e.row;
     const range = e.fixed && row.start !== null && row.end !== null ? `${clockText(row.start)}–${clockText(row.end)} · ${delta(e.minutes)}` : row.timeText;
     return (
-      <li key={`item:${row.task.id}`} className={`tp-ag-slot${e.past ? " tp-ag-past" : ""}`}>
+      <li key={`item:${row.task.id}`} data-task-row={row.task.id} className={`tp-ag-slot${e.past ? " tp-ag-past" : ""}`}>
         <span className="tp-ag-time">{row.start !== null ? clockText(row.start) : ""}</span>
         <div className="tp-ag-cell">
           <section
@@ -478,37 +561,41 @@ export default function TodayPlanView(p: Props) {
   return (
     <div className="tp">
       {p.checkIn}
-      {p.attentionCount > 0 && (
-        <button type="button" className="tp-attention" onClick={p.onAttention}>
-          <span>Needs attention ({p.attentionCount})</span>
-          <ChevronRight size={16} aria-hidden="true" />
+      {actItems.length > 0 ? (
+        <section className="tp-act" aria-label="Today · things to act on now">
+          <SectionLabel title="Today · things to act on now" info={SECTION_INFO.act} count={actItems.length} />
+          <ul className="tp-act-list">
+            {actItems.map(item => (
+              <li key={item.key}>
+                <button type="button" className="tp-act-item" onClick={() => openAct(item)}>
+                  <span className="tp-act-text">
+                    <span className="tp-act-title">{item.title}</span>
+                    <span className="tp-meta">{item.reason}</span>
+                  </span>
+                  <ChevronRight size={16} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : (
+        <p className="tp-quiet-line">Today · nothing to act on</p>
+      )}
+      {p.tidyUpCount > 0 && (
+        <button type="button" className="tp-tidy" onClick={p.onOverview}>
+          <span>Tidy-up · {p.tidyUpCount} when you have a moment</span>
+          <span className="tp-tidy-go">Overview <ChevronRight size={14} aria-hidden="true" /></span>
         </button>
       )}
 
       {plan.now.length > 0 && (
         <>
-          <h2 className="tp-label">Now</h2>
+          <SectionLabel title="Now · running at the moment" info={SECTION_INFO.now} />
           {plan.now.map(nowCard)}
         </>
       )}
 
-      <div className="tp-head">
-        <h2 className="tp-label">Next thing · your choice</h2>
-        <button
-          type="button"
-          className="tp-info-button"
-          aria-label="What Today shows"
-          aria-expanded={info}
-          onClick={() => setInfo(v => !v)}
-        >
-          <Info size={18} aria-hidden="true" />
-        </button>
-      </div>
-      {info && (
-        <p className="tp-info" role="note">
-          {TODAY_INFO}
-        </p>
-      )}
+      <SectionLabel title="Next thing · your choice" info={SECTION_INFO.next} />
       {next && !picking ? (
         <section className={rowClass(next)} aria-label="Next thing">
           <RowMain
@@ -543,6 +630,54 @@ export default function TodayPlanView(p: Props) {
                 Cancel
               </button>
             </>
+          ) : candidates.length > 0 ? (
+            <div className="tp-candidates">
+              <span className="tp-meta">You haven't chosen one. These fit now:</span>
+              <ul className="tp-candidate-list">
+                {candidates.map(c => (
+                  <li key={c.task.id} className="tp-candidate">
+                    <button type="button" className="tp-candidate-main" onClick={() => p.onOpen(c.task)}>
+                      <span className="tp-title">{c.task.title}</span>
+                      <span className="tp-meta">{c.reason}</span>
+                    </button>
+                    {pickId === c.task.id ? (
+                      <form
+                        className="tp-pick-form"
+                        onSubmit={event => {
+                          event.preventDefault();
+                          choose(c.task);
+                        }}
+                      >
+                        <label className="tp-meta" htmlFor={`cand-do-${c.task.id}`}>First small action</label>
+                        <input
+                          id={`cand-do-${c.task.id}`}
+                          value={pickDo}
+                          maxLength={500}
+                          onChange={e => setPickDo(e.target.value)}
+                          placeholder="e.g. Open the laptop"
+                          autoFocus
+                        />
+                        <div className="tp-actions">
+                          <button type="submit" className="tp-btn" disabled={p.readOnly || !pickDo.trim()}>
+                            Make it my Next thing
+                          </button>
+                          <button type="button" className="tp-btn" onClick={() => setPickId(null)}>
+                            Cancel
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <button type="button" className="tp-btn" disabled={p.readOnly} onClick={() => pickCandidate(c.task)}>
+                        Make it my Next thing
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <button type="button" className="tp-link" disabled={p.readOnly} onClick={() => setPicking(true)}>
+                Choose another…
+              </button>
+            </div>
           ) : (
             <div className="tp-next-empty">
               <span className="tp-meta">You haven't chosen one.</span>
@@ -556,7 +691,7 @@ export default function TodayPlanView(p: Props) {
 
       {plan.anyTime.length > 0 && (
         <>
-          <h2 className="tp-label">Any time today</h2>
+          <SectionLabel title="Any time today · no set time" info={SECTION_INFO.anyTime} />
           <ul className="tp-anytime">
             {plan.anyTime.map(row => (
               <li key={row.task.id} className={rowClass(row, "tp-anytime-row")}>
@@ -570,6 +705,7 @@ export default function TodayPlanView(p: Props) {
 
       <WeekStrip week={plan.week} />
 
+      <SectionLabel title="The day · in time order" info={SECTION_INFO.day} />
       {plan.agenda.length > 0 ? (
         <ol className="tp-agenda" aria-label="Today's agenda">
           {plan.agenda.map(e => {

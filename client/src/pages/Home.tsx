@@ -1,4 +1,5 @@
 import { placeRemindersOn } from "../domain/notifications";
+import { tidyUpCount } from "../domain/todayTop";
 import type { ReactNode } from "react";
 import LinkCheckView, { LINK_CHECK_INFO, linkCheckSpeech } from "../components/steadier/LinkCheckView";
 import { attentionCounts } from "../domain/attentionCount";
@@ -2328,7 +2329,12 @@ export default function Home() {
       },
     ];
   })();
-  const todayAttentionCount = attentionItems.reduce((sum, item) => sum + item.count, 0);
+  // Today › Tidy-up: the part of Needs attention that can wait (30 Nov 2026).
+  const todayTidyUp = (() => {
+    if (view !== "attention") return 0;
+    const clock = adelaideClock();
+    return tidyUpCount(attentionCounts(store.workspace, tasks, clock.date, clock.minutes, pendingDeleteCount));
+  })();
   return (
     <TaskListContext.Provider value={tasks}>
       <PhotoInputsProvider>
@@ -2685,7 +2691,9 @@ export default function Home() {
                     workspace={store.workspace}
                     tasks={tasks}
                     readOnly={store.readOnly}
-                    attentionCount={todayAttentionCount}
+                    tidyUpCount={todayTidyUp}
+                    here={location.position}
+                    onUpkeep={item => openAsset(item)}
                     checkIn={
                       <TodayCheckIn
                         workspace={store.workspace}
@@ -2697,10 +2705,6 @@ export default function Home() {
                         onOpenImperative={commandCentreOpenImperative}
                       />
                     }
-                    onAttention={() => {
-                      setTodayTab("overview");
-                      window.scrollTo({ top: 0 });
-                    }}
                     onOverview={() => {
                       setTodayTab("overview");
                       window.scrollTo({ top: 0 });

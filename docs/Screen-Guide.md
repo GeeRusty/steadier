@@ -20,12 +20,13 @@ Job: the parts that are on every page.
 
 ## Screen: Today
 
-Job: doing. Top to bottom: Now, Next thing, Any time today, the week, then the day in time order.
+Job: doing. Top to bottom: Check-in, Today · things to act on now, Tidy-up, Now, Next thing, Any time today, the week, then the day in time order. Each label has an i with one line.
 Get there: bottom bar › **Today** (1st). Or ☰ › **My life today**.
-- Check-in line (at the top, weekdays from 08:00 and 17:00, only when there's a question): tap it to answer, or tap **Later**. Stays here.
-- **Needs attention (n)**: under the check-in line. Opens Overview with its list. Leads to: Screen: Overview.
+- Check-in · one question (weekdays from 08:00 and 17:00, only when there's a question): the answers sit under it (**Done**, **Move**, **Later**; **Link it**, **Later**; or **Yes**, **Open**, **Later**). Stays here, except Move, Link it and Open, which open the item.
+- Today · things to act on now (n): each line opens its task (a slipped booking scrolls to its row; upkeep opens Assets & Upkeep). At zero: one quiet line.
+- Tidy-up · n: one quiet line. Leads to: Screen: Overview.
 - Now (only while something is running): the booked block in progress, and your focus timer if it's on a different task (both show, each labelled). Buttons: **Done** (ticks it off, stays here), **Finished early** on a booking, **Return to focus** on the focus card. Nothing running = no Now.
-- Next thing · your choice: the one you chose, with **Start** (starts the focus timer, stays here) and **Change**. None chosen: **Choose…**, tap a task, check its first small action, then **Make it my Next thing**. Stays here.
+- Next thing · your choice: the one you chose, with **Start** (starts the focus timer, stays here) and **Change**. None chosen: up to three suggestions with a reason each and **Make it my Next thing**; **Choose another…** opens the full list. Stays here.
 - Any time today: tasks dated today with no clock time. Tap the circle to tick one off, or the row to open it. Leads to: Sheet: Task.
 - Week strip: Mon–Sun with today highlighted and a grey mark for booked time. Display only.
 - Agenda: today's bookings in time order, with the red now line. Tap a row to open it (leads to Sheet: Task), or its circle to tick it off. Past and done rows are faded.
@@ -45,7 +46,7 @@ Get there: bottom bar › **Today** (1st). Or ☰ › **My life today**.
 ## Screen: Overview
 
 Job: seeing.
-Get there: bottom bar › **Overview** (2nd). Or tap **Needs attention (n)** on Today.
+Get there: bottom bar › **Overview** (2nd). Or tap **Tidy-up** on Today.
 - Needs attention rows (only rows above zero): **Review due** (leads to Screen: Review due), **Link check** (Screen: Link check), **Weekly review** (Screen: Weekly Review), **Sort (not set up)** (Screen: Sort), **Unplaced** (opens the unplaced list), **Upkeep due** (opens in place; each item leads to Screen: Assets & Upkeep), **Past due** and AI requests.
 - Next thing: your chosen one. The Pool under it has **Not now**, **Still on** and **Drop** on each task.
 - **Today**: booked count and free time, with a strip of the day. Leads to: Screen: Calendar.
