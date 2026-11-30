@@ -4,6 +4,8 @@ import type { Place, Task } from "../domain/types";
 import {
   arrivalSpeech,
   arrivals,
+  leavingSpeech,
+  type PlaceRing,
   type Position,
   type VisitState,
 } from "../domain/places";
@@ -12,6 +14,34 @@ import { systemNotify } from "./useReminders";
 
 const SETTINGS_KEY = "steadier.location.v1";
 const VISITS_KEY = "steadier.location.visits.v1";
+/** Set when the Android app reminds with Steadier closed; this page then stays quiet. */
+const BACKGROUND_KEY = "steadier.location.background.v1";
+
+export type BackgroundState = "on" | "off";
+
+export function readBackground(): BackgroundState {
+  try {
+    const raw = window.localStorage.getItem(BACKGROUND_KEY);
+    return raw && JSON.parse(raw).on === true ? "on" : "off";
+  } catch {
+    return "off";
+  }
+}
+export function writeBackground(state: BackgroundState) {
+  try {
+    window.localStorage.setItem(
+      BACKGROUND_KEY,
+      JSON.stringify({ on: state === "on" })
+    );
+  } catch {
+    // Without storage both may ring once; harmless.
+  }
+}
+
+/** The Android app's own location set-up screen (asks permissions, then returns). */
+export function backgroundLink(turnOn: boolean): string {
+  return `intent://location?${turnOn ? "on" : "off"}=1#Intent;scheme=steadier-widget;package=com.geerusty.steadier;end`;
+}
 
 export type LocationStatus =
   | "off"
@@ -31,6 +61,9 @@ export interface LocationControls {
   disable: () => void;
   /** One reading now (for "Near me" and "use my current location"). */
   locateOnce: () => Promise<Position | null>;
+  /** The Android app reminds in the background; this page then stays quiet. */
+  background: BackgroundState;
+  setBackground: (state: BackgroundState) => void;
 }
 
 type Speaker = { read: (text: string) => void; speechSupported: boolean };
@@ -126,26 +159,38 @@ export function useLocationReminders(
     if (!places.length) return;
     const result = arrivals(readVisits(), places, tasks, reading, Date.now());
     writeVisits(result.state);
-    if (!result.arrived.length) return;
+    // The phone's own reminder covers this visit; don't ring twice.
+    if (readBackground() === "on") return;
+    const rings: { title: string; ring: PlaceRing; speech: string }[] = [
+      ...result.arrived.map(ring => ({
+        title: `You're at ${ring.place.name}`,
+        ring,
+        speech: arrivalSpeech(ring.place, ring.tasks),
+      })),
+      ...result.left.map(ring => ({
+        title: `Leaving ${ring.place.name}`,
+        ring,
+        speech: leavingSpeech(ring.place, ring.tasks),
+      })),
+    ];
+    if (!rings.length) return;
     const settings = readToneSettings();
     if (settings.reminders) playTone("reminder", settings);
-    for (const { place, tasks: here } of result.arrived) {
+    for (const { title, ring } of rings) {
+      const here = ring.tasks;
       const body = here
         .slice(0, 3)
         .map(t => t.title)
         .join(" · ");
-      toast(`You're at ${place.name}`, {
+      toast(title, {
         description: here.length > 3 ? `${body} · +${here.length - 3}` : body,
         duration: 120_000,
         action: { label: "Open", onClick: () => onOpen(here[0].id) },
       });
       if (document.visibilityState !== "visible")
-        void systemNotify(`You're at ${place.name}`, body);
+        void systemNotify(title, body);
     }
-    if (settings.speak && voice.speechSupported) {
-      const first = result.arrived[0];
-      voice.read(arrivalSpeech(first.place, first.tasks));
-    }
+    if (settings.speak && voice.speechSupported) voice.read(rings[0].speech);
   }, []);
 
   // Watch while switched on and the page is open on screen.
@@ -225,5 +270,23 @@ export function useLocationReminders(
     setMessage("");
   }, []);
 
-  return { enabled, status, position, message, enable, disable, locateOnce };
+  const [background, setBackgroundState] = useState<BackgroundState>(() =>
+    readBackground()
+  );
+  const setBackground = useCallback((state: BackgroundState) => {
+    writeBackground(state);
+    setBackgroundState(state);
+  }, []);
+
+  return {
+    enabled,
+    status,
+    position,
+    message,
+    enable,
+    disable,
+    locateOnce,
+    background,
+    setBackground,
+  };
 }

@@ -5,6 +5,8 @@ import { attentionCounts, attentionTotal } from "../../client/src/domain/attenti
 import { reviewStatus } from "../../client/src/domain/review";
 import { readWeather, roundPoint, type WeatherReader } from "./weather";
 import { widgetSnapshot } from "../../client/src/domain/widget";
+import { placesSnapshot } from "../../client/src/domain/places";
+import { notificationSettings } from "../../client/src/domain/notifications";
 import { adelaideClock } from "../../client/src/domain/time";
 import { sdk } from "../_core/sdk";
 import { parseNear, searchPlaces } from "./placeSearch";
@@ -489,6 +491,32 @@ export function registerSteadierRoutes(
       response
         .status(200)
         .json(widgetSnapshot(workspace, workspace.tasks, date, minutes, now, { glance, weather }));
+    })
+  );
+
+  /**
+   * Places the phone watches with Steadier closed (2026-11-29). Widget key
+   * only; reads, never writes. The phone's position is never sent here.
+   */
+  app.get(
+    "/api/widget/places",
+    asyncRoute(async (request, response) => {
+      response.set("Cache-Control", "private, no-store");
+      let userId: number;
+      try {
+        userId = (
+          await authenticateCompassToken(repository, request.get("authorization"), new Date(), "widget")
+        ).userId;
+      } catch (error) {
+        if (error instanceof Error && error.name === "CompassAuthenticationError")
+          throw new HttpError(401, { code: "UNAUTHORIZED", message: "Reconnect the widget in Steadier: Backups & trial." });
+        throw error;
+      }
+      const record = await cloudRecordForUser(repository, userId);
+      const workspace = record.workspace;
+      response
+        .status(200)
+        .json(placesSnapshot(workspace, notificationSettings(workspace).quietHours));
     })
   );
 

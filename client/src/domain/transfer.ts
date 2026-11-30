@@ -815,6 +815,10 @@ function validateTask(value: unknown, label: string, requireV2 = false): Task {
   delete shapeRecord.photos;
   const hasLink = Object.prototype.hasOwnProperty.call(value, "link");
   delete shapeRecord.link;
+  const hasPlaceWhen = Object.prototype.hasOwnProperty.call(value, "placeWhen");
+  delete shapeRecord.placeWhen;
+  if (hasPlaceWhen && value.placeWhen !== "leave")
+    fail(`${label} placeWhen must be "leave" when present.`);
   // Removed fields (2026-11-12): older saves, backups and CSVs still load.
   // Important is dropped; a chosen Area is moved into the notes.
   delete shapeRecord.area;
@@ -950,6 +954,10 @@ function validateTask(value: unknown, label: string, requireV2 = false): Task {
       : {}),
     ...(hasPhotos ? { photos: validatePhotos(value.photos, label, fail) } : {}),
     ...(hasLink ? { link: validateLink(value.link, label, fail) } : {}),
+    // Leaving reminder (2026-11-29): kept only alongside a place.
+    ...(hasPlaceWhen && (baseShape === 5 || baseShape === 6)
+      ? { placeWhen: "leave" as const }
+      : {}),
   };
 }
 function notificationsField(value: unknown): NotificationSettings {

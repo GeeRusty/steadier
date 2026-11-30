@@ -12,6 +12,10 @@ import {
   parseCoordinates,
   removePlace,
   setTaskPlace,
+  setTaskPlaceWhen,
+  placeWhenOf,
+  placesSnapshot,
+  leavingSpeech,
   updatePlace,
   leaveByMinute,
   type VisitState,
@@ -213,5 +217,62 @@ describe("places", () => {
     const bad = JSON.parse(JSON.stringify(placed));
     bad.places[0].lat = 123;
     expect(() => validateWorkspace(bad)).toThrow();
+  });
+
+  it("rings leaving tasks as you go, arrival tasks as you come, each once per 30 minutes", () => {
+    const { workspace, place } = withBunnings([task("Buy screws"), task("Return trolley")]);
+    const [a, b] = workspace.tasks.map(t => setTaskPlace(t, place.id, workspace.places!));
+    const leaveTask = setTaskPlaceWhen(b, "leave", `${NOW}T10:00:00`);
+    expect(placeWhenOf(leaveTask)).toBe("leave");
+    expect(leaveTask.history.at(-1)!.text).toBe("Place reminder: as I leave.");
+    const tasks = [a, leaveTask];
+    const places = workspace.places!;
+    const far = { lat: BUNNINGS.lat + 0.02, lng: BUNNINGS.lng, accuracy: 10 };
+    const at = { ...BUNNINGS, accuracy: 10 };
+    let r = arrivals({}, places, tasks, at, 0);
+    expect(r.arrived.map(x => x.tasks.map(t => t.title))).toEqual([["Buy screws"]]);
+    expect(r.left).toEqual([]);
+    r = arrivals(r.state, places, tasks, far, 60_000);
+    expect(r.left.map(x => x.tasks.map(t => t.title))).toEqual([["Return trolley"]]);
+    expect(leavingSpeech(place, r.left[0].tasks)).toBe("Leaving Bunnings. Before you go: Return trolley.");
+    // Back in and out again within 30 minutes: quiet.
+    r = arrivals(r.state, places, tasks, at, 120_000);
+    r = arrivals(r.state, places, tasks, far, 180_000);
+    expect(r.arrived).toEqual([]);
+    expect(r.left).toEqual([]);
+    r = arrivals(r.state, places, tasks, at, ARRIVAL_COOLDOWN_MS + 200_000);
+    r = arrivals(r.state, places, tasks, far, ARRIVAL_COOLDOWN_MS + 260_000);
+    expect(r.left).toHaveLength(1);
+  });
+
+  it("keeps the leaving choice through save and load, and drops it with the place", () => {
+    const { workspace, place } = withBunnings([task("Return trolley")]);
+    const t = setTaskPlaceWhen(setTaskPlace(workspace.tasks[0], place.id, workspace.places!), "leave");
+    const loaded = validateWorkspace(JSON.parse(JSON.stringify({ ...workspace, tasks: [t] })));
+    expect(loaded.tasks[0].placeWhen).toBe("leave");
+    const unplaced = setTaskPlace(t, null, workspace.places!);
+    expect("placeWhen" in unplaced).toBe(false);
+    // Without a place, leave is meaningless; a stray value is ignored or refused.
+    expect(setTaskPlaceWhen(unplaced, "leave")).toBe(unplaced);
+    const bad = JSON.parse(JSON.stringify({ ...workspace, tasks: [{ ...t, placeWhen: "soon" }] }));
+    expect(() => validateWorkspace(bad)).toThrow();
+    const removed = removePlace(validateWorkspace(JSON.parse(JSON.stringify({ ...workspace, tasks: [t] }))), place.id);
+    expect("placeWhen" in removed.tasks[0]).toBe(false);
+  });
+
+  it("gives the phone places, open task titles and quiet hours, never under 100 m", () => {
+    const { workspace, place } = withBunnings([task("Buy screws"), task("Old", { state: "done" } as Partial<Task>)]);
+    const tasks = workspace.tasks.map(t => setTaskPlace(t, place.id, workspace.places!));
+    const snap = placesSnapshot({ ...workspace, tasks }, { on: true, from: "21:00", to: "07:00" });
+    expect(snap.version).toBe(1);
+    expect(snap.places).toHaveLength(1);
+    const entry = snap.places[0];
+    expect(entry.radius).toBeGreaterThanOrEqual(100);
+    expect(entry.arrive.titles).toEqual(["Buy screws"]);
+    expect(entry.arrive.firstTaskId).toBe(tasks[0].id);
+    expect(entry.leave).toEqual({ count: 0, titles: [], firstTaskId: null });
+    expect(snap.quietHours).toEqual({ on: true, from: "21:00", to: "07:00" });
+    // Nothing else from the workspace goes to the phone.
+    expect(Object.keys(entry).sort()).toEqual(["arrive", "id", "lat", "leave", "lng", "name", "radius"]);
   });
 });

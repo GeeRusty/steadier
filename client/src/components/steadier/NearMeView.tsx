@@ -24,7 +24,10 @@ import {
   updatePlace,
   TRAVEL_MINUTE_CHOICES,
 } from "../../domain/places";
-import type { LocationControls } from "../../hooks/useLocationReminders";
+import {
+  backgroundLink,
+  type LocationControls,
+} from "../../hooks/useLocationReminders";
 import type { VoiceControls } from "../../hooks/useVoice";
 import { privateJSON } from "../../lib/cloudApi";
 
@@ -47,6 +50,9 @@ interface Props {
   voice: VoiceControls;
   readOnly?: boolean;
 }
+
+const isAndroid =
+  typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
 
 function statusLine(location: LocationControls): string {
   switch (location.status) {
@@ -162,8 +168,25 @@ export default function NearMeView({
         <p className="small near-limit">
           Works while Steadier is open on screen, for example on the phone in
           the car. It plays your reminder tone, reads the tasks aloud and shows
-          a notice, once per visit.
+          a notice, once per visit. Tasks set to remind as you leave ring when
+          you go.
         </p>
+        {isAndroid && (
+          <div className="near-background">
+            <strong>With Steadier closed</strong>
+            <p className="small" role="status">
+              {location.background === "on"
+                ? "On. The Android app watches your places and shows a notice when you arrive or leave, even with Steadier closed. This page stays quiet so you don't get two."
+                : "The Android app can watch your places with Steadier closed. It needs the home screen widget connected and location allowed all the time. Your position stays on the phone."}
+            </p>
+            <a
+              className="button secondary"
+              href={backgroundLink(location.background !== "on")}
+            >
+              {location.background === "on" ? "Turn off" : "Set up"}
+            </a>
+          </div>
+        )}
         {location.message && (
           <p className="error" role="alert">
             {location.message}

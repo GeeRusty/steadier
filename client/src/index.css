@@ -12759,3 +12759,15 @@ a.nav-item { text-decoration: none; }
 .share-actions { display: flex; gap: 8px; margin-top: 8px; }
 .share-photo { display: flex; flex-direction: column; gap: 10px; }
 .share-photo-img { max-width: 100%; max-height: 240px; object-fit: contain; border-radius: 10px; border: 1px solid var(--tp-line); align-self: flex-start; }
+.place-when {
+  margin-top: 6px;
+}
+.near-background {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}

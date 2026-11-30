@@ -1,4 +1,8 @@
-import { setTaskPlace } from "../../domain/places";
+import {
+  placeWhenOf,
+  setTaskPlace,
+  setTaskPlaceWhen,
+} from "../../domain/places";
 import { ROLE_LABEL, taskRowIsLinked } from "../../domain/linkCheck";
 import { removeSmallStep } from "../../domain/smallSteps";
 import WhyLine from "./WhyLine";
@@ -1028,9 +1032,24 @@ export default function TaskEditor({
                 </option>
               ))}
             </select>
+            {draft.placeId && (
+              <div className="segmented place-when" role="group" aria-label="Remind me">
+                {(["arrive", "leave"] as const).map(when => (
+                  <button
+                    key={when}
+                    type="button"
+                    aria-pressed={placeWhenOf(draft) === when}
+                    className={placeWhenOf(draft) === when ? "on" : ""}
+                    onClick={() => setDraft(d => setTaskPlaceWhen(d, when))}
+                  >
+                    {when === "arrive" ? "When I arrive" : "As I leave"}
+                  </button>
+                ))}
+              </div>
+            )}
             <p className="small muted">
               {places.length
-                ? "Shown in Near me, and reminds you when you arrive while Steadier is open."
+                ? "Shown in Near me, and reminds you when you arrive or leave."
                 : "Save places such as Bunnings or Work in Near me, then pick one here."}
               {onManagePlaces && (
                 <>

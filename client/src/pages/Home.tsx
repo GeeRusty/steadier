@@ -855,6 +855,35 @@ export default function Home() {
       if (task) openTaskView(task);
     }
   );
+  // The Android app's location set-up returns /?background=on|off|denied|nokey.
+  const [backgroundReply] = useState(() => {
+    const value = new URLSearchParams(window.location.search).get("background");
+    return value && /^(on|off|denied|nokey|noplay)$/.test(value) ? value : null;
+  });
+  useEffect(() => {
+    if (!backgroundReply) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("background");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    setView("near");
+    if (backgroundReply === "on") {
+      location.setBackground("on");
+      toast("Place reminders now work with Steadier closed.");
+    } else {
+      location.setBackground("off");
+      toast(
+        backgroundReply === "off"
+          ? "Place reminders with Steadier closed are off."
+          : backgroundReply === "nokey"
+            ? "Connect the home screen widget first (Backups & trial), then try again."
+            : backgroundReply === "noplay"
+              ? "This phone can't watch places in the background (Google Play services is missing)."
+              : "Location wasn't allowed all the time, so reminders work only while Steadier is open."
+      );
+    }
+    // Only on first load: the reply is used once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [manualPlaceId, setManualPlaceId] = useState<string | null>(null);
   useEffect(() => {
     const focus = store.workspace.focus;

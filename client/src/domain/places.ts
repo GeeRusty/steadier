@@ -216,7 +216,7 @@ export function removePlace(
     places: placesOf(workspace).filter(p => p.id !== placeId),
     tasks: workspace.tasks.map(task => {
       if (task.placeId !== placeId) return task;
-      const { placeId: _drop, ...rest } = task;
+      const { placeId: _drop, placeWhen: _when, ...rest } = task;
       return {
         ...rest,
         updatedAt: stamp,
@@ -240,10 +240,11 @@ export function setTaskPlace(
   const stamp = stampFor(now);
   const place = placeId ? places.find(p => p.id === placeId) : undefined;
   if (placeId && !place) return task;
-  const { placeId: _old, ...rest } = task;
+  const { placeId: _old, placeWhen, ...rest } = task;
   return {
     ...rest,
     ...(place ? { placeId: place.id } : {}),
+    ...(place && placeWhen ? { placeWhen } : {}),
     updatedAt: stamp,
     history: [
       ...task.history,
@@ -264,9 +265,41 @@ export function prunePlaceLinks(workspace: Workspace): Workspace {
     ...workspace,
     tasks: workspace.tasks.map(t => {
       if (!t.placeId || ids.has(t.placeId)) return t;
-      const { placeId: _drop, ...rest } = t;
+      const { placeId: _drop, placeWhen: _when, ...rest } = t;
       return rest;
     }),
+  };
+}
+
+export type PlaceWhen = "arrive" | "leave";
+
+export function placeWhenOf(task: Pick<Task, "placeWhen">): PlaceWhen {
+  return task.placeWhen === "leave" ? "leave" : "arrive";
+}
+
+/** Ring on arrival (default) or as you leave; history notes the change. */
+export function setTaskPlaceWhen(
+  task: Task,
+  when: PlaceWhen,
+  now?: string
+): Task {
+  if (!task.placeId || placeWhenOf(task) === when) return task;
+  const stamp = stampFor(now);
+  const { placeWhen: _old, ...rest } = task;
+  return {
+    ...rest,
+    ...(when === "leave" ? { placeWhen: "leave" as const } : {}),
+    updatedAt: stamp,
+    history: [
+      ...task.history,
+      {
+        at: stamp,
+        text:
+          when === "leave"
+            ? "Place reminder: as I leave."
+            : "Place reminder: when I arrive.",
+      },
+    ],
   };
 }
 
@@ -276,6 +309,15 @@ function isOpen(task: Task): boolean {
 
 export function openTasksAt(tasks: Task[], placeId: string): Task[] {
   return tasks.filter(t => t.placeId === placeId && isOpen(t));
+}
+
+/** Open tasks at a place that ring on arrival, or as you leave. */
+export function openTasksFor(
+  tasks: Task[],
+  placeId: string,
+  when: PlaceWhen
+): Task[] {
+  return openTasksAt(tasks, placeId).filter(t => placeWhenOf(t) === when);
 }
 
 export interface NearGroup {
@@ -323,13 +365,25 @@ export function nearGroups(
 
 /** Per-place visit memory kept on the device. */
 export interface VisitState {
-  [placeId: string]: { inside: boolean; lastRang: number | null };
+  [placeId: string]: {
+    inside: boolean;
+    lastRang: number | null;
+    /** Last leaving reminder (2026-11-29); absent in older saved state. */
+    lastLeft?: number | null;
+  };
+}
+
+export interface PlaceRing {
+  place: Place;
+  tasks: Task[];
 }
 
 /**
  * Compare a new reading with saved places. A place "arrives" when you go
- * from outside (or unknown) to inside it, it has open tasks, and it has not
- * rung in the last 30 minutes. Leaving needs a clear margin so standing at
+ * from outside (or unknown) to inside it, it has open arrival tasks, and it
+ * has not rung on arrival in the last 30 minutes. It "leaves" when you go
+ * from inside to clearly outside and it has open leaving tasks (same 30
+ * minutes, counted separately). Leaving needs a clear margin so standing at
  * the edge does not ring repeatedly.
  */
 export function arrivals(
@@ -338,14 +392,17 @@ export function arrivals(
   tasks: Task[],
   position: Position,
   nowMs: number
-): { state: VisitState; arrived: { place: Place; tasks: Task[] }[] } {
+): { state: VisitState; arrived: PlaceRing[]; left: PlaceRing[] } {
   if (
     !Number.isFinite(position.accuracy) ||
     position.accuracy > MAX_USEFUL_ACCURACY
   )
-    return { state, arrived: [] };
+    return { state, arrived: [], left: [] };
   const next: VisitState = {};
-  const arrived: { place: Place; tasks: Task[] }[] = [];
+  const arrived: PlaceRing[] = [];
+  const left: PlaceRing[] = [];
+  const cooled = (at: number | null | undefined) =>
+    at === null || at === undefined || nowMs - at >= ARRIVAL_COOLDOWN_MS;
   for (const place of places) {
     const before = state[place.id] ?? { inside: false, lastRang: null };
     const slack = Math.min(position.accuracy, place.radius);
@@ -355,18 +412,23 @@ export function arrivals(
     else if (before.inside && distance > place.radius * 1.5 + slack)
       inside = false;
     let lastRang = before.lastRang;
+    let lastLeft = before.lastLeft ?? null;
     if (inside && !before.inside) {
-      const open = openTasksAt(tasks, place.id);
-      const cooled =
-        lastRang === null || nowMs - lastRang >= ARRIVAL_COOLDOWN_MS;
-      if (open.length && cooled) {
+      const open = openTasksFor(tasks, place.id, "arrive");
+      if (open.length && cooled(lastRang)) {
         arrived.push({ place, tasks: open });
         lastRang = nowMs;
       }
+    } else if (!inside && before.inside) {
+      const open = openTasksFor(tasks, place.id, "leave");
+      if (open.length && cooled(lastLeft)) {
+        left.push({ place, tasks: open });
+        lastLeft = nowMs;
+      }
     }
-    next[place.id] = { inside, lastRang };
+    next[place.id] = { inside, lastRang, lastLeft };
   }
-  return { state: next, arrived };
+  return { state: next, arrived, left };
 }
 
 export function arrivalSpeech(place: Place, tasks: Task[]): string {
@@ -375,4 +437,70 @@ export function arrivalSpeech(place: Place, tasks: Task[]): string {
   return tasks.length === 1
     ? `You're at ${place.name}. One thing here: ${names[0]}.`
     : `You're at ${place.name}. ${tasks.length} things here: ${names.join(", ")}${more}.`;
+}
+
+export function leavingSpeech(place: Place, tasks: Task[]): string {
+  const names = tasks.slice(0, 3).map(t => t.title);
+  const more = tasks.length > 3 ? `, and ${tasks.length - 3} more` : "";
+  return tasks.length === 1
+    ? `Leaving ${place.name}. Before you go: ${names[0]}.`
+    : `Leaving ${place.name}. ${tasks.length} things before you go: ${names.join(", ")}${more}.`;
+}
+
+/** Android watches places at no less than this (its geofences are unreliable below). */
+export const BACKGROUND_MIN_RADIUS = 100;
+/** Android's own limit on watched places per app. */
+export const BACKGROUND_MAX_PLACES = 100;
+/** Task titles sent per place and kind; the notice shows the first few. */
+const SNAPSHOT_TITLES = 6;
+
+export interface PlacesSnapshotEntry {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  /** The radius the phone watches: never under 100 m. */
+  radius: number;
+  arrive: { count: number; titles: string[]; firstTaskId: string | null };
+  leave: { count: number; titles: string[]; firstTaskId: string | null };
+}
+
+export interface PlacesSnapshot {
+  version: 1;
+  places: PlacesSnapshotEntry[];
+  quietHours: { on: boolean; from: string; to: string };
+}
+
+/**
+ * What the phone needs to remind with Steadier closed: saved places and the
+ * titles of their open tasks. Read only; nothing about the phone goes back.
+ */
+export function placesSnapshot(
+  workspace: Workspace,
+  quietHours: { on: boolean; from: string; to: string }
+): PlacesSnapshot {
+  const tasks = workspace.tasks;
+  const pick = (placeId: string, when: PlaceWhen) => {
+    const open = openTasksFor(tasks, placeId, when);
+    return {
+      count: open.length,
+      titles: open.slice(0, SNAPSHOT_TITLES).map(t => t.title.slice(0, 120)),
+      firstTaskId: open[0]?.id ?? null,
+    };
+  };
+  return {
+    version: 1,
+    places: placesOf(workspace)
+      .slice(0, BACKGROUND_MAX_PLACES)
+      .map(place => ({
+        id: place.id,
+        name: place.name,
+        lat: place.lat,
+        lng: place.lng,
+        radius: Math.max(BACKGROUND_MIN_RADIUS, place.radius),
+        arrive: pick(place.id, "arrive"),
+        leave: pick(place.id, "leave"),
+      })),
+    quietHours: { ...quietHours },
+  };
 }

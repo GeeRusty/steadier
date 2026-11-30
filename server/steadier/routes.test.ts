@@ -540,10 +540,22 @@ describe("Home screen widget key", () => {
     // Tests never reach the internet for weather.
     expect(snap.weather).toBeNull();
 
+    // Places for background reminders: same key, read only, refused without it.
+    expect((await fetch(`${baseUrl}/api/widget/places`)).status).toBe(401);
+    const places = await fetch(`${baseUrl}/api/widget/places`, { headers: bearer });
+    expect(places.status).toBe(200);
+    expect(places.headers.get("cache-control")).toContain("no-store");
+    const placesBody = await places.json();
+    expect(placesBody.version).toBe(1);
+    expect(Array.isArray(placesBody.places)).toBe(true);
+    expect(placesBody.quietHours).toMatchObject({ on: expect.any(Boolean) });
+    expect((await fetch(`${baseUrl}/api/widget/places`, { method: "POST", headers: bearer })).status).not.toBe(200);
+
     // The mic's key is made with it, works for neither the picture nor the connector.
     expect(voiceToken).toMatch(/^stdr_/);
     const mic = { authorization: `Bearer ${voiceToken}` };
     expect((await fetch(`${baseUrl}/api/widget/today`, { headers: mic })).status).toBe(401);
+    expect((await fetch(`${baseUrl}/api/widget/places`, { headers: mic })).status).toBe(401);
     expect((await fetch(`${baseUrl}/api/compass/context`, { headers: mic })).status).toBe(401);
 
     // Not a connector key: Compass context and MCP refuse it.
@@ -567,5 +579,6 @@ describe("Home screen widget key", () => {
     expect((await fetch(`${baseUrl}/api/widget/today`, { headers: bearer2 })).status).toBe(200);
     expect((await fetch(`${baseUrl}/api/steadier/widget-key`, { method: "DELETE", headers: writeHeaders })).status).toBe(200);
     expect((await fetch(`${baseUrl}/api/widget/today`, { headers: bearer2 })).status).toBe(401);
+    expect((await fetch(`${baseUrl}/api/widget/places`, { headers: bearer2 })).status).toBe(401);
   });
 });

@@ -13,8 +13,8 @@ android {
         applicationId "com.geerusty.steadier"
         minSdk 21
         targetSdk 34
-        versionCode 7
-        versionName "1.6"
+        versionCode 8
+        versionName "1.7"
         manifestPlaceholders = [hostName: host]
         resValue "string", "launchUrl", "https://${host}/"
         resValue "string", "assetStatements",
@@ -50,4 +50,6 @@ android {
 
 dependencies {
     implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.5.0"
+    // Place reminders with Steadier closed (geofencing).
+    implementation "com.google.android.gms:play-services-location:21.3.0"
 }

@@ -290,6 +290,11 @@ export interface Task {
    * set; older tasks are unchanged.
    */
   placeId?: string;
+  /**
+   * When the place reminder rings (2026-11-29): absent = on arrival,
+   * "leave" = as you leave. Only present on tasks with a place.
+   */
+  placeWhen?: "leave";
   /** Owner-confirmed source link for a generated obligation preparation task. */
   obligation?: TaskObligationOrigin;
   /** Photo references (2026-11-15). The files live on the server, never in the workspace. */
