@@ -348,12 +348,12 @@ export default function CalendarView({
 
   const allTimed = days.flatMap(d => d.timed);
   const dayStartHour = Math.floor(timeToMinutes(planning.dayStart) / 60);
-  const dayEndHour = Math.ceil(timeToMinutes(planning.dayEnd) / 60);
+  // Day runs midnight to midnight; the thumb strip reaches every hour (2026-11-30).
   const startHour = mode === "day"
-    ? dayStartHour
+    ? 0
     : Math.min(6, ...allTimed.map(i => Math.floor(i.start! / 60)));
   const endHour = mode === "day"
-    ? dayEndHour
+    ? 24
     : Math.max(23, ...allTimed.map(i => Math.ceil((i.start! + i.minutes!) / 60)));
   const pxPerMinute = mode === "day" ? 50 / 60 : PX_PER_MIN;
   const hours = Array.from(
@@ -366,7 +366,9 @@ export default function CalendarView({
   useEffect(() => {
     if (mode === "month" || !scrollRef.current) return;
     if (mode === "day") {
-      scrollRef.current.scrollTop = 0;
+      // Open at now (an hour back) today, else at the start of the planned day.
+      const target = anchor === today ? Math.max(0, clock.minutes - 60) : dayStartHour * 60;
+      scrollRef.current.scrollTop = target * pxPerMinute;
       return;
     }
     const target = dates.includes(today)
@@ -375,6 +377,34 @@ export default function CalendarView({
     scrollRef.current.scrollTop = (target - startHour * 60) * pxPerMinute;
     // Only when the visible range changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, dates[0]]);
+
+  // Day: the scroll box ends above the bottom bar, so 23:00 and 24:00 are
+  // reachable whatever sits above the calendar (a banner, say).
+  useEffect(() => {
+    if (mode !== "day") return;
+    const fit = () => {
+      const el = scrollRef.current;
+      if (!el) return;
+      const bar = document.querySelector<HTMLElement>(".mobile-bottom");
+      const barTop = bar && bar.offsetHeight > 0 ? bar.getBoundingClientRect().top : window.innerHeight;
+      const top = el.getBoundingClientRect().top + (document.scrollingElement?.scrollTop ?? 0);
+      const room = Math.floor(barTop - top - 12);
+      el.style.height = room >= 220 ? `${room}px` : "";
+      el.style.maxHeight = room >= 220 ? "none" : "";
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    const later = window.setTimeout(fit, 300);
+    return () => {
+      window.removeEventListener("resize", fit);
+      window.clearTimeout(later);
+      const el = scrollRef.current;
+      if (el) {
+        el.style.height = "";
+        el.style.maxHeight = "";
+      }
+    };
   }, [mode, dates[0]]);
 
   function step(direction: -1 | 1) {
@@ -942,8 +972,9 @@ export default function CalendarView({
   const timelineLabel = useCallback(() => {
     const el = scrollRef.current;
     if (!el) return "";
-    return hourLabel(startHour * 60 + el.scrollTop / pxPerMinute);
-  }, [startHour, pxPerMinute]);
+    const minutes = startHour * 60 + el.scrollTop / pxPerMinute;
+    return mode === "day" ? minutesToTime(Math.floor(minutes / 60) * 60) : hourLabel(minutes);
+  }, [startHour, pxPerMinute, mode]);
   const pageContentRef = useRef<HTMLDivElement>(null);
   const pageLabel = useCallback(() => {
     const box = pageContentRef.current;
@@ -1514,7 +1545,7 @@ export default function CalendarView({
                       top: (h - startHour) * 60 * pxPerMinute,
                     }}
                   >
-                    {mode === "day" ? minutesToTime(h * 60) : formatTime(minutesToTime(h * 60))}
+                    {mode === "day" ? (h === 24 ? "24:00" : minutesToTime(h * 60)) : formatTime(minutesToTime(h * 60))}
                   </span>
                 ))}
               </div>

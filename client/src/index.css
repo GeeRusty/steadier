@@ -10654,8 +10654,8 @@ button.project-outcome-map-goal:disabled {
 .v2-day-grid-head .timeline-day-head { min-height: 38px; padding: 3px 8px; }
 .v2-day-grid-head .day-head-button { color: var(--v2-text); font-size: 12px; font-weight: 700; }
 .v2-day-grid-body { background: var(--v2-card); }
-.v2-day-grid-body .hour-labels { width: 36px; }
-.v2-day-grid-body .hour-labels span { width: 36px; padding-right: 4px; color: var(--v2-muted); font-family: "JetBrains Mono", monospace; font-size: 9px; }
+.v2-day-grid-body .hour-labels { width: 48px; }
+.v2-day-grid-body .hour-labels span { width: 48px; padding-right: 6px; box-sizing: border-box; text-align: right; color: var(--v2-muted); font-family: "JetBrains Mono", monospace; font-size: 9px; }
 .v2-day-scroll { height: calc(100dvh - 245px); min-height: 260px; max-height: 550px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
 .v2-day-scroll .timeline-body { min-height: 550px; }
 .v2-day-column { overflow: hidden; background: var(--v2-card); }

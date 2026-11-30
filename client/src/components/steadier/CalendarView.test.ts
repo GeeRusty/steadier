@@ -54,7 +54,8 @@ describe("CalendarView anchor-only grids", () => {
     expect(markup).not.toContain("To add a booked anchor, tap an empty time.");
     expect(markup).toContain("Synthetic existing unbooked task");
     expect(markup).not.toContain("Synthetic existing unbooked task · 09:00");
-    expect(markup).toContain('style="top:50px">09:00</span>');
+    // Day runs midnight to midnight (2026-11-30): 09:00 sits 9 hours down.
+    expect(markup).toContain('style="top:450px">09:00</span>');
     expect(markup).not.toContain("time-block");
   });
 
@@ -181,12 +182,14 @@ describe("CalendarView anchor-only grids", () => {
     expect(markup).toContain("v2-free-block");
     expect(markup).toContain("calendar-deadline-point");
     expect(markup).toContain("hard deadline point at 16:30");
-    // Equal hour rows plus room for the last label (was 550px with a squashed last row).
-    expect(markup).toContain("height:570px");
+    // Midnight to midnight: 24 equal hour rows plus room for the 24:00 label.
+    expect(markup).toContain("height:1220px");
+    expect(markup).toContain('style="top:0">00:00</span>');
+    expect(markup).toContain(">24:00</span>");
     expect(markup).toContain("left:calc(0% + 8px + 0%);width:calc(100% - 8px)");
     expect(markup).toContain(">07:00</span>");
     expect(markup).toContain(">18:00</span>");
-    expect(markup).toContain('style="top:100px">09:00</span>');
+    expect(markup).toContain('style="top:450px">09:00</span>');
     expect(markup).toContain("Free ·");
     expect(markup).not.toContain("16:30–16:30");
     expect(markup).not.toContain("0 min");
