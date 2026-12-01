@@ -14,11 +14,9 @@ import {
   LATE_THRESHOLD_MINUTES,
   removePrerequisites,
   todayPlan,
-  type AgendaEntry,
   type Chip,
   type NowRow,
   type TodayRow,
-  type WeekDay,
 } from "../../domain/todayPlan";
 import type { Task, Workspace } from "../../domain/types";
 import CardDotsMark from "./CardDotsMark";
@@ -27,12 +25,30 @@ import { photosOf } from "../../domain/photos";
 import ListProgressMark, { hasListProgress } from "./ListProgressMark";
 import { attachedWithoutRun, newListRunId, startRun } from "../../domain/lists";
 
+/** One Tidy-up row: a plain name, a one-line subtitle, its count. */
+export interface TidyRow {
+  key: string;
+  label: string;
+  /** One line under the name saying what it is. */
+  sub: string;
+  count: number;
+  onOpen: () => void;
+}
+
 interface Props {
   workspace: Workspace;
   tasks: Task[];
   readOnly: boolean;
-  /** Tidy-up: review due, Not linked up, unplaced and the like (one quiet line). */
-  tidyUpCount: number;
+  /** Your day: the barrel at the top of the page. */
+  drum?: ReactNode;
+  /** Tidy-up rows above zero: Still right?, Not linked up, Weekly reset and the like. */
+  tidy: TidyRow[];
+  /** Under Tidy-up: requests from Claude or Grok waiting for your OK (renders nothing when there are none). */
+  afterTidy?: ReactNode;
+  /** The Pool under Next thing: the rest of what's ready, folded until asked. Gets the tasks already shown above, so nothing shows twice. */
+  pool?: (shownIds: string[]) => ReactNode;
+  /** All work, folded at the bottom of the page. */
+  allWork?: ReactNode;
   /** Where the phone is, when location is on (for "You're at …" and "Near …"). */
   here?: Here | null;
   /** Open an upkeep item that's due (Assets). */
@@ -41,7 +57,6 @@ interface Props {
   checkIn?: ReactNode;
   /** The task the check-in is asking about right now; left out of the Today list until answered or put off. */
   askingTaskId?: string | null;
-  onOverview: () => void;
   onDone: (id: string) => boolean;
   onFinishedEarly: (task: Task) => boolean;
   onStart: (task: Task) => void;
@@ -54,18 +69,16 @@ interface Props {
   onChoose: (taskId: string, when: string, doAction: string) => boolean;
   /** Open a list directly from a card's list progress. */
   onOpenList?: (templateId: string) => void;
-  /** "+ Add" on a Free row: capture something for today at this minute. */
-  onAddAt?: (minute: number) => void;
 }
 
 /** One line behind each section's i (owner, 30 Nov 2026). */
 export const SECTION_INFO = {
   act: "Only what you can do today: due or overdue, a booking that slipped, upkeep due, and tasks at the place you're at. Deal with them and it goes away.",
-  tidy: "Housekeeping that can wait: Still right?, Not linked up, Weekly reset, Not set up, No home yet and Waiting for your OK. Tap the line to see them in Overview.",
+  tidy: "Housekeeping that can wait: Still right?, Not linked up, Weekly reset, Not set up, No home yet and Waiting for your OK. Tap a row to deal with it.",
   now: "A booking in progress or your focus timer. Shows only while something is running.",
   next: "The one thing you've picked to do next. Until you pick, up to three that fit now are suggested, with why. They're in no order.",
   anyTime: "Dated for today with no clock time. Do them whenever suits.",
-  day: "Your bookings in time order, with the red now line. Gaps over an hour show as Free.",
+  day: "Roll the weeks, days and bookings; gaps over an hour show as Free with + Add. Day, Week and Month change the view under them. Everything rolls back to today after 4 seconds.",
 } as const;
 
 /** A section label in plain words with its one-line explanation behind the i. */
@@ -132,25 +145,6 @@ function DoneCircle({ done, title, disabled, onDone }: { done: boolean; title: s
   );
 }
 
-function WeekStrip({ week }: { week: WeekDay[] }) {
-  const most = Math.max(60, ...week.map(d => d.bookedMinutes));
-  return (
-    <ol className="tp-week" aria-label="This week's booked time">
-      {week.map(d => (
-        <li
-          key={d.date}
-          className={`tp-week-day${d.today ? " tp-week-today" : ""}`}
-          aria-current={d.today ? "date" : undefined}
-          aria-label={`${d.weekday} ${d.dayOfMonth}${d.bookedMinutes ? `, ${delta(d.bookedMinutes)} booked` : ", nothing booked"}`}
-        >
-          <span aria-hidden="true">{d.weekday}</span>
-          <b aria-hidden="true">{d.dayOfMonth}</b>
-          <span className="tp-week-mark" aria-hidden="true" style={{ width: d.bookedMinutes ? `${Math.max(6, Math.round((d.bookedMinutes / most) * 28))}px` : 0 }} />
-        </li>
-      ))}
-    </ol>
-  );
-}
 
 function Chips({ chips }: { chips: Chip[] }) {
   if (!chips.length) return null;
@@ -281,6 +275,8 @@ export default function TodayPlanView(p: Props) {
     [p.workspace, p.tasks, clock.date, clock.minutes]
   );
   const minute = clock.minutes;
+  const tidy = p.tidy.filter(row => row.count > 0);
+  const tidyTotal = tidy.reduce((sum, row) => sum + row.count, 0);
 
   const keep = (row: TodayRow) => {
     if (p.readOnly) return;
@@ -347,14 +343,6 @@ export default function TodayPlanView(p: Props) {
     }
     const task = p.tasks.find(t => t.id === item.taskId);
     if (!task) return;
-    if (item.kind === "slipped") {
-      // Its row below has Keep going / Move / Drop.
-      const row = document.querySelector(`[data-task-row="${CSS.escape(task.id)}"]`);
-      if (row) {
-        row.scrollIntoView({ behavior: "smooth", block: "center" });
-        return;
-      }
-    }
     p.onOpen(task);
   };
   /** One tap: a task with a first small action becomes the Next thing; otherwise ask for one. */
@@ -523,78 +511,67 @@ export default function TodayPlanView(p: Props) {
   // The next booking's leave by shows once, on its "in X min" row.
   const soonEntry = plan.agenda.find(e => e.kind === "soon");
   const soonId = soonEntry && soonEntry.kind === "soon" ? soonEntry.row.task.id : null;
-  const agendaItem = (e: Extract<AgendaEntry, { kind: "item" }>) => {
-    const row = e.row;
-    const range = e.fixed && row.start !== null && row.end !== null ? `${clockText(row.start)}–${clockText(row.end)} · ${delta(e.minutes)}` : row.timeText;
-    return (
-      <li key={`item:${row.task.id}`} data-task-row={row.task.id} className={`tp-ag-slot${e.past ? " tp-ag-past" : ""}`}>
-        <span className="tp-ag-time">{row.start !== null ? clockText(row.start) : ""}</span>
-        <div className="tp-ag-cell">
-          <section
-            className={["tp-ag-card", row.green ? "tp-green" : "", row.faded ? "tp-faded" : "", row.suggested ? "tp-suggested" : ""].filter(Boolean).join(" ")}
-            style={e.fixed ? { minHeight: `${agendaHeight(e.minutes)}px` } : undefined}
-            aria-label={`${row.task.title}${e.slipped ? ", slipped" : e.done ? ", done" : ""}`}
-          >
-            <button type="button" className="tp-ag-main" onClick={() => p.onOpen(row.task)}>
-              <span className="tp-ag-title">{row.task.title}</span>
-              <span className="tp-meta">{range}</span>
-              {signals(row, row.task.id !== soonId)}
-            </button>
-            <DoneCircle done={e.done} title={row.task.title} disabled={p.readOnly} onDone={() => p.onDone(row.task.id)} />
-          </section>
-          {e.slipped && (
-            <div className="tp-extra tp-ag-extra">
-              {e.again && <p className="tp-meta">Slipped again. It'll be in your Weekly reset if you leave it.</p>}
-              <div className={`tp-actions${e.again ? "" : " tp-actions--three"}`}>
-                {!e.again && (
-                  <button type="button" className="tp-btn" disabled={p.readOnly} onClick={() => keep(row)}>
-                    Keep going
-                  </button>
-                )}
-                <button type="button" className="tp-btn" disabled={p.readOnly} onClick={() => p.onMove(row.task)}>
-                  Move
-                </button>
-                <button type="button" className="tp-btn" disabled={p.readOnly} onClick={() => drop(row.task)}>
-                  Drop
-                </button>
-              </div>
-            </div>
-          )}
-          {!e.done && !e.slipped && row.blockedBy.length > 0 && <div className="tp-ag-extra">{blocked(row)}</div>}
-        </div>
-      </li>
-    );
-  };
-
   return (
     <div className="tp">
+      {p.drum}
       {p.checkIn}
+      <h2 className="tp-attention-title">Needs attention</h2>
       {actItems.length > 0 ? (
         <section className="tp-act" aria-label="Today · things to act on now">
           <SectionLabel title="Today · things to act on now" info={SECTION_INFO.act} count={actItems.length} />
           <ul className="tp-act-list">
-            {actItems.map(item => (
-              <li key={item.key}>
-                <button type="button" className="tp-act-item" onClick={() => openAct(item)}>
-                  <span className="tp-act-text">
-                    <span className="tp-act-title">{item.title}</span>
-                    <span className="tp-meta">{item.reason}</span>
-                  </span>
-                  <ChevronRight size={16} aria-hidden="true" />
-                </button>
-              </li>
-            ))}
+            {actItems.map(item => {
+              const slip = item.kind === "slipped" ? plan.slipped.find(r => r.task.id === item.taskId) : undefined;
+              return (
+                <li key={item.key}>
+                  <button type="button" className="tp-act-item" onClick={() => openAct(item)}>
+                    <span className="tp-act-text">
+                      <span className="tp-act-title">{item.title}</span>
+                      <span className="tp-meta">{item.reason}</span>
+                    </span>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                  {slip && (
+                    <div className="tp-actions tp-act-slip">
+                      <button type="button" className="tp-btn" disabled={p.readOnly} onClick={() => keep(slip)}>
+                        Keep going
+                      </button>
+                      <button type="button" className="tp-btn" disabled={p.readOnly} onClick={() => p.onMove(slip.task)}>
+                        Move
+                      </button>
+                      <button type="button" className="tp-btn" disabled={p.readOnly} onClick={() => drop(slip.task)}>
+                        Drop
+                      </button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </section>
       ) : (
         <p className="tp-quiet-line">Today · nothing to act on</p>
       )}
-      {p.tidyUpCount > 0 && (
-        <button type="button" className="tp-tidy" onClick={p.onOverview}>
-          <span>Tidy-up · {p.tidyUpCount} when you have a moment</span>
-          <span className="tp-tidy-go">Overview <ChevronRight size={14} aria-hidden="true" /></span>
-        </button>
+      {tidy.length > 0 ? (
+        <section className="tp-tidy-rows" aria-label="Tidy-up">
+          <SectionLabel title={`Tidy-up · ${tidyTotal} when you have a moment`} info={SECTION_INFO.tidy} />
+          <div className="ov-rows ov-tidy">
+            {tidy.map(row => (
+              <button key={row.key} type="button" className="ov-row" onClick={row.onOpen}>
+                <span className="ov-row-text">
+                  <span className="ov-row-label">{row.label}</span>
+                  <span className="ov-row-sub">{row.sub}</span>
+                </span>
+                <span className="ov-row-value">{row.count}</span>
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : (
+        <p className="tp-quiet-line">Tidy-up · nothing waiting</p>
       )}
+      {p.afterTidy}
 
       {plan.now.length > 0 && (
         <>
@@ -697,6 +674,12 @@ export default function TodayPlanView(p: Props) {
         </section>
       )}
 
+      {p.pool?.([
+        ...(next ? [next.task.id] : []),
+        ...candidates.map(c => c.task.id),
+        ...actItems.flatMap(item => (item.taskId ? [item.taskId] : [])),
+      ])}
+
       {plan.anyTime.length > 0 && (
         <>
           <SectionLabel title="Any time today · no set time" info={SECTION_INFO.anyTime} />
@@ -711,52 +694,7 @@ export default function TodayPlanView(p: Props) {
         </>
       )}
 
-      <WeekStrip week={plan.week} />
-
-      <SectionLabel title="The day · in time order" info={SECTION_INFO.day} />
-      {plan.agenda.length > 0 ? (
-        <ol className="tp-agenda" aria-label="Today's agenda">
-          {plan.agenda.map(e => {
-            if (e.kind === "item") return agendaItem(e);
-            if (e.kind === "now")
-              return (
-                <li key="now" className="tp-ag-nowline" role="img" aria-label={`Now ${clockText(e.minute)}`}>
-                  <span className="tp-ag-time">{clockText(e.minute)}</span>
-                  <span className="tp-ag-redline" />
-                </li>
-              );
-            if (e.kind === "free")
-              return (
-                <li key={`free:${e.start}`} className="tp-ag-slot">
-                  <span className="tp-ag-time" />
-                  <div className="tp-ag-cell">
-                    <div className="tp-ag-free">
-                      <span>Free · {delta(e.end - e.start)}</span>
-                      {p.onAddAt && (
-                        <button type="button" className="tp-ag-add" disabled={p.readOnly} onClick={() => p.onAddAt!(e.start)}>
-                          + Add
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </li>
-              );
-            return (
-              <li key={`soon:${e.row.task.id}`} className="tp-ag-slot">
-                <span className="tp-ag-time" />
-                <div className="tp-ag-cell">
-                  <p className="tp-ag-soon">
-                    {e.row.task.title} {inText(e.minutesUntil)}
-                    {e.row.leaveBy !== null && <span className="tp-meta"> · leave by {clockText(e.row.leaveBy)}</span>}
-                  </p>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      ) : (
-        <p className="tp-meta">Nothing booked today.</p>
-      )}
+      {p.allWork}
     </div>
   );
 }

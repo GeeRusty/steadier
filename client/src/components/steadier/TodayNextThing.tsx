@@ -36,10 +36,14 @@ interface Props {
   onOpenPastDue?: () => void;
   /** Optional read-only content between the primary Next thing and Pool cards. */
   afterNextThing?: React.ReactNode;
-  /** Overview keeps the Pool folded until asked. */
+  /** Today keeps the Pool folded until asked. */
   poolFolded?: boolean;
   /** Where the phone is, for distances on the place tag. */
   here?: Here | null;
+  /** Today shows its own Next thing above, so only the Pool is drawn here. */
+  poolOnly?: boolean;
+  /** Tasks already on the page (Next thing, its suggestions): left out of the Pool so nothing shows twice. */
+  hideIds?: string[];
 }
 
 export default function TodayNextThing({
@@ -57,6 +61,8 @@ export default function TodayNextThing({
   afterNextThing,
   poolFolded = false,
   here = null,
+  poolOnly = false,
+  hideIds = [],
 }: Props) {
   const [choosingId, setChoosingId] = useState<string | null>(null);
   const [editingSelected, setEditingSelected] = useState(false);
@@ -75,7 +81,7 @@ export default function TodayNextThing({
     ? available.find(task => task.id === workspace.nextThing?.taskId)
     : undefined;
   const parent = selected ? parentOf(tasks, selected) : undefined;
-  const candidates = available.filter(task => task.id !== selected?.id);
+  const candidates = available.filter(task => task.id !== selected?.id && !hideIds.includes(task.id));
   const threshold = passOverThreshold(workspace);
   const free = useMemo(
     () => freeNow(todayPlan(workspace, tasks, day, minute), minute, timeToMinutes((workspace.planning ?? DEFAULT_PLANNING).dayEnd)),
@@ -165,7 +171,7 @@ export default function TodayNextThing({
 
   return (
     <div className="today-next-pool v2-next-pool">
-      <V2FoldableCard
+      {!poolOnly && (<V2FoldableCard
         title="Next thing"
         storageKey="today-next-thing"
         defaultOpen
@@ -219,9 +225,9 @@ export default function TodayNextThing({
           )}
           {status && <p className="small" role="status">{status}</p>}
         </div>
-      </V2FoldableCard>
+      </V2FoldableCard>)}
 
-      {afterNextThing}
+      {!poolOnly && afterNextThing}
 
       <V2FoldableCard
         title="Pool"

@@ -1,23 +1,34 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { drumEntries, nowIndex, type DrumEntry } from "../../domain/dayDrum";
-import { adelaideClock, clockAmPm, minutesToTime } from "../../domain/time";
-import { widgetSnapshot, type WidgetSnapshot, type WidgetWeather } from "../../domain/widget";
+import { drumEntries, type DrumEntry } from "../../domain/dayDrum";
+import { adelaideClock, clockAmPm, DEFAULT_PLANNING, minutesToTime, shiftDays, timeToMinutes } from "../../domain/time";
+import { widgetSnapshot, type WidgetWeather } from "../../domain/widget";
+import {
+  barrelBookings,
+  barrelDates,
+  barrelWeeks,
+  bookedMinutes,
+  bookedText,
+  dayTitle,
+  freeGaps,
+  mondayIndex,
+  mondayOf,
+  monthCells,
+  monthTitle,
+  sameMonth,
+  shortDay,
+  weekDates,
+  weekLabel,
+} from "../../domain/dayBarrel";
 import type { Task, Workspace } from "../../domain/types";
 
 /** Row height in px; five rows show, the middle one is the slot. */
 const ROW = 44;
 const VISIBLE = 5;
-/** Rolls back to Now this long after the finger lets go. */
+/** Rolls back to today, Day and Now this long after the finger lets go (owner, 1 Dec 2026: everything rolls back). */
 export const DRUM_SNAP_BACK_MS = 4000;
 
 const clock = (m: number) => clockAmPm(minutesToTime(m));
 
-function dayTitle(date: string): string {
-  const [y, m, d] = date.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })
-    .format(new Date(Date.UTC(y, m - 1, d)))
-    .replace(",", "");
-}
 
 // ---------------------------------------------------------------------------
 // Weather for where the phone is (rounded to about 10 km before it leaves)
@@ -78,35 +89,53 @@ export function weatherLine(w: WidgetWeather, place: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// The day line
+// The day line: one day's bookings across the hours
 
-function DayLine({
-  snap,
-  day,
-  minute,
-  selected,
-}: {
-  snap: WidgetSnapshot;
-  day: number;
-  minute: number;
-  selected: DrumEntry | null;
-}) {
-  const items = snap.days[day]?.items ?? [];
+interface LineItem {
+  taskId: string;
+  start: number;
+  end: number;
+  likelyEnd?: number;
+  done?: boolean;
+  slipped?: boolean;
+  clash?: boolean;
+}
+
+function lineWindow(items: LineItem[], isToday: boolean, stripFrom: number, stripTo: number): [number, number] {
   let from = 7 * 60;
   let to = 21 * 60;
-  if (day === 0) {
-    from = snap.stripFrom;
-    to = snap.stripTo;
+  if (isToday) {
+    from = stripFrom;
+    to = stripTo;
   } else if (items.length) {
     from = Math.min(from, Math.floor(items[0].start / 60) * 60);
     to = Math.min(24 * 60, Math.max(to, Math.ceil(Math.max(...items.map(i => i.end)) / 60) * 60));
   }
   if (to <= from) to = from + 60;
+  return [from, to];
+}
+
+function DayLine({
+  items,
+  isToday,
+  minute,
+  from,
+  to,
+  label,
+  selected,
+}: {
+  items: LineItem[];
+  isToday: boolean;
+  minute: number;
+  from: number;
+  to: number;
+  label: string;
+  selected: { start: number | null; end: number | null } | null;
+}) {
   const pct = (m: number) => `${(Math.max(from, Math.min(to, m)) - from) / (to - from) * 100}%`;
   const step = to - from > 15 * 60 ? 180 : 120;
   const hours: number[] = [];
   for (let m = Math.ceil(from / 60) * 60; m <= to; m += 60) hours.push(m);
-  const label = snap.days[day]?.label ?? "Today";
   return (
     <div className="dd-line" role="img" aria-label={`${label}: ${items.length} booked`}>
       <div className="dd-hours" aria-hidden="true">
@@ -121,7 +150,7 @@ function DayLine({
           <span key={m} className="dd-tick" style={{ left: pct(m) }} />
         ))}
         {items.map(it => {
-          const end = Math.max(it.likelyEnd, it.start + 5);
+          const end = Math.max(it.likelyEnd ?? it.end, it.start + 5);
           return (
             <span
               key={`${it.taskId}-${it.start}`}
@@ -130,16 +159,35 @@ function DayLine({
             />
           );
         })}
-        {day === 0 && minute > from && <span className="dd-past" style={{ width: pct(minute) }} />}
+        {isToday && minute > from && <span className="dd-past" style={{ width: pct(minute) }} />}
         {selected?.start != null && selected.end != null && selected.end > selected.start && (
           <span
             className="dd-outline"
             style={{ left: pct(selected.start), width: `calc(${pct(selected.end)} - ${pct(selected.start)})` }}
           />
         )}
-        {day === 0 && minute >= from && minute <= to && <span className="dd-now" style={{ left: pct(minute) }} />}
+        {isToday && minute >= from && minute <= to && <span className="dd-now" style={{ left: pct(minute) }} />}
       </div>
     </div>
+  );
+}
+
+/** A small track for one day of the Week view: booked blocks between 7am and 9pm. */
+function MiniTrack({ items, isToday, minute }: { items: LineItem[]; isToday: boolean; minute: number }) {
+  const from = 7 * 60;
+  const to = 21 * 60;
+  const pct = (m: number) => ((Math.max(from, Math.min(to, m)) - from) / (to - from)) * 100;
+  return (
+    <span className="dd-mini" aria-hidden="true">
+      {items.map(it => (
+        <span
+          key={`${it.taskId}-${it.start}`}
+          className={`dd-mini-block${it.done ? " dd-block--done" : ""}`}
+          style={{ left: `${pct(it.start)}%`, width: `${Math.max(1.5, pct(Math.max(it.likelyEnd ?? it.end, it.start + 5)) - pct(it.start))}%` }}
+        />
+      ))}
+      {isToday && minute >= from && minute <= to && <span className="dd-mini-now" style={{ left: `${pct(minute)}%` }} />}
+    </span>
   );
 }
 
@@ -266,23 +314,63 @@ function Wheel({
 }
 
 // ---------------------------------------------------------------------------
-// The roller: days on the left, that day's bookings on the right
+// The barrel: Week · Day · Bookings, then Day | Week | Month
 
-/** The bookings for one day of the roller (no day headings: the left wheel names the day). */
+/** The bookings for one day of the roller (no day headings: the Day column names the day). */
 export function dayRows(entries: DrumEntry[], day: number): DrumEntry[] {
   return entries.filter(e => e.day === day && e.kind !== "heading");
+}
+
+type BarrelView = "day" | "week" | "month";
+
+/** One row of the Bookings column: a booking (or Now), a free gap, or nothing. */
+interface BookingRow {
+  key: string;
+  entry: DrumEntry | null;
+  free: { start: number; minutes: number } | null;
+  time: string;
+  title: string;
+  faded: boolean;
+  ticked: boolean;
+  kind: string;
+  taskId: string | null;
+  start: number | null;
+  end: number | null;
+}
+
+const freeText = (minutes: number) => {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m ? `${h}h ${m}m` : `${h}h`;
+};
+
+function freeRow(date: string, g: { start: number; minutes: number }): BookingRow {
+  return {
+    key: `free:${date}:${g.start}`,
+    entry: null,
+    free: g,
+    time: clock(g.start),
+    title: `Free · ${freeText(g.minutes)}`,
+    faded: false,
+    ticked: false,
+    kind: "free",
+    taskId: null,
+    start: g.start,
+    end: g.start + g.minutes,
+  };
 }
 
 export default function DayDrum({
   workspace,
   tasks,
   onOpenTask,
-  onCalendar,
+  onAddAt,
 }: {
   workspace: Workspace;
   tasks: Task[];
   onOpenTask: (taskId: string) => void;
-  onCalendar: () => void;
+  /** + Add on a free gap: capture something on that day at that minute. */
+  onAddAt?: (date: string, minute: number) => void;
 }) {
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -290,24 +378,104 @@ export default function DayDrum({
     return () => window.clearInterval(timer);
   }, []);
   const now = adelaideClock();
+  const today = now.date;
+  const planning = workspace.planning ?? DEFAULT_PLANNING;
+  const dayStart = timeToMinutes(planning.dayStart);
+  const dayEnd = timeToMinutes(planning.dayEnd);
   const snap = useMemo(
     () => widgetSnapshot(workspace, tasks, now.date, now.minutes, new Date()),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [workspace, tasks, now.date, now.minutes]
   );
   const entries = useMemo(() => drumEntries(snap, now.minutes), [snap, now.minutes]);
-  const todayHome = nowIndex(dayRows(entries, 0));
-  const [day, setDay] = useState(0);
-  const [centre, setCentre] = useState(todayHome);
-  const rows = useMemo(() => dayRows(entries, day), [entries, day]);
+  const dates = useMemo(() => barrelDates(today), [today]);
+  const weeks = useMemo(() => barrelWeeks(dates), [dates]);
+  const others = useMemo(
+    () => barrelBookings(workspace, tasks, today, dates.filter(d => d !== today)),
+    [workspace, tasks, today, dates]
+  );
+  const todayItems = snap.days[0]?.items ?? [];
+  const itemsFor = useCallback(
+    (date: string): LineItem[] => (date === today ? todayItems : others.get(date) ?? []),
+    [today, todayItems, others]
+  );
+
+  /** The Bookings column for a date: bookings, with free gaps of an hour or more from now on. */
+  const rowsFor = useCallback(
+    (date: string): BookingRow[] => {
+      if (date === today) {
+        const base: BookingRow[] = dayRows(entries, 0).map(e => ({
+          key: e.key,
+          entry: e,
+          free: null,
+          time: e.time,
+          title: e.title,
+          faded: e.faded,
+          ticked: e.ticked,
+          kind: e.kind,
+          taskId: e.taskId,
+          start: e.start,
+          end: e.end,
+        }));
+        const gaps = freeGaps(
+          todayItems.filter(i => !i.done).map(i => ({ start: i.start, end: Math.max(i.end, i.likelyEnd) })),
+          Math.max(dayStart, Math.ceil(now.minutes / 5) * 5),
+          dayEnd
+        );
+        const nowAt = base.findIndex(r => r.kind === "now");
+        for (const g of gaps) {
+          let at = base.findIndex((r, i) => i > nowAt && r.free === null && r.start !== null && r.start >= g.start);
+          if (at < 0) at = base.length;
+          base.splice(at, 0, freeRow(date, g));
+        }
+        return base;
+      }
+      const items = others.get(date) ?? [];
+      const rows: BookingRow[] = items.map(i => ({
+        key: `${date}:${i.taskId}:${i.start}`,
+        entry: null,
+        free: null,
+        time: clock(i.start),
+        title: i.title,
+        faded: i.done,
+        ticked: i.done,
+        kind: "item",
+        taskId: i.taskId,
+        start: i.start,
+        end: i.end,
+      }));
+      if (date > today) {
+        for (const g of freeGaps(items, dayStart, dayEnd)) {
+          let at = rows.findIndex(r => r.free === null && r.start !== null && r.start >= g.start);
+          if (at < 0) at = rows.length;
+          rows.splice(at, 0, freeRow(date, g));
+        }
+      }
+      return rows;
+    },
+    [today, entries, todayItems, others, dayStart, dayEnd, now.minutes]
+  );
+
+  const homeIndex = (rows: BookingRow[], date: string) => {
+    if (date === today) return Math.max(0, rows.findIndex(r => r.kind === "now"));
+    const first = rows.findIndex(r => r.free === null && r.taskId);
+    return first < 0 ? 0 : first;
+  };
+
+  const [date, setDate] = useState(today);
+  const [view, setView] = useState<BarrelView>("day");
+  const rows = useMemo(() => rowsFor(date), [rowsFor, date]);
+  const [centre, setCentre] = useState(() => homeIndex(rowsFor(today), today));
   const timer = useRef<number | null>(null);
   const touching = useRef(false);
   const weather = useLocalWeather();
 
   const backToNow = useCallback(() => {
-    setDay(0);
-    setCentre(nowIndex(dayRows(entries, 0)));
-  }, [entries]);
+    setDate(today);
+    setView("day");
+    setCentre(homeIndex(rowsFor(today), today));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [today, rowsFor]);
   const backRef = useRef(backToNow);
   backRef.current = backToNow;
 
@@ -325,81 +493,197 @@ export default function DayDrum({
   };
 
   // Stay on Now as the day moves on, unless a finger has rolled away.
+  const todayHome = homeIndex(rowsFor(today), today);
   useEffect(() => {
-    if (timer.current === null && !touching.current && day === 0) setCentre(todayHome);
-  }, [todayHome, day]);
+    if (timer.current === null && !touching.current && date === today && view === "day") setCentre(todayHome);
+  }, [todayHome, date, today, view]);
   useEffect(() => () => void (timer.current !== null && window.clearTimeout(timer.current)), []);
+  // A new day: start again from today.
+  useEffect(() => {
+    setDate(today);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [today]);
 
-  const pickDay = (i: number) => {
-    setDay(i);
-    setCentre(i === 0 ? todayHome : 0);
+  const pickDate = (next: string) => {
+    const d = next < dates[0] ? dates[0] : next > dates[dates.length - 1] ? dates[dates.length - 1] : next;
+    setDate(d);
+    setCentre(homeIndex(rowsFor(d), d));
+    armSnapBack();
+  };
+  const pickView = (next: BarrelView) => {
+    setView(next);
     armSnapBack();
   };
   const pickRow = (i: number) => {
     setCentre(i);
-    if (!(day === 0 && i === todayHome)) armSnapBack();
+    if (!(date === today && i === todayHome)) armSnapBack();
   };
   const tapRow = (i: number) => {
-    const e = rows[i];
-    if (i === centre && e?.taskId) {
-      onOpenTask(e.taskId);
-      return;
+    const r = rows[i];
+    if (i === centre && r) {
+      if (r.taskId) return onOpenTask(r.taskId);
+      if (r.free && onAddAt) return onAddAt(date, r.free.start);
     }
     pickRow(i);
   };
 
-  const selected = rows[Math.min(centre, rows.length - 1)] ?? null;
-  const dayLabel = snap.days[day]?.label ?? "Today";
+  const shown = rows.length ? rows : [{ key: "none", entry: null, free: null, time: "", title: "Nothing booked", faded: true, ticked: false, kind: "item", taskId: null, start: null, end: null } as BookingRow];
+  const at = Math.min(centre, Math.max(0, shown.length - 1));
+  const selected = shown[at] ?? null;
+  const isToday = date === today;
+  const items = itemsFor(date);
+  const [from, to] = lineWindow(items, isToday, snap.stripFrom, snap.stripTo);
+  const weekIndex = Math.max(0, weeks.indexOf(mondayOf(date)));
+  const dayIndex = Math.max(0, dates.indexOf(date));
+  const inRange = (d: string) => d >= dates[0] && d <= dates[dates.length - 1];
+
+  /** Tap on the day line: a booking opens; a gap adds something there (today and later). */
+  const tapLine = (event: React.MouseEvent<HTMLButtonElement>) => {
+    const track = event.currentTarget.querySelector(".dd-track");
+    if (!track) return;
+    const box = track.getBoundingClientRect();
+    const x = Math.min(1, Math.max(0, (event.clientX - box.left) / Math.max(1, box.width)));
+    const minute = Math.round(from + x * (to - from));
+    const hit = items.find(i => minute >= i.start && minute <= Math.max(i.likelyEnd ?? i.end, i.start + 10));
+    if (hit) return onOpenTask(hit.taskId);
+    if (onAddAt && date >= today && (!isToday || minute >= now.minutes)) onAddAt(date, Math.round(minute / 15) * 15);
+  };
+
   return (
     <section className="dd" aria-label="Your day">
       <div className="dd-head">
-        <h2 className="tp-label dd-title">Your day · {dayTitle(snap.days[day]?.date ?? now.date)}</h2>
-        {weather?.weather && <span className="dd-weather">{weatherLine(weather.weather, weather.place)}</span>}
+        <h2 className="tp-label dd-title">Your day · {dayTitle(date)}</h2>
+        {isToday && weather?.weather && <span className="dd-weather">{weatherLine(weather.weather, weather.place)}</span>}
       </div>
-      <button type="button" className="dd-line-button" onClick={onCalendar} aria-label="Open Calendar">
-        <DayLine snap={snap} day={day} minute={now.minutes} selected={selected} />
-      </button>
-      <div className="dd-wheels">
+      <div className="dd-wheels dd-wheels--three">
+        <Wheel
+          className="dd-weeks"
+          rows={weeks.map(w => ({ key: w, label: weekLabel(w, today), content: <span className="dd-text">{weekLabel(w, today)}</span> }))}
+          index={weekIndex}
+          onIndex={i => pickDate(shiftDays(weeks[i], mondayIndex(date)))}
+          onTap={i => pickDate(shiftDays(weeks[i], mondayIndex(date)))}
+          onTouch={onTouch}
+          label="Weeks. Roll to jump a week; it returns to this week after 4 seconds."
+        />
         <Wheel
           className="dd-days"
-          rows={snap.days.map((d, i) => ({ key: d.date, label: d.label, content: <span className="dd-text">{d.label}</span>, className: i === 0 ? "dd-row--now" : undefined }))}
-          index={day}
-          onIndex={pickDay}
-          onTap={pickDay}
+          rows={dates.map(d => ({
+            key: d,
+            label: d === today ? `${shortDay(d)}, today` : shortDay(d),
+            className: d === today ? "dd-row--now" : undefined,
+            content: (
+              <span className="dd-text dd-daytext">
+                {shortDay(d)}
+                {d === today && <span className="dd-sub">Today</span>}
+              </span>
+            ),
+          }))}
+          index={dayIndex}
+          onIndex={i => pickDate(dates[i])}
+          onTap={i => pickDate(dates[i])}
           onTouch={onTouch}
           label="Days. Roll to change day; it returns to today after 4 seconds."
         />
         <Wheel
           className="dd-items"
-          rows={(rows.length ? rows : [{ key: "none", kind: "item" as const, day, time: "", title: "Nothing booked", faded: true } as DrumEntry]).map(e => ({
-            key: e.key,
-            faded: e.faded,
-            className: `dd-row--${e.kind}`,
-            label: [e.time, e.ticked ? "done" : "", e.title].filter(Boolean).join(" "),
+          rows={shown.map(r => ({
+            key: r.key,
+            faded: r.faded,
+            className: `dd-row--${r.kind}`,
+            label: r.free ? `${r.time} ${r.title}. Tap again to add something then.` : [r.time, r.ticked ? "done" : "", r.title].filter(Boolean).join(" "),
             content: (
               <>
-                <span className="dd-time">{e.time}</span>
+                <span className="dd-time">{r.time}</span>
                 <span className="dd-text">
-                  {e.ticked && <span aria-hidden="true">✓ </span>}
-                  {e.title}
+                  {r.ticked && <span aria-hidden="true">✓ </span>}
+                  {r.title}
                 </span>
+                {r.free && onAddAt && <span className="dd-add">+ Add</span>}
               </>
             ),
           }))}
-          index={Math.min(centre, Math.max(0, rows.length - 1))}
+          index={at}
           onIndex={pickRow}
           onTap={tapRow}
           onTouch={onTouch}
-          label={`${dayLabel}'s bookings. Roll to look earlier or later; it returns to now after 4 seconds.`}
+          label={`${shortDay(date)}'s bookings and free time. Roll to look earlier or later; it returns to now after 4 seconds.`}
         />
       </div>
       <div className="dd-detail" aria-live="polite">
-        {selected?.meta && <span>{selected.meta}</span>}
-        {selected?.chip && (
-          <span className={`tp-chip${selected.chip.red ? " tp-chip--red" : ""}`}>{selected.chip.text}</span>
+        {selected?.entry?.meta && <span>{selected.entry.meta}</span>}
+        {selected?.entry?.chip && (
+          <span className={`tp-chip${selected.entry.chip.red ? " tp-chip--red" : ""}`}>{selected.entry.chip.text}</span>
         )}
-        {selected?.leave && <span className={selected.leaveRed ? "dd-leave--red" : undefined}>{selected.leave}</span>}
+        {selected?.entry?.leave && <span className={selected.entry.leaveRed ? "dd-leave--red" : undefined}>{selected.entry.leave}</span>}
+        {selected?.free && onAddAt && <span>Tap it again to add something then</span>}
       </div>
+
+      <div className="segmented dd-views" role="group" aria-label="Day, Week or Month">
+        {(["day", "week", "month"] as const).map(v => (
+          <button key={v} type="button" className={view === v ? "on" : ""} aria-pressed={view === v} onClick={() => pickView(v)}>
+            {v === "day" ? "Day" : v === "week" ? "Week" : "Month"}
+          </button>
+        ))}
+      </div>
+
+      {view === "day" && (
+        <button type="button" className="dd-line-button" onClick={tapLine} aria-label={`${dayTitle(date)} timeline: tap a booking to open it, or a gap to add something there`}>
+          <DayLine items={items} isToday={isToday} minute={now.minutes} from={from} to={to} label={dayTitle(date)} selected={selected} />
+        </button>
+      )}
+
+      {view === "week" && (
+        <ul className="dd-week" aria-label={`Week of ${dayTitle(mondayOf(date))}`}>
+          {weekDates(date).map(d => {
+            const its = itemsFor(d);
+            return (
+              <li key={d}>
+                <button
+                  type="button"
+                  className={`dd-week-row${d === date ? " is-picked" : ""}${d === today ? " is-today" : ""}`}
+                  aria-pressed={d === date}
+                  disabled={!inRange(d)}
+                  onClick={() => pickDate(d)}
+                >
+                  <span className="dd-week-day">{shortDay(d)}</span>
+                  <MiniTrack items={its} isToday={d === today} minute={now.minutes} />
+                  <span className="dd-week-total">{bookedText(bookedMinutes(its))}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {view === "month" && (
+        <div className="dd-month" aria-label={monthTitle(date)}>
+          <p className="dd-month-title">{monthTitle(date)}</p>
+          <div className="dd-month-grid" aria-hidden="true">
+            {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(w => (
+              <span key={w} className="dd-month-wd">{w}</span>
+            ))}
+          </div>
+          <div className="dd-month-grid">
+            {monthCells(date).map(d => {
+              const booked = bookedMinutes(itemsFor(d));
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  className={`dd-month-cell${d === date ? " is-picked" : ""}${d === today ? " is-today" : ""}${sameMonth(d, date) ? "" : " is-other"}`}
+                  aria-pressed={d === date}
+                  aria-label={`${dayTitle(d)}${d === today ? ", today" : ""}: ${booked ? `${bookedText(booked)} booked` : "nothing booked"}`}
+                  disabled={!inRange(d)}
+                  onClick={() => pickDate(d)}
+                >
+                  <span>{Number(d.slice(8, 10))}</span>
+                  <span className="dd-month-bar" style={{ width: booked ? `${Math.min(100, Math.max(15, (booked / 480) * 100))}%` : 0 }} />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

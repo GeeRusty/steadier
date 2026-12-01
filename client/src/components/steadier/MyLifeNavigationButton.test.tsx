@@ -21,7 +21,7 @@ describe("My Life slide-out navigation", () => {
     expect(open).toContain('aria-expanded="true"');
   });
 
-  it("keeps five bottom tabs", () => {
-    expect(MOBILE_QUICK_NAV_IDS).toEqual(["attention", "all", "calendar", "projects"]);
+  it("keeps three bottom tabs: Today, Calendar, Projects", () => {
+    expect(MOBILE_QUICK_NAV_IDS).toEqual(["attention", "calendar", "projects"]);
   });
 });

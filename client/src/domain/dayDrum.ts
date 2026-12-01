@@ -1,5 +1,5 @@
 /**
- * The day drum on Overview: the same picture as the home screen widget (one
+ * The day drum on Today (Your day): the same picture as the home screen widget (one
  * widgetSnapshot, built by the same rules as Today), laid out as one column
  * the owner rolls with a finger. Read only.
  *

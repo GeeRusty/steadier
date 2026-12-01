@@ -13,53 +13,40 @@ Job: the parts that are on every page.
 - ⋮ › **Notifications** opens the phone notifications panel (Sheet: Notifications).
 - **App options** (bottom of the ☰ menu) opens App: **Flag** (the No home yet list), **Connection**, and on Today **Say intention**, **Re-anchor** and **Backups**. Elsewhere it has **Speak** instead.
 - The **i** (right side, under the header) opens "What this page is for", the page's explanation. Tap it again to fold it. Stays here.
-- Bottom bar, left to right: **Today**, **Overview**, **All work**, **Calendar**, **Projects**. Leads to: that screen.
+- Bottom bar, left to right: **Today**, **Calendar**, **Projects**. Leads to: that screen. (Overview is part of Today; All work is folded at the bottom of Today.)
 - **+** (bottom right, in the bar): tap to capture by typing, hold to talk to the voice assistant. Leads to: Sheet: Capture.
 - Older pages (those with "My life /" and the page name at the top) have no ⋮: their Theme switch is in the top bar.
 - Back: the device back button, or the page's own back link (for example **All lists** or **All assets**).
 
 ## Screen: Today
 
-Job: doing. Top to bottom: Check-in, Today · things to act on now, Tidy-up, Now, Next thing, Any time today, the week, then the day in time order. Each label has an i with one line.
+Job: doing and seeing. Top to bottom: Your day, Check-in, Needs attention (Today · things to act on now, Tidy-up), Now, Next thing, Pool, Any time today, then All work folded at the bottom. Each label has an i with one line.
 Get there: bottom bar › **Today** (1st). Or ☰ › **My life today**.
+- Your day (top): three rolling columns. Left: weeks (**This week**, then the Monday's date). Middle: days with the weekday, such as "Tue 1", and **Today** under today. Right: that day's bookings, with gaps of an hour or more as **Free · 2h 15m** and **+ Add**. Roll a column, or tap a row to move it into the slot. Tap the booking in the slot to open it (leads to Sheet: Task); tap a free row in the slot to add something then (leads to Sheet: Capture). Four seconds after you let go, everything rolls back to today, **Day** and Now.
+- Under the columns: **Day**, **Week**, **Month**. Day: the hour line for that day; tap a booking to open it or a gap to add there. Week: the seven days, each with its booked blocks and hours; tap a day to go to it. Month: the month, a bar under each date for how much is booked; tap a date to go to it. Stays here.
 - Check-in · one question (weekdays from 08:00 and 17:00, only when there's a question): the answers sit under it (**Done**, **Move**, **Later**; **Link it**, **Later**; or **Yes**, **Open**, **Later**). Stays here, except Move, Link it and Open, which open the item.
-- Today · things to act on now (n): each line opens its task (a slipped booking scrolls to its row; upkeep opens Assets & Upkeep). At zero: one quiet line.
-- Tidy-up · n: one quiet line. Leads to: Screen: Overview.
+- **Needs attention**, in two parts:
+  - Today · things to act on now (n): due today, overdue, a booking that slipped, upkeep due, and tasks at the place you're at, each with its reason. Each line opens its task (upkeep opens Assets & Upkeep). A slipped booking has **Keep going** (stretches today's block to its likely finish, stays here), **Move** (leads to Sheet: Task editor) and **Drop** (off today, kept in All work) under it. At zero: one quiet line.
+  - Tidy-up: rows above zero, each with a one-line subtitle: **Still right?** (Screen: Still right?), **Not linked up** (Screen: Not linked up), **Weekly reset** (Screen: Weekly reset), **Not set up** (Screen: Not set up), **No home yet** (opens the No home yet list) and **Waiting for your OK** (delete requests from Claude or Grok, just below).
 - Now (only while something is running): the booked block in progress, and your focus timer if it's on a different task (both show, each labelled). Buttons: **Done** (ticks it off, stays here), **Finished early** on a booking, **Return to focus** on the focus card. Nothing running = no Now.
 - Next thing · your choice: the one you chose, with **Start** (starts the focus timer, stays here) and **Change**. None chosen: up to three suggestions with a reason each and **Make it my Next thing**; **Choose another…** opens the full list. Stays here.
-- Any time today: tasks dated today with no clock time. Tap the circle to tick one off, or the row to open it. Leads to: Sheet: Task.
-- Week strip: Mon–Sun with today highlighted and a grey mark for booked time. Display only.
-- Agenda: today's bookings in time order, with the red now line. Tap a row to open it (leads to Sheet: Task), or its circle to tick it off. Past and done rows are faded.
-- A row such as "Comwireit Cleaning in 1h 22m" sits above the next booking, with "leave by 10:35" in grey at a saved place that has an Allow to get there time.
-- **Free · 2h 15m** rows mark gaps of over an hour. **+ Add** opens capture with "today at" and that time filled in. Leads to: Sheet: Capture.
+- **Pool** (folded under Next thing): the rest of what's ready, never a task already shown above. Tap a task to choose it as your Next thing. Each task shows only the tags that apply. Stays here.
+- Any time today · no set time: tasks dated today with no clock time. Tap the circle to tick one off, or the row to open it. Leads to: Sheet: Task.
+- **All work** · n open (bottom, folded): tap to open the full list. Leads to: stays here (see Screen: All work).
 - A list chip such as "Packing 3/7" opens that list. Leads to: Screen: Lists.
-- Slipped row (past its likely finish, in the agenda): **Keep going** (stretches today's block to its likely finish, stays here), **Move** (opens the task to change its time, leads to Sheet: Task editor), **Drop** (off today, kept in All work).
 - Blocked row: **Move it** or **Remove prerequisite**.
 
 ### Walk: Move today's block
-- Step 1. On Today, tap the block's row. You should see its task sheet slide up.
+- Step 1. On Today, roll the bookings column (right, under Your day) until the block sits in the slot, then tap it. You should see its task sheet slide up.
 - Step 2. Tap **Edit** at the bottom of the sheet. You should see the task editor.
 - Step 3. Find **When**. Either type the new time in plain words, for example "today 3pm", or change **Start** (and **Day** for another day).
 - Step 4. Wait for **Saved** at the bottom, then tap **Close**. You should be back on Today with the block at its new time.
-- If the block has already slipped, its row shows **Move**: tap it to go straight to step 3, or tap **Keep going** to stretch it instead.
-
-## Screen: Overview
-
-Job: seeing.
-Get there: bottom bar › **Overview** (2nd). Or tap **Tidy-up** on Today.
-- **Your day** (top): the day line, then two rolling columns. Left: the days (today and the next three). Right: that day's bookings. Four seconds after you let go, both roll back to today and Now. Tap the booking in the slot to open it. Tap the day line for Screen: Calendar.
-- **Needs attention**, in two parts, as on Today:
-  - **Today · things to act on now**: due today, overdue, a booking that slipped, upkeep due, and tasks at the place you're at, each with its reason. One quiet line at zero. A task opens Sheet: Task; upkeep opens Screen: Assets & Upkeep.
-  - **Tidy-up**: rows above zero, each with a one-line subtitle: **Still right?** (Screen: Still right?), **Not linked up** (Screen: Not linked up), **Weekly reset** (with when it's due; Screen: Weekly reset), **Not set up** (Screen: Not set up), **No home yet** (opens the No home yet list) and **Waiting for your OK** (delete requests from Claude or Grok, just below).
-- Next thing: your chosen one. The Pool under it has **Not now**, **Still on** and **Drop** on each task. Each task shows only the tags that apply: how it fits your free time, its place (with distance when location is on) and the Imperative it serves; a green bar marks Imperative work.
-- **Active projects**: up to three, then All projects. Leads to: Screen: Projects.
-- **On hold & waiting**: **On hold** and **Waiting and blocked**.
-- **Your Compass**: **Imperatives** (Screen: Compass map), Pillars, Front of Mind (Screen: Front of Mind) and Movement.
+- If the block has already slipped, it's listed under Today · things to act on now with **Move**: tap it to go straight to step 3, or tap **Keep going** to stretch it instead.
 
 ## Screen: All work
 
 Job: finding any task.
-Get there: bottom bar › **All work** (3rd). Or ☰ › **All work**.
+Get there: Today › **All work** at the bottom (tap to open it). Or ☰ › **All work**, or the search button at the top; both open it on Today.
 - Search box (top): type to find a task. Stays here.
 - Filter (next to search): one filter, for example **Someday** or **Waiting**. Stays here.
 - Group headings (by project, then **No project**): tap to fold or open.
@@ -69,7 +56,7 @@ Get there: bottom bar › **All work** (3rd). Or ☰ › **All work**.
 ## Screen: Calendar
 
 Job: when.
-Get there: bottom bar › **Calendar** (4th). Or ☰ › **Calendar**. Or tap the day strip on Overview.
+Get there: bottom bar › **Calendar** (2nd). Or ☰ › **Calendar**. 
 - **Day**, **Week**, **Board** (top): switch the view. Stays here.
 - Arrows either side of the date: previous or next day or week. **Today** jumps back to today.
 - A block: opens its task. Leads to: Sheet: Task.
@@ -79,9 +66,16 @@ Get there: bottom bar › **Calendar** (4th). Or ☰ › **Calendar**. Or tap th
 
 ## Screen: Projects
 
-Job: the projects themselves.
-Get there: bottom bar › **Projects** (5th). Or ☰ › **Project Outcomes**.
-- A project row: opens the project page. Leads to: Screen: Project page.
+Job: why → what: from your Pillars down to the projects that move them.
+Get there: bottom bar › **Projects** (3rd). Or ☰ › **Project Outcomes**.
+- Top bar of the page: **Templates**, **+ Project** and the **i**.
+- **Review**: **Weekly reset** (Screen: Weekly reset), **Imperatives gone quiet** (Screen: Imperatives) and **Not linked up** (Screen: Not linked up). Only rows with something to look at show.
+- Imperatives: each active Imperative with its reason and what it reaches. Tap one. Leads to: Screen: Imperatives.
+- Pillars: each Pillar card opens or folds when tapped. Inside: **Open this Pillar** (Screen: Compass item), each Value Goal and Goal Outcome (Screen: Compass item) and the projects under each Outcome (Screen: Project page). **+ Pillar, Value Goal or Outcome** leads to Screen: Pillars & Goals.
+- **Not under a Goal Outcome yet**: active projects not on the map. Tap one to open it and link it. Leads to: Screen: Project page.
+- **On hold & waiting**: **On hold** (Today › All work, filtered) and **Waiting and blocked**.
+- **Also here**: **Front of Mind** (Screen: Front of Mind), **Movement** and **Compass map** (Screen: Compass map). Achieved projects are folded under them.
+- Search box (more than five projects): shows the plain list grouped by Pillar while you type.
 
 ## Screen: Project page
 
@@ -146,7 +140,7 @@ Get there: ⋮ (top right, any page) › **Notifications**.
 ## Screen: Not set up
 
 Job: one minute a day to set up faded tasks.
-Get there: Overview › **Not set up**, or ☰ › **Not set up**.
+Get there: Today › Tidy-up › **Not set up**, or ☰ › **Not set up**.
 - One faded card at a time. **Place**: pick a project, Life Admin or Erosion Guard (**Other project…** for more). **First step**: say or type it, or tap **Title is the step**. **It's an action** confirms the title reads as something to do.
 - **Skip**: next card, nothing changed. **Done**: next card.
 - After the last card you go back to Today.
@@ -154,7 +148,7 @@ Get there: Overview › **Not set up**, or ☰ › **Not set up**.
 ## Screen: Front of Mind
 
 Job: what's on your mind that isn't a task yet.
-Get there: ☰ › **Front of Mind**, or Overview › Why › Front of Mind.
+Get there: ☰ › **Front of Mind**, or Projects › Also here › **Front of Mind**.
 - Tap a row to open its actions: **Make it a task** (opens a task draft), **Promote to Imperative** (saves a draft for your Weekly reset), **Keep**, **Let go**. Also **Edit wording** and History.
 - Let go (n) at the bottom: the items you let go, each with **Bring back**.
 - Add one with **+** › **Idea** (see Walk: Add an idea).
@@ -162,14 +156,14 @@ Get there: ☰ › **Front of Mind**, or Overview › Why › Front of Mind.
 ## Screen: Still right?
 
 Job: quick checks that tasks are still right, and tasks with no home yet.
-Get there: Overview › **Still right?** or **No home yet**, or ☰ › **Still right? · No home yet**.
+Get there: Today › Tidy-up › **Still right?** or **No home yet**, or ☰ › **Still right? · No home yet**.
 - The review card at the top starts the Weekly reset when it's due. Leads to: Screen: Weekly reset.
 - Tap a row to open it. Leads to: Sheet: Task. The tick box completes it.
 
 ## Screen: Weekly reset
 
 Job: turn the week's reality into what you'll do. Ten steps: Start, No home yet, Front of Mind, Not linked up, Money, Action, Capacity, Imperatives, Map, Save.
-Get there: Overview › **Weekly reset** (when due), the review card on Still right?, or ☰ › **Weekly reset**.
+Get there: Today › Tidy-up › **Weekly reset** (when due), Projects › Review › **Weekly reset**, the review card on Still right?, or ☰ › **Weekly reset**.
 - **Step n of 10** (top): opens the list of steps. Tap a step to jump to it.
 - **Begin** (on Start) then **Next** (bottom right): the next step. **Back** (bottom left): the step before.
 - **Answer by voice** and **Dictate**: speak an answer or note.
@@ -180,7 +174,7 @@ Get there: Overview › **Weekly reset** (when due), the review card on Still ri
 - Your answers are kept on this device until you save, so you can leave and come back.
 
 ### Walk: Do the Weekly reset
-- Step 1. Tap **Overview** on the bottom bar, then **Weekly reset**. You should see "Step 1 of 10" and **Begin**.
+- Step 1. Tap **Projects** on the bottom bar, then **Weekly reset** under Review. You should see "Step 1 of 10" and **Begin**.
 - Step 2. Read the Start step, then tap **Begin**. You should see Step 2 of 10, No home yet.
 - Step 3. Answer each step, then tap **Next**. Tap **Back** to change an earlier answer, or tap **Step n of 10** to jump straight to a step.
 - Step 4. On the last step, Save, add any notes, check the summary, then tap **Save review**. You should land on Today. If it says the review was not saved, your answers are kept: check the connection and tap **Save review** again.
@@ -188,7 +182,7 @@ Get there: Overview › **Weekly reset** (when due), the review card on Still ri
 ## Screen: Not linked up
 
 Job: Imperatives with no work, Imperative projects with no Imperative, and projects with no Goal Outcome.
-Get there: Overview › **Not linked up**, or ☰ › **Not linked up**. It's also the Not linked up step of the Weekly reset.
+Get there: Today › Tidy-up › **Not linked up**, Projects › Review › **Not linked up**, or ☰ › **Not linked up**. It's also the Not linked up step of the Weekly reset.
 - Standard header: the page name and date at the top, the **i** for its explanation, and ⋮ with **Read aloud**, **Undo** and **Theme**.
 - An Imperative with no work: **Link work** (pick **A project** or **Or a task**), **Not yet** (held until your next Weekly reset), **Step down** (**Sustain**, **Delegate or minimise** or **Retire**). **Cancel** closes a picker.
 - An Imperative project with no Imperative: a **Suggested** line with **Confirm**, **Link to an Imperative** (then tap the Imperative), **Make it Support**, **Not yet**.
@@ -241,7 +235,7 @@ Get there: ☰ › **Imperatives**.
 ## Screen: Compass map
 
 Job: Pillars, Value Goals and Goal Outcomes, and how projects serve them.
-Get there: ☰ › **Compass map**, Overview › Why › Compass, or **Open Compass map** on Pillars & Goals.
+Get there: ☰ › **Compass map**, Projects › Also here › **Compass map**, or **Open Compass map** on Pillars & Goals.
 - Top: **Read aloud** and **Compass view**. The Pillar strip shows your Pillars. A free slot adds one: it scrolls to Add to the map.
 - The tree: tap an item to open it. Leads to: Screen: Compass item.
 - Gaps: things missing a link, with **Read gaps** and a show-all switch.
@@ -315,7 +309,7 @@ Get there: ☰ › **Lists**, a list chip on a task card, or a list on a task, p
 ## Screen: Assets & Upkeep
 
 Job: things you look after: vehicles, places, equipment, appliances.
-Get there: ☰ › **Assets & Upkeep**, or Overview › **Upkeep due** › an item.
+Get there: ☰ › **Assets & Upkeep**, or Today › Today · things to act on now › an upkeep item.
 - The list is grouped by type. Tap one to open its page. Retired (n) is at the bottom.
 - On an asset: **All assets** (top left) goes back. **Odometer** or **Engine hours** with **+ Reading**. Service plans with **Log it done**. Revisit with **Record check**. History with **+ Log entry**. Retire at the bottom.
 - Forms end with **Save** and **Cancel**.

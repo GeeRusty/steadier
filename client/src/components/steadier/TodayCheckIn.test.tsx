@@ -75,9 +75,14 @@ describe("Today check-in line", () => {
         workspace={workspace()}
         tasks={[]}
         readOnly={false}
-        tidyUpCount={4}
+        drum={<p className="drum-slot">drum</p>}
+        tidy={[
+          { key: "review", label: "Still right?", sub: "Tasks to check are still right", count: 3, onOpen: () => {} },
+          { key: "weekly", label: "Weekly reset", sub: "Due now", count: 1, onOpen: () => {} },
+          { key: "sort", label: "Not set up", sub: "x", count: 0, onOpen: () => {} },
+        ]}
+        allWork={<p className="allwork-slot">all</p>}
         checkIn={<p className="checkin-slot">line</p>}
-        onOverview={() => {}}
         onDone={() => true}
         onFinishedEarly={() => true}
         onStart={() => {}}
@@ -91,12 +96,21 @@ describe("Today check-in line", () => {
     );
     expect(html.indexOf("checkin-slot")).toBeGreaterThan(-1);
     expect(html.indexOf("checkin-slot")).toBeLessThan(html.indexOf("Next thing · your choice"));
-    // Nothing to act on: one quiet line, no 0 badge, no empty box. Tidy-up is one quiet line.
+    // Your day first, then the check-in; All work folded at the very bottom.
+    expect(html.indexOf("drum-slot")).toBeLessThan(html.indexOf("checkin-slot"));
+    expect(html.indexOf("allwork-slot")).toBeGreaterThan(html.indexOf("Next thing · your choice"));
+    // Nothing to act on: one quiet line, no 0 badge, no empty box.
     expect(html).toContain("Today · nothing to act on");
     expect(html).not.toContain("tp-count");
     expect(html).not.toContain("tp-act-list");
+    // Tidy-up rows above zero, with their total; Needs attention heads both.
+    expect(html).toContain("Needs attention");
     expect(html).toContain("Tidy-up · 4 when you have a moment");
-    expect(html).not.toContain("Needs attention");
+    expect(html).toContain("Still right?");
+    expect(html).not.toContain("Not set up");
+    // The week strip and the day list are gone (the barrel does that now).
+    expect(html).not.toContain("tp-agenda");
+    expect(html).not.toContain("tp-week");
   });
 
   it("leaves the check-in's task out of the Today list while it's asked, and brings it back after", () => {
@@ -108,9 +122,8 @@ describe("Today check-in line", () => {
           workspace={workspace([due])}
           tasks={[due]}
           readOnly={false}
-          tidyUpCount={0}
+          tidy={[]}
           askingTaskId={asking}
-          onOverview={() => {}}
           onDone={() => true}
           onFinishedEarly={() => true}
           onStart={() => {}}

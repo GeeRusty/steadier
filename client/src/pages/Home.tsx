@@ -1,11 +1,11 @@
 import { placeRemindersOn } from "../domain/notifications";
-import { tidyUpCount } from "../domain/todayTop";
 import type { ReactNode } from "react";
 import LinkCheckView, { LINK_CHECK_INFO, linkCheckSpeech } from "../components/steadier/LinkCheckView";
 import { attentionCounts } from "../domain/attentionCount";
-import { captureAtText } from "../domain/todayPlan";
+import { captureAtDayText } from "../domain/dayBarrel";
 import TodayPlanView from "../components/steadier/TodayPlanView";
-import OverviewView, { type AttentionItem } from "../components/steadier/OverviewView";
+import DayDrum from "../components/steadier/DayDrum";
+import type { TidyRow } from "../components/steadier/TodayPlanView";
 import { kindCounts } from "../domain/todayStates";
 import { activeImperatives, imperativeViews } from "../domain/compass";
 import CaptureHoldButton from "../components/steadier/CaptureHoldButton";
@@ -25,7 +25,6 @@ import { useFocusTimeLog } from "../hooks/useFocusTimeLog";
 import CalendarView from "../components/steadier/CalendarView";
 import TodayVisualTimeline from "../components/steadier/TodayVisualTimeline";
 import TaskViewPanel from "../components/steadier/TaskViewPanel";
-import TodayViewSwitch from "../components/steadier/TodayViewSwitch";
 import TodayNextThing from "../components/steadier/TodayNextThing";
 import V2FoldableCard from "../components/steadier/V2FoldableCard";
 import TodayCalendarMenuSheet, {
@@ -147,9 +146,9 @@ import {
   Package,
   Users,
   Sun,
-  LayoutDashboard,
   ListChecks,
   FolderKanban,
+  ChevronDown,
 } from "lucide-react";
 import NearMeView from "../components/steadier/NearMeView";
 import { useLocationReminders } from "../hooks/useLocationReminders";
@@ -309,8 +308,6 @@ const nav: { id: View; title: string; Icon: typeof CircleDot }[] = [
 ];
 const TAB_ICONS = {
   today: Sun,
-  overview: LayoutDashboard,
-  all: ListChecks,
   calendar: CalendarDays,
   projects: FolderKanban,
 } as const;
@@ -534,7 +531,8 @@ export default function Home() {
   const [taskPanelMode, setTaskPanelMode] = useState<"view" | "edit">("view");
   const [orphanOpen, setOrphanOpen] = useState(false);
   // Today redesign (v2.8): Today / Overview switch, intention editor, re-anchor.
-  const [todayTab, setTodayTab] = useState<"today" | "overview">("today");
+  // All work lives folded at the bottom of Today (owner, 1 Dec 2026).
+  const [allWorkOpen, setAllWorkOpen] = useState(false);
   const [pendingDeleteCount, setPendingDeleteCount] = useState(0);
   // Claude delete requests waiting for the owner count in Needs attention.
   const pendingOwner = store.cloud.user?.id ?? 0;
@@ -656,7 +654,13 @@ export default function Home() {
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [mobileMenu]);
-  const navigate = (v: View) => {
+  const navigate = (target: View) => {
+    // All work is a folded section at the bottom of Today now: open it there.
+    const v: View = target === "all" ? "attention" : target;
+    if (target === "all") {
+      setAllWorkOpen(true);
+      window.setTimeout(() => document.getElementById("all-work")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+    }
     if (v === "map") {
       if (viewRef.current !== "map") viewBeforeMap.current = viewRef.current;
       if (window.location.hash !== "#map") window.location.hash = "map";
@@ -2214,7 +2218,7 @@ export default function Home() {
       if (text) readOutLoud(text);
       return;
     }
-    readOutLoud(todayTab === "overview" ? todaySummaryText() : v2TodaySummaryText());
+    readOutLoud(v2TodaySummaryText());
   };
   const review = (id: string) => {
     if (!allowed()) return;
@@ -2292,9 +2296,9 @@ export default function Home() {
   const nowTask =
     nowBlock ?? focused ?? intentionTask ?? liveResult.items[0]?.task;
   const nowIds = nowTask ? [nowTask.id] : [];
-  // Overview › Tidy-up: the part of Needs attention that can wait, by plain names (owner, 30 Nov 2026).
+  // Today › Tidy-up: the part of Needs attention that can wait, by plain names (owner, 30 Nov 2026).
   // Past due and Upkeep due are listed one by one under Today · things to act on now.
-  const attentionItems: AttentionItem[] = (() => {
+  const attentionItems: TidyRow[] = (() => {
     if (view !== "attention") return [];
     const clock = adelaideClock();
     // Shared with the home screen widget, so both show the same numbers.
@@ -2321,11 +2325,57 @@ export default function Home() {
       },
     ];
   })();
-  // Today › Tidy-up: the part of Needs attention that can wait (30 Nov 2026).
-  const todayTidyUp = (() => {
-    if (view !== "attention") return 0;
+  // Projects tab: Review, On hold & waiting and Also here around the Pillars (owner, 1 Dec 2026).
+  const projectsHub = (() => {
+    if (view !== "projects") return undefined;
     const clock = adelaideClock();
-    return tidyUpCount(attentionCounts(store.workspace, tasks, clock.date, clock.minutes, pendingDeleteCount));
+    const counts = attentionCounts(store.workspace, tasks, clock.date, clock.minutes, pendingDeleteCount);
+    const weekly = reviewStatus(store.workspace, clock.date);
+    const activeIds = new Set(activeImperatives(store.workspace).map(i => i.id));
+    const quiet = weekly.quiet.filter(q => activeIds.has(q.id));
+    return {
+      today: clock.date,
+      review: [
+        {
+          key: "weekly",
+          label: "Weekly reset",
+          sub: weekly.due
+            ? weekly.daysSince === null ? "Due now · not done yet" : `Due now · last done ${weekly.daysSince} day${weekly.daysSince === 1 ? "" : "s"} ago`
+            : weekly.daysSince === null ? "Not done yet" : `Last done ${weekly.daysSince} day${weekly.daysSince === 1 ? "" : "s"} ago`,
+          value: weekly.due ? "Start" : "",
+          onOpen: () => navigate("weekly"),
+        },
+        ...(quiet.length
+          ? [{
+              key: "quiet",
+              label: "Imperatives gone quiet",
+              sub: quiet.map(q => `${q.title} ${q.days} days`).join(" · "),
+              value: String(quiet.length),
+              onOpen: () => navigate("imperatives"),
+            }]
+          : []),
+        ...(counts.linkcheck
+          ? [{ key: "linkcheck", label: "Not linked up", sub: "Work not connected to an Imperative or Pillar", value: String(counts.linkcheck), onOpen: () => navigate("linkcheck") }]
+          : []),
+      ],
+      held: [
+        { key: "held", label: "On hold", sub: "Paused by you for now", value: String(kindValue ? kindCounts(tasks, kindValue.ctx).held : 0), onOpen: () => openAll("held") },
+        {
+          key: "waiting",
+          label: "Waiting and blocked",
+          sub: "Waiting on a person, a delivery or another task",
+          value: String(liveResult.waitingCount + liveResult.blockedCount),
+          onOpen: () => navigate("waiting"),
+        },
+      ],
+      more: [
+        { key: "ideas", label: "Front of Mind", sub: "What you're holding in your head", onOpen: () => navigate("ideas") },
+        { key: "movement", label: "Movement", sub: "Move & Energy", onOpen: () => navigate("moveEnergy") },
+        { key: "map", label: "Compass map", sub: `The whole map as a picture · ${todayPillarCount} of ${PILLAR_SLOTS} Pillars set`, onOpen: () => navigate("map") },
+      ],
+      onOpenImperative: openImperativeById,
+      onAddMap: () => navigate("compass-directory"),
+    };
   })();
   return (
     <TaskListContext.Provider value={tasks}>
@@ -2453,7 +2503,7 @@ export default function Home() {
                     />
                     <div className="v2-topbar-center" aria-live="polite">
                       <strong className="v2-page-title">
-                        {view === "calendar" ? "Calendar" : view === "all" ? "All work" : view === "projects" ? "Projects" : view === "review" ? "Still right? · No home yet" : view === "weekly" ? "Weekly reset" : view === "shopping" ? "Lists" : view === "assets" ? "Assets & Upkeep" : view === "ideas" ? "Front of Mind" : view === "imperatives" ? "Imperatives" : view === "linkcheck" ? "Not linked up" : view === "compass-directory" ? "Pillars & Goals" : todayTab === "overview" ? "Overview" : "Today"}
+                        {view === "calendar" ? "Calendar" : view === "all" ? "All work" : view === "projects" ? "Projects" : view === "review" ? "Still right? · No home yet" : view === "weekly" ? "Weekly reset" : view === "shopping" ? "Lists" : view === "assets" ? "Assets & Upkeep" : view === "ideas" ? "Front of Mind" : view === "imperatives" ? "Imperatives" : view === "linkcheck" ? "Not linked up" : view === "compass-directory" ? "Pillars & Goals" : "Today"}
                       </strong>
                       <span className={`v2-sync-status ${topbarConnectionTone}`}>
                         <span>{topbarDate}</span><span aria-hidden="true"> · </span><i aria-hidden="true" />
@@ -2502,8 +2552,8 @@ export default function Home() {
                         onClick={() => {
                           navigate("all");
                           setTimeout(
-                            () => document.querySelector<HTMLInputElement>(".library-search input")?.focus(),
-                            0
+                            () => document.querySelector<HTMLInputElement>("#all-work .library-search input")?.focus(),
+                            120
                           );
                         }}
                       >
@@ -2547,7 +2597,7 @@ export default function Home() {
                     confirmed. Voice recognition may need a connection.
                   </div>
                 )}
-                {focused && store.workspace.focus && !(v2Screen && (view === "calendar" || (view === "attention" && todayTab === "today"))) && (
+                {focused && store.workspace.focus && !(v2Screen && (view === "calendar" || view === "attention")) && (
                   <div className="resume-strip">
                     <span className="tiny-orbit" />
                     <div>
@@ -2645,17 +2695,6 @@ export default function Home() {
                 {view === "review" && (
                   <h1 className="sr-only">Still right? · No home yet</h1>
                 )}
-                {view === "attention" && (
-                  <div className="today-switch-desktop">
-                    <TodayViewSwitch
-                      value={todayTab}
-                      onChange={tab => {
-                        setTodayTab(tab);
-                        window.scrollTo({ top: 0 });
-                      }}
-                    />
-                  </div>
-                )}
                 {view !== "attention" && view !== "weekly" && (
                   <PagePurposeNote
                     view={view}
@@ -2678,15 +2717,26 @@ export default function Home() {
                     }
                   />
                 )}
-                {view === "attention" && todayTab === "today" && (
+                {view === "attention" && (
                   <TodayPlanView
                     workspace={store.workspace}
                     tasks={tasks}
                     readOnly={store.readOnly}
-                    tidyUpCount={todayTidyUp}
+                    tidy={attentionItems}
                     askingTaskId={checkInTaskId}
                     here={location.position}
                     onUpkeep={item => openAsset(item)}
+                    drum={
+                      <DayDrum
+                        workspace={store.workspace}
+                        tasks={tasks}
+                        onOpenTask={id => {
+                          const t = tasks.find(x => x.id === id);
+                          if (t) openTaskView(t);
+                        }}
+                        onAddAt={(date, minute) => openCapture(false, "", captureAtDayText(date, adelaideClock().date, minute))}
+                      />
+                    }
                     checkIn={
                       <TodayCheckIn
                         workspace={store.workspace}
@@ -2699,10 +2749,65 @@ export default function Home() {
                         onAsking={setCheckInTaskId}
                       />
                     }
-                    onOverview={() => {
-                      setTodayTab("overview");
-                      window.scrollTo({ top: 0 });
-                    }}
+                    afterTidy={
+                      <div id="overview-claude">
+                        <ClaudeChangesPanel store={store} voice={voice} compact />
+                      </div>
+                    }
+                    pool={shownIds => (
+                      <TodayNextThing
+                        poolOnly
+                        poolFolded
+                        hideIds={shownIds}
+                        here={location.position}
+                        workspace={store.workspace}
+                        tasks={tasks}
+                        day={now}
+                        minute={adelaideClock().minutes}
+                        readOnly={store.readOnly}
+                        onChoose={chooseNextThing}
+                        onDone={done}
+                        onNotNow={notNow}
+                        onStillOn={stillOn}
+                        onDrop={dropFromPool}
+                        onOpenPastDue={() => openAll("pastdue")}
+                      />
+                    )}
+                    allWork={
+                      <section id="all-work" className="tp-allwork" aria-label="All work">
+                        <button
+                          type="button"
+                          className="tp-allwork-head"
+                          aria-expanded={allWorkOpen}
+                          onClick={() => setAllWorkOpen(v => !v)}
+                        >
+                          <span className="tp-allwork-text">
+                            <span className="tp-allwork-title">All work · {tasks.filter(t => t.state !== "done" && !t.droppedAt).length} open</span>
+                            <span className="tp-meta">Search, filter, grouped by project</span>
+                          </span>
+                          <ChevronDown size={18} aria-hidden="true" className={allWorkOpen ? "tp-allwork-chev is-open" : "tp-allwork-chev"} />
+                        </button>
+                        {allWorkOpen && (
+                          <WorkViews
+                            view="all"
+                            workspace={store.workspace}
+                            tasks={tasks}
+                            projects={store.workspace.projects}
+                            imperatives={store.workspace.imperatives}
+                            search={search}
+                            filter={filter}
+                            onSearch={setSearch}
+                            onFilter={setFilter}
+                            onOpen={openTaskView}
+                            onStart={start}
+                            onDone={done}
+                            onReview={review}
+                            onAdd={() => openCapture()}
+                            onOpenList={openList}
+                          />
+                        )}
+                      </section>
+                    }
                     onDone={id => done(id)}
                     onFinishedEarly={finishEarly}
                     onStart={task => start(task)}
@@ -2713,70 +2818,6 @@ export default function Home() {
                     onMutate={store.mutate}
                     onChoose={chooseNextThing}
                     onOpenList={openList}
-                    onAddAt={minute => openCapture(false, "", captureAtText(minute))}
-                  />
-                )}
-                {view === "attention" && todayTab === "overview" && (
-                  <OverviewView
-                    workspace={store.workspace}
-                    tasks={tasks}
-                    attention={attentionItems}
-                    here={location.position}
-                    onOpenAct={item => {
-                      if (item.upkeep) return openAsset(item.upkeep);
-                      const t = tasks.find(x => x.id === item.taskId);
-                      if (t) openTaskView(t);
-                    }}
-                    nextThing={
-                      <TodayNextThing
-                      poolFolded
-                      here={location.position}
-                      workspace={store.workspace}
-                      tasks={tasks}
-                      day={now}
-                      minute={adelaideClock().minutes}
-                      readOnly={store.readOnly}
-                      onChoose={chooseNextThing}
-                      onDone={done}
-                      onNotNow={notNow}
-                      onStillOn={stillOn}
-                      onDrop={dropFromPool}
-                      onOpenPastDue={() => openAll("pastdue")}
-                      />
-                    }
-                    claudeRequests={
-                      <div id="overview-claude">
-                        <ClaudeChangesPanel store={store} voice={voice} compact />
-                      </div>
-                    }
-                    held={[
-                      { key: "held", label: "On hold", sub: "Paused by you for now", value: String((kindValue ? kindCounts(tasks, kindValue.ctx).held : 0)), onOpen: () => openAll("held") },
-                      {
-                        key: "waiting",
-                        label: "Waiting and blocked",
-                        sub: "Waiting on a person, a delivery or another task",
-                        value: String(liveResult.waitingCount + liveResult.blockedCount),
-                        onOpen: () => navigate("waiting"),
-                      },
-                    ]}
-                    why={[
-                      {
-                        key: "compass",
-                        label: "Imperatives",
-                        value: `${activeImperatives(store.workspace).length} active${reviewStatus(store.workspace, now).quiet.length ? ` · ${reviewStatus(store.workspace, now).quiet.length} quiet` : ""}`,
-                        onOpen: () => navigate("compass-view"),
-                      },
-                      { key: "pillars", label: "Pillars", value: `${todayPillarCount} of ${PILLAR_SLOTS} set`, onOpen: () => navigate("map") },
-                      { key: "ideas", label: "Front of Mind", value: "", onOpen: () => navigate("ideas") },
-                      { key: "movement", label: "Movement", value: "Open", onOpen: () => navigate("moveEnergy") },
-                    ]}
-                    onCalendar={() => navigate("calendar")}
-                    onOpenTask={id => {
-                      const t = tasks.find(x => x.id === id);
-                      if (t) openTaskView(t);
-                    }}
-                    onOpenProject={openProjectById}
-                    onAllProjects={() => navigate("projects")}
                   />
                 )}
                 {view === "review" && (
@@ -3064,7 +3105,6 @@ export default function Home() {
                     voice={voice}
                     onApply={applyCard}
                     onFinish={() => {
-                      setTodayTab("today");
                       navigate("attention");
                     }}
                   />
@@ -3127,6 +3167,7 @@ export default function Home() {
                     readOnly={store.readOnly}
                     onDoneTask={id => done(id)}
                     onOpenList={openList}
+                    hub={projectsHub}
                   />
                 ) : view === "cloud" ? (
                   <SharedDataPanel
@@ -3236,7 +3277,7 @@ export default function Home() {
             <nav className="mobile-bottom" aria-label="Quick navigation">
               {MOBILE_TABS.map(tab => {
                 const active =
-                  view === tab.view && (!tab.todayTab || tab.todayTab === todayTab);
+                  view === tab.view;
                 const Icon = TAB_ICONS[tab.key];
                 return (
                   <button
@@ -3244,7 +3285,6 @@ export default function Home() {
                     className={active ? "active" : ""}
                     aria-current={active ? "page" : undefined}
                     onClick={() => {
-                      if (tab.todayTab) setTodayTab(tab.todayTab);
                       navigate(tab.view);
                       setMobileMenu(false);
                       window.scrollTo({ top: 0 });
@@ -3697,7 +3737,6 @@ export default function Home() {
                 voice.stopSpeaking();
                 setReanchorOpen(false);
                 if (view === "attention") {
-                  setTodayTab("today");
                   setTimeout(
                     () =>
                       document.getElementById("today-now")?.scrollIntoView({

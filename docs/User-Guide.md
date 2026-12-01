@@ -23,7 +23,7 @@ Open the menu to move between areas. The main ones are **My life today**, **Cale
 
 **Opening:** the app opens straight onto your day from the copy saved on this phone, with "Updating…" at the top while it checks your sign-in and fetches the latest. Until that finishes (usually a second or two) you can look but not change anything. If the sign-in check fails, you see the sign-in screen as before.
 
-On a phone, five tabs sit at the bottom: **Today · Overview · All work · Calendar · Projects**. Backups and Compass are in the menu, and Compass is also linked from Overview.
+On a phone, three tabs sit at the bottom: **Today · Calendar · Projects**, then **+**. All work is folded at the bottom of Today, and your Pillars, Imperatives, Front of Mind and Movement are on Projects. Backups are in the menu.
 
 The **+** button at the right of the tab bar is the one capture button: **tap** to type a task, **hold** to talk to the voice assistant. It never covers a card.
 
@@ -32,20 +32,18 @@ The **+** button at the right of the tab bar is the one capture button: **tap** 
 ## Areas of the app
 
 ### My life today
-The **Today** tab is for doing, and its top is about now. From the top: **Check-in**, **Today · things to act on now**, **Tidy-up**, **Now**, **Next thing**, **Any time today**, the week, then **The day · in time order**. Every label says what it is in plain words; tap its **i** for one line about it. Nothing is ranked.
+The **Today** tab is for doing and seeing (Overview was folded into it on 1 Dec 2026). From the top: **Your day**, **Check-in**, **Needs attention** (**Today · things to act on now** and **Tidy-up**), **Now**, **Next thing** with the **Pool**, **Any time today**, then **All work** folded at the bottom. Every label says what it is in plain words; tap its **i** for one line about it. Nothing is ranked.
+- **Your day:** the date and the weather where you are (location rounded to about 10 km, or Adelaide if location is off), then three rolling columns: weeks, days (with the weekday, such as "Tue 1") and that day's bookings. Roll any of them with your thumb, or tap a row to go to it. Gaps of an hour or more show as "Free · 1h 30m" with **+ Add**: tap the free row in the slot to capture something on that day at that time. Tap the booking in the slot to open it. Under the columns, **Day | Week | Month** changes the view: Day is the hour line (bookings, gaps, the past faded and the red now line; tap a booking to open it or a gap to add there), Week is the seven days with their booked blocks and hours, Month is the month with a bar for how much is booked each day. Tap any day in Week or Month to go to it. Four seconds after you let go, everything rolls back to today, Day and Now.
 - **Check-in · one question (weekdays):** one plain question with its answers right under it. Evening (from 17:00): "Your 2 pm 'Fix gate' at Di's – done?" **Done · Move · Later**. Morning (from 08:00): "'Order timber' isn't linked to a project yet – link it now?" **Link it · Later**, and on Mondays "You changed 'Shed build' over the weekend – still right?" **Yes · Open · Later**. **Later** puts that question off until the next check-in, and the next one shows. Nothing at weekends, before 08:00, or when there's nothing to ask. While it asks about a task, that task isn't also listed under Today · things to act on now; once you answer or tap Later it comes back there if it still needs doing.
-- **Today · things to act on now (n):** only what you can do today, each with why: due today, overdue, a booking that slipped (tap to go to its row), upkeep due, and tasks at the place you're at (with location on). Deal with them and it goes away; at zero it's one quiet line, "Today · nothing to act on".
-- **Tidy-up · n when you have a moment:** one quiet line for what can wait (Still right?, Not linked up, Weekly reset, Not set up, No home yet, Waiting for your OK). Tap it for Overview.
+- **Today · things to act on now (n):** only what you can do today, each with why: due today, overdue, a booking that slipped, upkeep due, and tasks at the place you're at (with location on). A slipped booking has **Keep going** (stretches it to its likely finish), **Move** and **Drop** (off today, kept in All work) right under it; if it slips again and you leave it, it's listed in the Weekly reset (Capacity step). Deal with them and it goes away; at zero it's one quiet line, "Today · nothing to act on".
+- **Tidy-up · n when you have a moment:** quiet rows, each with a one-line subtitle: **Still right?**, **Not linked up**, **Weekly reset** (with when it's due), **Not set up**, **No home yet** and **Waiting for your OK** (deletes Claude or Grok asked for, listed just below). Only rows above zero show; tap one to deal with it.
 - **Now:** only what's running. A booked block in progress shows its likely finish, a red now mark, and big **Done** / **Finished early** buttons. A running focus timer shows too, with **Done** and **Return to focus**. If your booking and your focus are on different tasks, both show, each labelled. When nothing is running, there's no Now.
 - **Next thing · your choice:** only the Next thing you chose, with **Start** and **Change**. It's never filled in with your next booking. None chosen? Up to three that fit now are suggested (dashed), each with why: "Booked next, 3 pm", "Near Kingston, 1.2 km away", or "Fits your 1h 20m free before 3 pm". They're in no order, never a task already in Today's list, and never chosen for you: tap **Make it my Next thing** (if it has no first small action yet, type one first). **Choose another…** opens the full list. You're never sent to another screen.
-- **Any time today:** tasks dated for today with no clock time. Tap the circle to tick one off. Undated work is never on Today.
-- **The week:** Monday to Sunday, today highlighted. A grey mark shows how much time is booked each day (bookings only).
-- **Your day:** each booking is one row with its time range and length, title and a round done circle, in time order. The red line is now. Longer bookings are a little taller, up to a limit. Past and done ones fade. The next booking shows "in 25 min" on its own row just above it.
-- **Free:** a gap of over an hour shows as one quiet row, such as "Free · 2h 15m", counted from now if you're in it. **+ Add** opens capture with "today at" and the time filled in: type the task after it.
-- **Leave by:** a booked task at a saved place that has an **Allow to get there** time shows "leave by 10:35" in grey, until its start. Set the time per place under Near me › Your places. Places without one show nothing.
-- **Slipped:** a block past its likely finish stays at full strength in your day and shows **Keep going** (stretches it to its likely finish), **Move** or **Drop** (off today, kept in All work). If it slips again and you leave it, it's listed in the Weekly reset (Capacity step).
+- **Pool:** folded under Next thing; the rest of what's ready, never a task already shown above. Each task shows only the tags that apply: "About 20m · fits your 25m free before 2 pm", its place ("Bunnings Mile End · 1.2 km" when location is on) and "Imperative: …". Tap one to choose it (Still on and Dropped are offered when it's been passed over a few times). A green bar marks Imperative work. The Pool is in no order.
+- **Any time today · no set time:** tasks dated for today with no clock time. Tap the circle to tick one off. Undated work is never on Today.
+- **All work · n open:** folded at the bottom. Open it for the full list with search, filter and project groups (see All work below).
+- **Leave by:** a booked task at a saved place that has an **Allow to get there** time shows "leave in 25m" under Your day, until its start. Set the time per place under Near me › Your places. Places without one show nothing.
 - **Blocked by:** a booked task waiting on an unfinished prerequisite offers **Move it** or **Remove prerequisite**.
-- **Overview** shows the same split, with each Tidy-up row named and explained.
 - Tap any row to open its sheet: notes, outcome, prerequisites, subtasks. The **i** button explains the signals.
 
 **Signals (everywhere):** a green left bar means it serves an Imperative. Dashed means suggested (tap to confirm). Faded with dots means not set up. Grey chips show only what's off normal: ⏱ +20m / −10m (only at 10 minutes or more), slipped, overdue 2d, moved 3×, quiet 9d, review due. A chip turns red only when it will clash with a fixed booking or deadline. The broken-link icon means a project, or a task in it, is missing its Goal Outcome or Imperative link (also in Not linked up). The old shape-and-colour arrows are gone.
@@ -57,17 +55,6 @@ Open a task and tap **Edit**. Changes save as you go: the line under the title s
 - **More** holds the rest: **Finish by** (one date and time), **Not before** (hidden from your lists until then; it replaces Available from and Set aside until), **Start preparing from** (offered as preparation, nothing hidden), **Next review**, context, workflow, waiting on, prerequisites, decision outcome, pin, Major anchor, evidence of progress and activity.
 - Repeating tasks don't get a Next review date, so they never show "still right?".
 
-### Overview
-Overview is for seeing, top to bottom:
-- **Your day (top):** today's date and the weather where you are (location rounded to about 10 km, or Adelaide if location is off), then the day line: hour labels, bookings, gaps, the past faded and the red now line. Below it, two rolling columns: the days on the left (today and the next three) and that day's bookings on the right. Roll either with your thumb; the day line follows. Up on today shows its finished jobs (ticked). Four seconds after you let go, both roll back to today and Now (what you're on, or how much free time you have). Tap the booking in the slot to open it. Tap the day line for Calendar.
-- **Needs attention**, split the same way as Today:
-  - **Today · things to act on now:** the same items and count as on Today (due today, overdue, a booking that slipped, upkeep due, tasks at the place you're at), each with its reason. At zero it's one quiet line.
-  - **Tidy-up · n when you have a moment:** quiet rows, each with a one-line subtitle: **Still right?** (tasks to check are still right), **Not linked up** (work not connected to an Imperative or Pillar), **Weekly reset** (with when it's due), **Not set up** (tasks missing an action, a home or a first step), **No home yet** (tasks without a project, Imperative, Life Admin or Erosion Guard) and **Waiting for your OK** (deletes Claude or Grok asked for). Only rows above zero show.
-- **Next thing:** your chosen one, and the Pool to choose from (Not now, Still on and Drop work as before). Each task shows only the tags that apply: "About 20m · fits your 25m free before 2 pm", its place ("Bunnings Mile End · 1.2 km" when location is on) and "Imperative: …". A green bar marks Imperative work. The Pool is in no order.
-- **Active projects:** projects you're working on now; up to three with their signals, then **All projects**.
-- **On hold & waiting:** **On hold** (paused by you) and **Waiting and blocked**.
-- **Your Compass:** what it's all for: **Imperatives**, Pillars, Front of Mind (no number) and Movement.
-
 ### Calendar
 Day, 3-day, week, month and **Board** views of your booked anchors (tasks with a day and a clock time). Blocks show the title first; the green left bar marks Imperative work. Week shows titles only, with "Nh free" under each date. Explanations are in the ⋮ menu under **How this calendar works**.
 - **Board** lists the day's bookings like a departure board: time · task · status. Status shows only when something is off: Done, Due, Now, Slipped, or the likely finish (e.g. "~10:55 · +10m") when it's 10 or more minutes late. It's red only if that runs into the next booking or a deadline.
@@ -77,15 +64,15 @@ Day, 3-day, week, month and **Board** views of your booked anchors (tasks with a
 - Month view also shows bills and renewals due, birthdays, and anchors you've marked as major.
 
 ### All work
-Every task in one list, for finding things. Search, one filter, and groups by project (tap a group to fold it). Each project's **Outcome** shows once at the top of its group; tap it to read it all. Work with no project is under **No project**: Life Admin · Erosion Guard · Not placed.
+Every task in one list, for finding things. It sits folded at the bottom of Today (**All work · n open**); the search button at the top opens it too. Search, one filter, and groups by project (tap a group to fold it). Each project's **Outcome** shows once at the top of its group; tap it to read it all. Work with no project is under **No project**: Life Admin · Erosion Guard · Not placed.
 - Rows are the same as Today: a round **Done** circle, the title, a grey date/time chip, at most two chips for anything off normal (blocked, overdue, moved…), the green bar for Imperative work, dashed for suggestions. Normal things show nothing.
 - Tap a row to open its sheet: next action, prerequisites, notes, location and reminders. Choose the **Not ready** filter to see only faded cards.
 
 ### Not set up
-One minute a day. When you have faded tasks, **Tidy-up** on Overview shows **Not set up** with a count. Not set up shows one faded card at a time: tap a big **Place** button (recent projects first, then Life Admin and Erosion Guard), say or type the **First step**, tap **It's an action**, then **Done** or **Skip**. After the last card you go back to Today.
+One minute a day. When you have faded tasks, **Tidy-up** on Today shows **Not set up** with a count. Not set up shows one faded card at a time: tap a big **Place** button (recent projects first, then Life Admin and Erosion Guard), say or type the **First step**, tap **It's an action**, then **Done** or **Skip**. After the last card you go back to Today.
 
 ### Front of Mind
-What's on your mind that isn't a task yet: ideas, concerns, things you're weighing. (It replaced the Ideas shelf on 14 Nov 2026; every idea came across with its wording, date and history.) Open it from the menu or Overview (**Front of Mind ›**).
+What's on your mind that isn't a task yet: ideas, concerns, things you're weighing. (It replaced the Ideas shelf on 14 Nov 2026; every idea came across with its wording, date and history.) Open it from the menu or Projects › Also here (**Front of Mind**).
 - **Add** with the **+** button and choose **Idea**, or say "Idea: …" to the voice assistant, or use Paste anything.
 - **Tap an item** for the four actions, the same everywhere:
   - **Make it a task:** the usual unsaved task draft with the wording filled in. Once you save it, the item leaves the list, and its history says it became a task.
@@ -107,7 +94,14 @@ Tasks waiting on another person or on something else first. Decide when to check
 History of what you've finished. Good for looking back. It isn't your to-do list.
 
 ### Project Outcomes
-One compact row per project, grouped by Pillar (with **Not linked** and a folded **Achieved** group): title, "N open", grey chips only when something is off, and the green bar when it's linked to an Imperative. **List** or **Map** (by Goal Outcome).
+The **Projects** tab goes from why to what (1 Dec 2026), top to bottom:
+- **Review:** **Weekly reset** (with when it's due), **Imperatives gone quiet** (no movement for a week) and **Not linked up**, each only when there's something to look at.
+- **Imperatives · n active:** each with its reason, the Pillar it's linked to or the work it runs through ("via Jobs skill income"), its open steps, and "quiet 13d" when nothing linked has moved. Tap one for the Imperatives page.
+- **Pillars · n:** each Pillar in your own order, then its **Value Goals**, their **Goal Outcomes** (with when each last moved) and the projects under each Outcome ("2 open steps · Work"). Tap a Pillar to open or fold it; Pillars with something under them start open. Tap a Value Goal or Outcome to open it on the Compass map. **+ Pillar, Value Goal or Outcome** opens Pillars & Goals. A green bar means an active Imperative reaches it.
+- **Not under a Goal Outcome yet:** active projects that aren't on the map yet. Open one to link it.
+- **On hold & waiting:** **On hold** and **Waiting and blocked**.
+- **Also here:** **Front of Mind**, **Movement** and **Compass map**. Achieved projects are folded under them.
+- **Search** (when you have more than five projects) shows the plain list grouped by Pillar instead.
 Tap a project to open its page: **Next step** first, then **Why**, **Outcome** (tap to read it all) and **Tasks** with round Done circles (**Done** folded). Milestones, Observed evidence and Purpose are folded below. Empty fields show "+ Add …". **Mark outcome achieved** is at the bottom; edit the project from ⋮. A project is achieved only when you decide it is.
 
 ### Project templates
@@ -128,7 +122,7 @@ Your few current focus areas: what you can't responsibly ignore right now. Each 
 - **+ Add an Imperative** at the bottom adds one. Read aloud, Undo and Theme are in the ⋮ menu; the **i** explains the page.
 
 ### Not linked up
-Three short lists, shown as **Not linked up** in Overview's Tidy-up:
+Three short lists, shown as **Not linked up** in Today's Tidy-up and Projects › Review:
 
 - **Imperatives with no work**: an active Imperative with no open task and no active project linked. Choose **Link work** (pick a project or task), **Not yet**, or **Step down** (Sustain, Delegate or Retire).
 - **Imperative projects with no Imperative**: an active project in the Imperative row that isn't linked to an active Imperative. Choose **Link to an Imperative**, **Make it Support**, or **Not yet**.
@@ -142,7 +136,7 @@ Only links you made count. Suggested links show a **Confirm** button. **Not yet*
 - **Pillars & Goals**: one card per Pillar, in your own order, with its definition and a line like "1 Value Goal · 1 Outcome · 2 projects". Tap a card to see its Value Goals, Outcomes and projects. Fill it in right there: **+ Add definition**, **+ Add Value Goal** and **+ Add Outcome** (press Enter for the next one, or paste several lines at once). A green bar means an active Imperative is linked to it; grey chips show only what's missing or quiet for 30 days.
 
 ### Compass Library
-Four reference links in the menu (Projects, Pillars, Goal Outcomes, Compass Library). Front of Mind's Notion page was retired when Front of Mind moved into Steadier. They open Notion in a new tab for now and will be swapped for server library links when Notion is retired. (The old Command Centre page is gone: its check-in is on Today, its Imperatives summary is Overview's Compass row, and its sync details are on Server & Compass.)
+Four reference links in the menu (Projects, Pillars, Goal Outcomes, Compass Library). Front of Mind's Notion page was retired when Front of Mind moved into Steadier. They open Notion in a new tab for now and will be swapped for server library links when Notion is retired. (The old Command Centre page is gone: its check-in is on Today, its Imperatives summary is on Projects, and its sync details are on Server & Compass.)
 
 ### Weekly reset
 The full weekly decision process: look at what happened, what's waiting, and what to change. The steps run Start → No home yet → Front of Mind → Not linked up → Money → Action → Capacity → Imperatives → Map → Save. One line at the top shows **Step n of 10** with a thin bar; tap it to see the steps and jump to one. **Back** and **Next** move one step. Notes about how a step works sit behind the **i**, and Read aloud (in the ⋮ menu) reads the step you're on. Decisions you make are saved to the **Decision Log**. The **Not linked up** step shows everything you held with Not yet. Decide each one, or tap **Not yet again** to hold it one more week. Anything you leave comes back to Not linked up when you save the review. The **Front of Mind** step lists every item, Claude's items and suggestions first, each with Make it a task, Promote, Keep or Let go; choices apply when you save, and an item you skip stays as it was. Items promoted (or with a draft) appear in the **Imperatives** step under **From Front of Mind**, with **Add as Imperative** or **Not now**.

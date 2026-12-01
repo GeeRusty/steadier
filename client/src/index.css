@@ -12916,3 +12916,65 @@ a.nav-item { text-decoration: none; }
 .tn-ctx { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .tn-tag { font-size: 12px; line-height: 1.3; color: var(--tp-strong, #485f4c); background: var(--tp-chip-bg, #eef2eb); border-radius: 8px; padding: 3px 8px; }
 .tn-green { box-shadow: inset 5px 0 0 var(--tp-green, #3d7a62); padding-left: 10px; }
+
+/* Today holds Overview and All work; Your day barrel: Week · Day · Bookings with Day | Week | Month (owner, 1 Dec 2026). */
+.tp-attention-title { margin: 10px 2px -2px; font-size: 17px; font-weight: 600; color: var(--tp-strong); }
+.tp-tidy-rows { display: flex; flex-direction: column; gap: 6px; }
+.tp-act-slip { padding: 0 14px 10px; }
+.dd-wheels--three { display: grid; grid-template-columns: 82px 78px minmax(0, 1fr); gap: 6px; }
+.dd-wheels--three .dd-days, .dd-wheels--three .dd-weeks { flex: none; }
+.dd-weeks .dd-row { justify-content: center; padding: 0 4px; font-size: 13px; }
+.dd-weeks .dd-text { flex: 0 1 auto; text-align: center; }
+.dd-wheels--three .dd-days .dd-row { padding: 0 4px; font-size: 14px; }
+.dd-daytext { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.dd-sub { font-size: 11px; font-weight: 400; color: var(--muted-foreground); }
+.dd-wheels--three .dd-items .dd-row { gap: 6px; padding: 0 8px; }
+.dd-wheels--three .dd-items .dd-time { flex: 0 0 52px; font-size: 13px; }
+.dd-row--free .dd-text { color: var(--muted-foreground); }
+.dd-add { flex: 0 0 auto; font-size: 13px; padding: 3px 8px; border: 1px solid var(--tp-btn-line); border-radius: 6px; color: var(--tp-strong); }
+.dd-views { align-self: center; min-width: 228px; }
+.dd-views button { min-height: 36px; }
+.dd-week { list-style: none; margin: 0; padding: 2px 10px; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--tp-line); border-radius: 12px; }
+.dd-week li + li { border-top: 1px solid var(--tp-line); }
+.dd-week-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) 56px; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 4px; border: 0; border-radius: 8px; background: none; color: var(--tp-strong); font: inherit; font-size: 14px; text-align: left; }
+.dd-week-row.is-picked { background: var(--tp-chip-bg); font-weight: 600; }
+.dd-week-row.is-today .dd-week-day, .dd-month-cell.is-today > span:first-child { text-decoration: underline; text-underline-offset: 3px; }
+.dd-week-total { font-size: 13px; color: var(--muted-foreground); text-align: right; font-weight: 400; }
+.dd-mini { position: relative; height: 18px; border-radius: 4px; background: var(--tp-chip-bg); overflow: hidden; }
+.dd-mini-block { position: absolute; top: 3px; bottom: 3px; min-width: 3px; border-radius: 3px; background: var(--tp-btn-line); }
+.dd-mini-now { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--tp-red); }
+.dd-month { display: flex; flex-direction: column; gap: 4px; padding: 10px; background: var(--card); border: 1px solid var(--tp-line); border-radius: 12px; }
+.dd-month-title { margin: 0 0 2px; font-size: 14px; font-weight: 600; color: var(--tp-strong); }
+.dd-month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.dd-month-wd { font-size: 12px; color: var(--muted-foreground); text-align: center; }
+.dd-month-cell { display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 44px; padding: 5px 2px 6px; border: 1px solid var(--tp-line); border-radius: 8px; background: var(--card); color: var(--tp-strong); font: inherit; font-size: 13px; }
+.dd-month-cell.is-other { color: var(--muted-foreground); }
+.dd-month-cell.is-picked { border: 2px solid var(--tp-strong); background: var(--tp-chip-bg); font-weight: 600; }
+.dd-month-cell:disabled { opacity: 0.4; }
+.dd-month-bar { display: block; height: 4px; max-width: 80%; border-radius: 2px; background: var(--tp-btn-line); }
+.tp-allwork { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; padding: 4px 12px 12px; background: var(--card); border: 1px solid var(--tp-line); border-radius: 12px; }
+.tp-allwork-head { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0; border: 0; background: none; color: var(--tp-strong); font: inherit; text-align: left; }
+.tp-allwork-text { flex: 1 1 auto; display: flex; flex-direction: column; }
+.tp-allwork-title { font-weight: 600; font-size: 15px; }
+.tp-allwork-chev, .pj-chev { flex: 0 0 auto; color: var(--muted-foreground); transition: transform 0.15s; }
+.tp-allwork-chev.is-open, .pj-chev.is-open { transform: rotate(180deg); }
+
+/* Projects tab: Review, Imperatives, Pillars down to projects (owner, 1 Dec 2026). */
+.pj-hub { display: flex; flex-direction: column; gap: 18px; }
+.pj-hub-imp, .pj-hub-project { padding: 10px 14px; gap: 2px; text-align: left; font: inherit; color: var(--tp-strong); cursor: pointer; }
+.pj-hub-imp-top { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.pj-pillar { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--tp-line); border-radius: 12px; overflow: hidden; }
+.pj-pillar.tp-green { border-left: 5px solid var(--tp-green); }
+.pj-pillar-head { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px 12px; border: 0; background: none; color: var(--tp-strong); font: inherit; text-align: left; }
+.pj-pillar-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.pj-level { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted-foreground); }
+.pj-pillar-body { display: flex; flex-direction: column; gap: 10px; padding: 8px 12px 12px 18px; border-top: 1px solid var(--tp-line); }
+.pj-goal-link { align-self: flex-start; min-height: 36px; padding: 0; border: 0; background: none; color: var(--tp-strong); font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.pj-goal { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 44px; padding: 4px 0; border: 0; background: none; color: var(--tp-strong); font: inherit; text-align: left; }
+.pj-outcomes { display: flex; flex-direction: column; gap: 10px; padding-left: 14px; border-left: 2px solid var(--tp-line); }
+.pj-outcome { display: flex; flex-direction: column; gap: 6px; }
+.pj-add-map { align-self: flex-start; }
+.segmented.dd-views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 240px; min-width: 0; }
+.segmented.dd-views button { justify-content: center; text-align: center; }
+.dd-week-row.is-picked .dd-mini { background: var(--card); }
+.pj-hub-imp .tp-title, .pj-hub-project .tp-title { font-size: 16px; font-weight: 500; line-height: 1.3; }

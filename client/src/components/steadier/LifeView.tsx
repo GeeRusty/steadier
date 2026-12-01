@@ -1,3 +1,4 @@
+import ProjectsHub, { type HubRow } from "./ProjectsHub";
 import WhyLine from "./WhyLine";
 import PhotoCountMark from "./PhotoCountMark";
 import ParentLists from "./ParentLists";
@@ -75,6 +76,15 @@ interface Props {
   onDoneTask?: (id: string) => boolean | void;
   /** Open a list on the Lists page. */
   onOpenList?: (templateId: string) => void;
+  /** The Projects tab's other sections: Review, On hold & waiting, Also here (owner, 1 Dec 2026). */
+  hub?: {
+    today: string;
+    review: HubRow[];
+    held: HubRow[];
+    more: HubRow[];
+    onOpenImperative: (id: string) => void;
+    onAddMap: () => void;
+  };
 }
 
 /** Cells have no names: the plain description is all that is shown. */
@@ -161,6 +171,9 @@ export default function LifeView({
   focusProjectId,
   onFocusDone,
   readOnly,
+  onDoneTask,
+  onOpenList,
+  hub,
 }: Props) {
   if (view === "matrix") {
     return (
@@ -183,6 +196,9 @@ export default function LifeView({
       focusProjectId={focusProjectId}
       onFocusDone={onFocusDone}
       readOnly={readOnly}
+      onDoneTask={onDoneTask}
+      onOpenList={onOpenList}
+      hub={hub}
     />
   );
 }
@@ -198,6 +214,7 @@ function ProjectsView({
   readOnly,
   onDoneTask,
   onOpenList,
+  hub,
 }: Omit<Props, "view">) {
   const [editing, setEditing] = useState<Project | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -432,14 +449,14 @@ function ProjectsView({
       ) : (
         <div className="pj">
           <div className="pj-toolbar">
-            <div className="segmented life-project-view-switch" role="group" aria-label="Projects view">
+            {!hub && <div className="segmented life-project-view-switch" role="group" aria-label="Projects view">
               <button type="button" className={projectView === "list" ? "on" : ""} aria-pressed={projectView === "list"} onClick={() => setProjectView("list")}>
                 List
               </button>
               <button type="button" className={projectView === "map" ? "on" : ""} aria-pressed={projectView === "map"} onClick={() => setProjectView("map")}>
                 Map
               </button>
-            </div>
+            </div>}
             <span className="pj-spacer" />
             <button type="button" className="tp-btn" onClick={() => setTemplates({ kind: "list" })}>
               Templates
@@ -453,7 +470,7 @@ function ProjectsView({
           </div>
           {info && (
             <p className="tp-info" role="note">
-              Projects hold the outcome you chose, why it matters, and its next steps. Tap a project to open it. Completing tasks or milestones never marks an outcome achieved for you.
+              Projects goes from why to what: Review, your Imperatives, then each Pillar down through its Value Goals and Goal Outcomes to the projects that move them, in your own order. Projects hold the outcome you chose, why it matters, and its next steps. Tap a project to open it. Completing tasks or milestones never marks an outcome achieved for you.
             </p>
           )}
           {projectView === "map" ? (
@@ -476,7 +493,23 @@ function ProjectsView({
                   />
                 </label>
               )}
-              {activeGroups.map((group, index) => (
+              {hub && !projectSearch.trim() ? (
+                <ProjectsHub
+                  workspace={workspace}
+                  today={hub.today}
+                  review={hub.review}
+                  held={hub.held}
+                  more={hub.more}
+                  onOpenProject={id => {
+                    setOpenId(id);
+                    setOutcomeOpen(false);
+                    window.scrollTo({ top: 0 });
+                  }}
+                  onOpenGoal={id => onOpenGoal?.(id)}
+                  onOpenImperative={hub.onOpenImperative}
+                  onAddMap={hub.onAddMap}
+                />
+              ) : activeGroups.map((group, index) => (
                 <AccordionSection
                   key={group.key}
                   persistenceKey={`pj-${group.key}`}

@@ -12,7 +12,7 @@ Every change to Steadier must follow this. If something doesn't serve a screen's
 7. **Built for working hands:** voice first, big targets, glanceable.
 
 ## Screen jobs
-Today = do · Overview = see · All work = find · Calendar = time · Compass = why · Weekly reset = decide · Assets = look after.
+Today = do and see (All work = find, folded at its bottom) · Calendar = time · Projects = why → what (Pillars down to projects) · Weekly reset = decide · Assets = look after. Overview was folded into Today on 1 Dec 2026.
 
 ## Colours (three jobs only)
 - **Green** = serves an Imperative (left bar).
@@ -82,8 +82,14 @@ No other colours carry meaning.
 - **Weekly reset steps:** one line, "Step n of 10", with a thin grey bar. Tap it for the step list. Back and Next stay.
 - **Review card time:** first review 30–40 min, after that 15–25 min.
 
+## Today and Projects (owner, 1 Dec 2026)
+- **Bottom bar:** Today · Calendar · Projects, then +.
+- **Today, top to bottom:** Your day (three barrels Week · Day · Bookings, then Day | Week | Month), check-in, Needs attention (Today · things to act on now, Tidy-up rows), Now (only while running), Next thing with the Pool folded under it, Any time today, then **All work** folded at the bottom.
+- **Your day:** any week, day or date can be picked; everything (day, view and the bookings column) rolls back to today, Day and Now 4 seconds after you let go. Free gaps of an hour or more show as "Free · 1h 30m" with **+ Add**.
+- **Projects:** Review, Imperatives, Pillars → Value Goals → Goal Outcomes → projects (stored order, never ranked), Not under a Goal Outcome yet, On hold & waiting, Also here (Front of Mind, Movement, Compass map).
+
 ## One count, one check-in
-- **Needs attention** is split on Today and Overview alike: **Today · things to act on now** (a count that reaches zero) and **Tidy-up** (quiet rows with plain names: Still right?, Not linked up, Weekly reset, Not set up, No home yet, Waiting for your OK). One thing has one name everywhere (owner, 30 Nov 2026).
+- **Needs attention** on Today is split in two: **Today · things to act on now** (a count that reaches zero) and **Tidy-up** (quiet rows with plain names: Still right?, Not linked up, Weekly reset, Not set up, No home yet, Waiting for your OK). One thing has one name everywhere (owner, 30 Nov 2026).
 - **The weekday check-in** is one line at the top of Today showing the first question, never a number. Answered or Later, it folds until the next check-in (08:00 / 17:00). It never pushes the day off the first screen.
 - **Compass Library** links live in the menu, not on a page.
 
@@ -102,7 +108,7 @@ No other colours carry meaning.
 - **No second reminder system:** due upkeep is listed item by item under Today · things to act on now and the Weekly reset's Action step. Create task only opens a draft.
 
 ## Front of Mind
-- **One list, calm:** no counts that nag; Overview's row has no number.
+- **One list, calm:** no counts that nag; its row on Projects (Also here) has no number.
 - **Two chips at most**, only what's off normal: added by AI, suggested: Let go (dashed), quiet Nd (after 30 days).
 - **Four actions, the same everywhere:** Make it a task · Promote to Imperative · Keep · Let go. Promote is a draft; Imperatives change only in the Weekly reset.
 - **Claude adds, rewords (History kept) and suggests.** Only the owner decides.

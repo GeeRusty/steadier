@@ -29,11 +29,11 @@ interface Props {
 }
 
 const ALL_GUIDE =
-  "All work is for finding anything. Rows are grouped by project, with the project's Outcome once at the top. Tap the circle to complete a task; tap the row to open it. Grey chips show only what's off normal.";
+  "All work, folded at the bottom of Today, is for finding anything. Rows are grouped by project, with the project's Outcome once at the top. Tap the circle to complete a task; tap the row to open it. Grey chips show only what's off normal.";
 const CALENDAR_GUIDE =
   "Calendar grids show booked anchors and hard-deadline points. Deadline points don't reserve time. A swipe always scrolls; to move a block, press and hold it until the phone buzzes, then drag (15-minute steps, Cancel or Undo). The strip on the right scrolls when the view is taller than the screen. To add a booked anchor, tap an empty time in Day view; flexible windows and date-only deadlines stay untimed. Month previews up to three items per day; tap a date for its full day. Board lists each booking as time · task · status; status shows only when something is off, such as the likely finish when it's 10 or more minutes late (red if it runs into the next booking).";
 const TODAY_GUIDE =
-  "Use the Today / Overview switch at the top of My life today. Today shows the read-only day timeline above Next thing; edit booked timing in Calendar. Choose one task as your Next thing, then complete it with Done or return it to the pool with Not now.";
+  "Today starts with Your day: roll the weeks, days and bookings, and switch Day, Week or Month under them; it rolls back to today after 4 seconds. Then the check-in, Needs attention, Now, Next thing and the Pool, Any time today, and All work folded at the bottom. Edit booked timing in Calendar. Choose one task as your Next thing, then complete it with Done or return it to the pool with Not now.";
 
 export default function TodayCalendarMenuSheet({
   kind,

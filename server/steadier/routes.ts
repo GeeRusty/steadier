@@ -452,7 +452,7 @@ export function registerSteadierRoutes(
     })
   );
 
-  /** Weather for the app's Overview: the signed-in owner, a point rounded to 0.1°, else Adelaide. */
+  /** Weather for Your day on Today: the signed-in owner, a point rounded to 0.1°, else Adelaide. */
   app.get(
     "/api/steadier/weather",
     asyncRoute(async (request, response) => {
