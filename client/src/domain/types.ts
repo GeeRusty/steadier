@@ -601,7 +601,13 @@ export interface LegacyAsset {
   updatedAt: string;
 }
 
-export type AssetType = "vehicle" | "place" | "equipment" | "appliance";
+export type AssetType = "vehicle" | "place" | "equipment" | "appliance" | "area";
+/** Areas & Upkeep jobs (1 Dec 2026): how often a job comes round. */
+export type JobUnit = "days" | "weeks" | "months";
+export interface JobEvery {
+  n: number;
+  unit: JobUnit;
+}
 /** "unchecked" = not yet checked; shown without a chip. */
 export type AssetCondition = "unchecked" | "good" | "fair" | "poor" | "needs-attention";
 export type AssetMeterUnit = "km" | "h";
@@ -630,6 +636,20 @@ export interface AssetServicePlan {
   taskId: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Area jobs: every n days, weeks or months (instead of everyMonths). Absent on older plans. */
+  every?: JobEvery;
+  /** "set-dates": due on fixed dates counted from startDate. Absent = counts from when it was done. */
+  countsFrom?: "set-dates";
+  /** About how long the job takes, in minutes (for the daily upkeep time). */
+  minutes?: number;
+  /** Paused (seasonal) since this date; absent when running. */
+  pausedOn?: string;
+  /** Planned resume date, offered in the Weekly reset; never resumes on its own. */
+  resumeOn?: string;
+  /** Last resumed on this date; a job due during the pause is due from here. */
+  resumedOn?: string;
+  /** Client jobs: offer this many days ahead; the call takes this long. Absent = 21 days, 10 min. */
+  offer?: { leadDays: number; callMinutes: number };
 }
 export interface AssetRevisit {
   id: string;
@@ -654,6 +674,12 @@ export interface AssetLogEntry {
   taskId: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Area jobs: the due date this entry answers (set dates, or a skipped one). */
+  slot?: string;
+  /** Not done: marked missed or skipped by the owner. Absent = done. */
+  outcome?: "missed" | "skipped";
+  /** Photos taken when it was done (references; files live on the server). */
+  photos?: TaskPhoto[];
 }
 export interface Asset {
   id: string;
@@ -673,6 +699,10 @@ export interface Asset {
   projectId: string | null;
   /** The Place asset this one is at (one level). */
   placeId: string | null;
+  /** Place assets: the saved map place (for "You're at" and bookings there). */
+  mapPlaceId?: string;
+  /** Place assets: the client (People & Follow-ups). Present = a client place. */
+  personId?: string;
   meter: AssetMeterUnit | null;
   readings: AssetReading[];
   plans: AssetServicePlan[];

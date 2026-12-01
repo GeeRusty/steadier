@@ -50,7 +50,7 @@ export default function UpkeepLogPrompt({
   const before = photosOf(workspace.tasks.find(t => t.id === taskId)).find(p => p.label === "before");
   const { asset, kind, refId, what } = found;
   const service = kind === "service";
-  const title = service ? "Log the service now?" : "Record the check now?";
+  const title = asset.type === "area" ? `Log ${what} done?` : service ? "Log the service now?" : "Record the check now?";
 
   const save = (e: React.FormEvent) => {
     e.preventDefault();

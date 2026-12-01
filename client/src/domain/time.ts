@@ -153,6 +153,8 @@ export interface PlanningSettings {
   bufferMinutes: number;
   /** Explicit Not now choices before the owner is asked to reconsider. */
   passOverThreshold?: number;
+  /** Minutes a day of upkeep that Today offers (Areas & Upkeep, 1 Dec 2026). Absent = 45. */
+  upkeepMinutesPerDay?: number;
 }
 
 export const DEFAULT_PLANNING: PlanningSettings = {

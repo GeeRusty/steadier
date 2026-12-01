@@ -179,9 +179,11 @@ export function markAfterPromptAsked(workspace: Workspace, taskId: string, at: s
 }
 
 /** Every photo fingerprint a workspace refers to. */
-export function photoHashes(workspace: Pick<Workspace, "tasks">): Set<string> {
+export function photoHashes(workspace: Pick<Workspace, "tasks"> & Partial<Pick<Workspace, "assets">>): Set<string> {
   const hashes = new Set<string>();
   for (const task of workspace.tasks) for (const photo of photosOf(task)) hashes.add(photo.hash);
+  // Photos on Upkeep entries (Done on an area job, 1 Dec 2026).
+  for (const asset of workspace.assets ?? []) for (const log of asset.logs) for (const photo of log.photos ?? []) hashes.add(photo.hash);
   return hashes;
 }
 

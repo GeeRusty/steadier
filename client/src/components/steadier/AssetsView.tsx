@@ -73,6 +73,10 @@ import {
   type UpkeepItem,
 } from "../../domain/assets";
 import type { UpkeepAction } from "./UpkeepDueList";
+import { OffersSection, PlaceAreas, PlaceLinkFields, UpkeepTimeSetting } from "./AreasParts";
+import { jobItem, placeChip, placeNextText, personOf, type JobView } from "../../domain/areas";
+import { createContact } from "../../domain/people";
+import { nanoid } from "nanoid";
 
 /** What to open: an asset, optionally with a form ready (from Upkeep due). */
 export interface AssetFocus {
@@ -154,11 +158,25 @@ export default function AssetsView(props: Props) {
   const assets = assetsOf(workspace);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pending, setPending] = useState<AssetFocus | null>(null);
+  const [jobFocus, setJobFocus] = useState<{ areaId: string; planId: string } | null>(null);
+  const book = (job: JobView) => props.onCreateTask(jobItem(job));
   const [adding, setAdding] = useState<{ placeId: string | null } | null>(null);
   const [showRetired, setShowRetired] = useState(false);
   const selected = selectedId ? findAsset(workspace, selectedId) : null;
 
   const open = (id: string, action?: AssetFocus) => {
+    // An area opens on its place, with that job's Done ready when asked.
+    const target = findAsset(workspace, id);
+    if (target?.type === "area" && target.placeId) {
+      // From Today or Upkeep due: that job's Done form, ready.
+      setJobFocus(action?.refId ? { areaId: target.id, planId: action.refId } : null);
+      setSelectedId(target.placeId);
+      setPending(null);
+      setAdding(null);
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    setJobFocus(null);
     setSelectedId(id);
     setPending(action ?? null);
     setAdding(null);
@@ -194,12 +212,15 @@ export default function AssetsView(props: Props) {
         onPendingDone={() => setPending(null)}
         onBack={() => setSelectedId(null)}
         onOpen={id => open(id)}
+        jobFocus={jobFocus}
+        onBook={book}
       />
     );
   }
 
-  const active = assets.filter(a => a.status === "active");
-  const retired = assets.filter(a => a.status === "retired");
+  // Areas show inside their place, never as their own group.
+  const active = assets.filter(a => a.status === "active" && a.type !== "area");
+  const retired = assets.filter(a => a.status === "retired" && a.type !== "area");
   const byName = new Map(assets.map(a => [a.id, a.name]));
 
   return (
@@ -226,6 +247,7 @@ export default function AssetsView(props: Props) {
         />
       )}
       {!assets.length && !adding && <p className="lv-quiet">No assets yet.</p>}
+      <OffersSection workspace={workspace} today={today} change={change} readOnly={readOnly} onBook={book} onOpenPlace={id => open(id)} />
       {ASSET_TYPES.map(type => {
         const group = active.filter(a => a.type === type);
         if (!group.length) return null;
@@ -241,6 +263,7 @@ export default function AssetsView(props: Props) {
           </React.Fragment>
         );
       })}
+      <UpkeepTimeSetting workspace={workspace} change={change} readOnly={readOnly} />
       {retired.length > 0 && (
         <>
           <button type="button" className="lv-link" aria-expanded={showRetired} onClick={() => setShowRetired(v => !v)}>
@@ -269,15 +292,15 @@ function AssetCard({
   placeName: string | null;
   onOpen: () => void;
 }) {
-  const next = asset.status === "active" ? nextDueText(asset, today) : null;
+  const areaCount = asset.type === "place" ? heldBy(workspace, asset.id).filter(a => a.type === "area" && a.status === "active").length : 0;
+  const next = asset.status === "active" ? (areaCount ? placeNextText(workspace, asset, today)?.replace(/^Next: /, "") ?? null : nextDueText(asset, today)) : null;
   const service = lastService(asset);
-  const held = asset.type === "place" ? heldBy(workspace, asset.id).filter(a => a.status === "active").length : 0;
+  const held = asset.type === "place" ? heldBy(workspace, asset.id).filter(a => a.status === "active" && a.type !== "area").length : 0;
+  const person = personOf(workspace, asset);
   const reading = lastReading(asset);
   const lastLine =
     asset.type === "place"
-      ? held
-        ? `Holds ${held}`
-        : null
+      ? [person ? `Client: ${person.name}` : areaCount ? "Mine" : "", areaCount ? `${areaCount} area${areaCount === 1 ? "" : "s"}` : "", held ? `Holds ${held}` : ""].filter(Boolean).join(" · ") || null
       : service
         ? `Last service ${shortDate(service.date, today)}${reading && asset.meter ? ` · ${meterText(reading.value, asset.meter)}` : ""}`
         : reading && asset.meter
@@ -287,7 +310,7 @@ function AssetCard({
     <button type="button" className="lv-card lv-list-row" onClick={onOpen}>
       <span className="lv-row-top">
         <span className="lv-title">{asset.name}</span>
-        <Chips asset={asset} today={today} />
+        {areaCount > 0 ? <PlaceChip workspace={workspace} asset={asset} today={today} /> : <Chips asset={asset} today={today} />}
       </span>
       {(next || placeName) && (
         <span className="lv-meta">
@@ -298,6 +321,16 @@ function AssetCard({
       )}
       {lastLine && <span className="lv-meta">{lastLine}</span>}
     </button>
+  );
+}
+
+function PlaceChip({ workspace, asset, today }: { workspace: Workspace; asset: Asset; today: string }) {
+  const chip = asset.status === "active" ? placeChip(workspace, asset, today) : null;
+  return (
+    <>
+      {asset.condition !== "unchecked" && <span className="tp-chip">{CONDITION_LABEL[asset.condition]}</span>}
+      {asset.status === "retired" ? <span className="tp-chip">retired</span> : chip && <span className="tp-chip">{chip}</span>}
+    </>
   );
 }
 
@@ -330,7 +363,7 @@ function NewAssetForm({
       </label>
       <fieldset className="lv-kind">
         <legend>Type</legend>
-        {ASSET_TYPES.filter(t => !placeId || t !== "place").map(t => (
+        {ASSET_TYPES.filter(t => t !== "area" && (!placeId || t !== "place")).map(t => (
           <button key={t} type="button" className={`lv-seg${type === t ? " on" : ""}`} aria-pressed={type === t} onClick={() => setType(t)}>
             {ASSET_TYPE_LABEL[t]}
           </button>
@@ -372,6 +405,8 @@ function AssetDetail(
     onPendingDone: () => void;
     onBack: () => void;
     onOpen: (id: string) => void;
+    jobFocus?: { areaId: string; planId: string } | null;
+    onBook: (job: JobView) => void;
   }
 ) {
   const { workspace, asset, today, change, readOnly } = p;
@@ -391,7 +426,8 @@ function AssetDetail(
   const project = asset.projectId ? workspace.projects.find(x => x.id === asset.projectId) : null;
   const pillar = asset.pillarId ? (workspace.goals ?? []).find(g => g.id === asset.pillarId) : null;
   const reading = lastReading(asset);
-  const held = asset.type === "place" ? heldBy(workspace, asset.id) : [];
+  const held = asset.type === "place" ? heldBy(workspace, asset.id).filter(a => a.type !== "area") : [];
+  const areas = asset.type === "place" ? heldBy(workspace, asset.id).filter(a => a.type === "area") : [];
   const obligations = obligationsFor(workspace, asset.id);
   const year = today.slice(0, 4);
   const ownCost = yearCost(asset, year);
@@ -409,7 +445,7 @@ function AssetDetail(
 
   // Timeline: this asset's entries and readings, plus (for a place) what it holds.
   type Row = { key: string; date: string; sort: string; asset: Asset; log?: AssetLogEntry; reading?: { id: string; value: number } };
-  const rows: Row[] = [asset, ...held].flatMap(a => [
+  const rows: Row[] = [asset, ...held, ...areas].flatMap(a => [
     ...a.logs.map(l => ({ key: l.id, date: l.date, sort: l.createdAt, asset: a, log: l })),
     ...(a.id === asset.id ? a.readings.map(r => ({ key: r.id, date: r.date, sort: r.createdAt, asset: a, reading: { id: r.id, value: r.value } })) : []),
   ]);
@@ -483,7 +519,8 @@ function AssetDetail(
       {form?.kind === "delete" && (
         <div className="lv-card lv-confirm" role="alertdialog" aria-label="Delete this asset?">
           <span>
-            Delete {asset.name} and its {asset.logs.length} entr{asset.logs.length === 1 ? "y" : "ies"}? Retire keeps the history instead. This can't be undone here.
+            Delete {asset.name} and its {asset.logs.length} entr{asset.logs.length === 1 ? "y" : "ies"}
+            {areas.length ? `, with its ${areas.length} area${areas.length === 1 ? "" : "s"} and their jobs` : ""}? Retire keeps the history instead. This can't be undone here.
           </span>
           <span className="lv-row-actions">
             <button type="button" className="tp-btn lv-danger-btn" onClick={() => change((w, at) => removeAsset(w, asset.id, at))}>
@@ -494,6 +531,19 @@ function AssetDetail(
             </button>
           </span>
         </div>
+      )}
+
+      {asset.type === "place" && (
+        <PlaceAreas
+          workspace={workspace}
+          site={asset}
+          today={today}
+          change={change}
+          readOnly={readOnly}
+          onBook={p.onBook}
+          onOpenTask={p.onOpenTask}
+          focus={p.jobFocus}
+        />
       )}
 
       {asset.meter && (
@@ -741,6 +791,14 @@ function AssetDetail(
                 </span>
                 {facts.length > 0 && <span className="lv-meta">{facts.join(" · ")}</span>}
                 {l.notes && <span className="av-notes">{l.notes}</span>}
+                {l.outcome && <span className="lv-meta">{l.outcome === "missed" ? "Missed" : "Skipped"}{l.slot ? ` · for ${shortDate(l.slot, today)}` : ""}</span>}
+                {l.photos && l.photos.length > 0 && (
+                  <span className="ph-slots ph-history">
+                    {l.photos.map(ph => (
+                      <PhotoThumb key={ph.id} photo={ph} label="Photo" />
+                    ))}
+                  </span>
+                )}
                 {(() => {
                   // The log entry's Before / After photos, from its linked task.
                   const pictures = photosOf(workspace.tasks.find(t => t.id === l.taskId)).filter(ph => ph.label);
@@ -1127,6 +1185,9 @@ function EditForm({ workspace, asset, change, onDone }: { workspace: Workspace; 
   const [projectId, setProjectId] = useState(asset.projectId ?? "");
   const [placeId, setPlaceId] = useState(asset.placeId ?? "");
   const [meter, setMeter] = useState<AssetMeterUnit | "">(asset.meter ?? "");
+  const [mapPlaceId, setMapPlaceId] = useState(asset.mapPlaceId ?? "");
+  const [personId, setPersonId] = useState(asset.personId ?? "");
+  const [newPerson, setNewPerson] = useState("");
   const [problem, setProblem] = useState("");
   const pillars = (workspace.goals ?? []).filter(g => g.level === "pillar" && (g.status === "active" || g.id === asset.pillarId));
   const projects = workspace.projects.filter(x => x.status === "active" || x.id === asset.projectId);
@@ -1143,9 +1204,18 @@ function EditForm({ workspace, asset, change, onDone }: { workspace: Workspace; 
       documents.push({ label: m[1].slice(0, MAX_ASSET_TEXT), url: m[2] });
     }
     if (meter === "" && asset.readings.length) return setProblem("This asset has readings. Delete them before removing its meter.");
+    if (type === "place" && personId === "new" && !newPerson.trim()) return setProblem("Give the client's name, or choose Mine.");
     const ok = change((w, at) => {
+      let base = w;
+      let client = type === "place" ? personId : "";
+      if (client === "new") {
+        // The client becomes a person in People & Follow-ups, only on this Save.
+        client = nanoid();
+        base = createContact(w, { name: newPerson, relationship: "Client", context: `Client place: ${name.trim()}`, lastContactDate: null, nextContactDate: null }, client, at);
+        if (base === w) return w;
+      }
       let next = editAsset(
-        w,
+        base,
         asset.id,
         {
           name,
@@ -1161,9 +1231,12 @@ function EditForm({ workspace, asset, change, onDone }: { workspace: Workspace; 
           projectId: projectId || null,
           placeId: type === "place" ? null : placeId || null,
           meter: meter || null,
+          mapPlaceId: type === "place" ? mapPlaceId || undefined : undefined,
+          personId: client || undefined,
         },
         at
       );
+      if (next === base) return w;
       if (condition !== asset.condition) next = { ...next, assets: assetsOf(next).map(a => (a.id === asset.id ? { ...a, condition, updatedAt: at } : a)) };
       return next;
     });
@@ -1180,7 +1253,7 @@ function EditForm({ workspace, asset, change, onDone }: { workspace: Workspace; 
       </label>
       <fieldset className="lv-kind">
         <legend>Type</legend>
-        {ASSET_TYPES.map(t => (
+        {ASSET_TYPES.filter(t => t !== "area").map(t => (
           <button key={t} type="button" className={`lv-seg${type === t ? " on" : ""}`} aria-pressed={type === t} onClick={() => setType(t)}>
             {ASSET_TYPE_LABEL[t]}
           </button>
@@ -1237,6 +1310,18 @@ function EditForm({ workspace, asset, change, onDone }: { workspace: Workspace; 
             <option value="h">Engine hours (h)</option>
           </select>
         </label>
+      )}
+      {type === "place" && (
+        <PlaceLinkFields
+          workspace={workspace}
+          site={asset}
+          mapPlaceId={mapPlaceId}
+          personId={personId}
+          newPerson={newPerson}
+          onMapPlace={setMapPlaceId}
+          onPerson={setPersonId}
+          onNewPerson={setNewPerson}
+        />
       )}
       {type !== "place" && places.length > 0 && (
         <label className="lv-field">

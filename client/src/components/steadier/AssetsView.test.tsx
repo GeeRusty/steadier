@@ -59,7 +59,7 @@ describe("Assets & Upkeep page", () => {
     expect(html).toContain("Appliance (1)");
     expect(html).not.toMatch(/1 assets|Vhicle/);
     expect(html).toContain(">Good<");
-    expect(html).toContain(">service due<");
+    expect(html).toMatch(/>(due in \d+ days?|due today|overdue \d+ days?)</);
     expect(html).toContain("at Kingston shack");
     expect(html).toContain("Holds 1");
   });

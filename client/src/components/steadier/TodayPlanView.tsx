@@ -3,7 +3,9 @@ import { ChevronRight, Info, Unlink } from "lucide-react";
 import { toast } from "sonner";
 import { adelaideTimestamp } from "../../../../shared/time";
 import { adelaideClock, DEFAULT_PLANNING, timeToMinutes } from "../../domain/time";
-import { actNowItems, nextCandidates, type ActItem, type Here } from "../../domain/todayTop";
+import { actNow, nextCandidates, type ActItem, type Here } from "../../domain/todayTop";
+import { entryTitle, jobItem, minutesText } from "../../domain/areas";
+import { ContactActions } from "./AreasParts";
 import { placesOf } from "../../domain/places";
 import type { UpkeepItem } from "../../domain/assets";
 import { poolTasks } from "../../domain/anchorPlanning";
@@ -53,6 +55,10 @@ interface Props {
   here?: Here | null;
   /** Open an upkeep item that's due (Assets). */
   onUpkeep?: (item: UpkeepItem) => void;
+  /** Book a client job after a call: an editable task draft linked to the job. */
+  onBook?: (item: UpkeepItem) => void;
+  /** Open Areas & Upkeep (the "Next:" line). */
+  onOpenUpkeep?: () => void;
   /** The weekday check-in line, shown at the top when a question is set. */
   checkIn?: ReactNode;
   /** The task the check-in is asking about right now; left out of the Today list until answered or put off. */
@@ -322,7 +328,8 @@ export default function TodayPlanView(p: Props) {
 
   const pool = poolTasks(p.tasks, clock.date, minute);
   const here = p.here ?? null;
-  const allActItems = actNowItems(p.workspace, p.tasks, plan, clock.date, here);
+  const { items: allActItems, budget } = actNow(p.workspace, p.tasks, plan, clock.date, here);
+  const change = (update: (w: Workspace, at: string) => Workspace) => p.onMutate(w => update(w, adelaideTimestamp())) !== false;
   // Never twice: the check-in's task waits there, and comes back here once answered or put off.
   const actItems = p.askingTaskId ? allActItems.filter(item => item.taskId !== p.askingTaskId) : allActItems;
   const actIds = new Set(allActItems.map(item => item.taskId).filter((id): id is string => Boolean(id)));
@@ -522,6 +529,30 @@ export default function TodayPlanView(p: Props) {
           <ul className="tp-act-list">
             {actItems.map(item => {
               const slip = item.kind === "slipped" ? plan.slipped.find(r => r.task.id === item.taskId) : undefined;
+              if (item.contact) {
+                const contact = item.contact;
+                return (
+                  <li key={item.key}>
+                    <div className="tp-act-item tp-act-static">
+                      <span className="tp-act-text">
+                        <span className="tp-act-title">{item.title}</span>
+                        <span className="tp-meta">{item.reason}</span>
+                      </span>
+                    </div>
+                    <div className="tp-actions tp-act-slip">
+                      <ContactActions
+                        personId={contact.person.id}
+                        personName={contact.person.name}
+                        jobs={contact.offers.map(o => o.job)}
+                        today={clock.date}
+                        change={change}
+                        readOnly={p.readOnly}
+                        onBook={job => p.onBook?.(jobItem(job))}
+                      />
+                    </div>
+                  </li>
+                );
+              }
               return (
                 <li key={item.key}>
                   <button type="button" className="tp-act-item" onClick={() => openAct(item)}>
@@ -548,6 +579,17 @@ export default function TodayPlanView(p: Props) {
               );
             })}
           </ul>
+          {(budget.used > 0 || budget.next) && (
+            <p className="tp-meta tp-upkeep-line">
+              Upkeep time today · {budget.used} of {minutesText(budget.budget)}
+            </p>
+          )}
+          {budget.next && (
+            <button type="button" className="tp-link tp-upkeep-next" onClick={p.onOpenUpkeep}>
+              Next: {entryTitle(budget.next)} · {minutesText(budget.next.minutes)}
+              {budget.waiting > 1 ? ` (+${budget.waiting - 1} more)` : ""} ›
+            </button>
+          )}
         </section>
       ) : (
         <p className="tp-quiet-line">Today · nothing to act on</p>

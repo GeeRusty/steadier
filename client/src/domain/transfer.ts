@@ -742,15 +742,18 @@ function projectScheduleField(value: unknown, label: string): ProjectSchedule {
 }
 function planningField(value: unknown): PlanningSettings {
   if (!isRecord(value)) fail("planning settings must be an object.");
-  const hasThreshold = Object.prototype.hasOwnProperty.call(
-    value,
-    "passOverThreshold"
-  );
+  const has = (key: string) => Object.prototype.hasOwnProperty.call(value, key);
+  const hasThreshold = has("passOverThreshold");
+  const hasUpkeep = has("upkeepMinutesPerDay");
   hasExactKeys(
     value,
-    hasThreshold
-      ? ["dayStart", "dayEnd", "bufferMinutes", "passOverThreshold"]
-      : ["dayStart", "dayEnd", "bufferMinutes"],
+    [
+      "dayStart",
+      "dayEnd",
+      "bufferMinutes",
+      ...(hasThreshold ? ["passOverThreshold"] : []),
+      ...(hasUpkeep ? ["upkeepMinutesPerDay"] : []),
+    ],
     "planning settings"
   );
   const dayStart = value.dayStart;
@@ -771,6 +774,16 @@ function planningField(value: unknown): PlanningSettings {
             "passOverThreshold",
             1,
             10
+          ),
+        }
+      : {}),
+    ...(hasUpkeep
+      ? {
+          upkeepMinutesPerDay: boundedInteger(
+            value.upkeepMinutesPerDay,
+            "upkeepMinutesPerDay",
+            5,
+            600
           ),
         }
       : {}),

@@ -61,6 +61,10 @@ interface Props {
   readRef?: React.MutableRefObject<(() => void) | null>;
   /** Upkeep due rows (the same list as Needs attention), shown in the Action step. */
   upkeep?: React.ReactNode;
+  /** Areas & Upkeep: To offer, and dashed Missed / Resume suggestions (renders nothing when empty). */
+  areas?: React.ReactNode;
+  /** Whether `areas` has anything to show. */
+  hasAreas?: boolean;
   /** Front of Mind "Make it a task": opens the usual unsaved draft. */
   onMakeFrontOfMindTask?: (item: FrontOfMindItem) => void;
 }
@@ -143,6 +147,8 @@ export default function WeeklyReviewFlow({
   readOnly,
   readRef,
   upkeep,
+  areas,
+  hasAreas = false,
   onMakeFrontOfMindTask,
 }: Props) {
   const today = adelaideClock().date;
@@ -575,6 +581,12 @@ export default function WeeklyReviewFlow({
           <>
             <h3>Upkeep due ({upkeepItems.length})</h3>
             {upkeep}
+          </>
+        )}
+        {areas && hasAreas && (
+          <>
+            <h3>Places</h3>
+            {areas}
           </>
         )}
       </>

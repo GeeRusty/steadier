@@ -27,6 +27,8 @@ Get there: bottom bar › **Today** (1st). Or ☰ › **My life today**.
 - Check-in · one question (weekdays from 08:00 and 17:00, only when there's a question): the answers sit under it (**Done**, **Move**, **Later**; **Link it**, **Later**; or **Yes**, **Open**, **Later**). Stays here, except Move, Link it and Open, which open the item.
 - **Needs attention**, in two parts:
   - Today · things to act on now (n): due today, overdue, a booking that slipped, upkeep due, and tasks at the place you're at, each with its reason. Each line opens its task (upkeep opens Assets & Upkeep). A slipped booking has **Keep going** (stretches today's block to its likely finish, stays here), **Move** (leads to Sheet: Task editor) and **Drop** (off today, kept in All work) under it. At zero: one quiet line.
+  - Upkeep comes in through the day's upkeep time (45 min unless you change it on Assets & Upkeep): due jobs in date order until the next one doesn't fit. A quiet line shows the time used, and **Next:** names the first that didn't fit (opens Assets & Upkeep). A place's jobs only show on days you're there or have a booking there.
+  - A client job ready to offer shows as one line per person, such as "Contact Di", with **Called · book it** (records the call, then **Book** opens a task draft for that job; leads to Sheet: Capture), **No answer** (back in two days) and **Check back…** (pick a date; the job's last done date and cycle don't change). Stays here.
   - Tidy-up: rows above zero, each with a one-line subtitle: **Still right?** (Screen: Still right?), **Not linked up** (Screen: Not linked up), **Weekly reset** (Screen: Weekly reset), **Not set up** (Screen: Not set up), **No home yet** (opens the No home yet list) and **Waiting for your OK** (delete requests from Claude or Grok, just below).
 - Now (only while something is running): the booked block in progress, and your focus timer if it's on a different task (both show, each labelled). Buttons: **Done** (ticks it off, stays here), **Finished early** on a booking, **Return to focus** on the focus card. Nothing running = no Now.
 - Next thing · your choice: the one you chose, with **Start** (starts the focus timer, stays here) and **Change**. None chosen: up to three suggestions with a reason each and **Make it my Next thing**; **Choose another…** opens the full list. Stays here.
@@ -308,12 +310,32 @@ Get there: ☰ › **Lists**, a list chip on a task card, or a list on a task, p
 
 ## Screen: Assets & Upkeep
 
-Job: things you look after: vehicles, places, equipment, appliances.
+Job: things you look after: vehicles, places (your own and your clients'), equipment, appliances.
 Get there: ☰ › **Assets & Upkeep**, or Today › Today · things to act on now › an upkeep item.
-- The list is grouped by type. Tap one to open its page. Retired (n) is at the bottom.
-- On an asset: **All assets** (top left) goes back. **Odometer** or **Engine hours** with **+ Reading**. Service plans with **Log it done**. Revisit with **Record check**. History with **+ Log entry**. Retire at the bottom.
+- **To offer (n)** (top, only when there is one): client jobs ready to contact, with **Called · book it**, **No answer** and **Check back…**. Faded rows are coming up ("Contact from 18 Dec") or put off ("Check back 1 Jan").
+- The list is grouped by type. Tap one to open its page. Chips are grey words: "due in 3 days", "due today", "overdue 5 days". Retired (n) is at the bottom.
+- **Upkeep time a day** with **Change**: how many minutes of upkeep Today offers.
+- On a place: who it's for (a client from People & Follow-ups, or Mine) and its map place; any regular visit (a repeating task at that map place). **Areas (n)**, each with its jobs. A job shows how often, a quiet fill bar through the cycle ("4 of 6 weeks"), when it was last done and, for a client, its stage (Upcoming, Follow-up, Booked). Buttons: **Done**, and for a client **Contact Di** and **Book**; a paused job has **Resume**. Its ⋯ has **Edit job**, **Pause (seasonal)**, **Skip this one** and **Remove job (keeps history)**. **+ Job** and **+ Area** add more.
+- On a vehicle or other asset: **All assets** (top left) goes back. **Odometer** or **Engine hours** with **+ Reading**. Service plans with **Log it done**. Revisit with **Record check**. History with **+ Log entry**. Retire at the bottom.
 - Forms end with **Save** and **Cancel**.
 - ⋮ › **Export costs (CSV)** when costs are logged.
+
+### Walk: Set up a place with areas and jobs
+- Step 1. Open ☰ › **Assets & Upkeep**, tap **+ Asset**, name it (for example Di's), choose **Place** and tap **Add asset**.
+- Step 2. Tap **Edit**. Choose its **Map place** and, for a client, the person under **Client (People & Follow-ups)** (or **New person…** and their name). Tap **Save**.
+- Step 3. Tap **+ Area**, name it (for example Carpets) and tap **Add area**.
+- Step 4. Under the area, tap **+ Job**. Give the job, how often (**Every** 6, **months**), and choose **When it's done** or **Set dates**. Set dates need the first date. Add the time it takes. For a client: **Offer ahead (weeks)** and **Call takes (minutes)**. Tap **Add job**.
+
+### Walk: Log a job done
+- Step 1. On the place, find the job and tap **Done**. You should see "Done today?" and when the next one falls due.
+- Step 2. Add a note or **+ Photo** if you like, or change the day.
+- Step 3. Tap **Done**. The bar empties and the next due date moves on. On set dates, it counts for its set date and the next set date doesn't move.
+
+### Walk: Offer and book a client job
+- Step 1. On Today (or under To offer), find "Contact Di". Call or message Di yourself.
+- Step 2. Tap **Called · book it**, then **Book** and the job. You should see a task draft for the job at Di's.
+- Step 3. Add the day and time (for example "thu 9am") and save. The job shows Booked; it takes time in your day from now on.
+- Step 4. When you tick the task, Steadier asks to log it done. Or tap **Check back…** and pick a date to put it off.
 
 ### Walk: Enter an odometer reading
 - Step 1. Open ☰ › **Assets & Upkeep** and tap the vehicle.

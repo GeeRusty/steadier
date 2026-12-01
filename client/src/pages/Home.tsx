@@ -152,7 +152,7 @@ import {
 } from "lucide-react";
 import NearMeView from "../components/steadier/NearMeView";
 import { useLocationReminders } from "../hooks/useLocationReminders";
-import { addPlace, DEFAULT_RADIUS, placesOf } from "../domain/places";
+import { addPlace, DEFAULT_RADIUS, placesOf, setTaskPlace } from "../domain/places";
 import type { NewPlaceOutcome } from "../components/steadier/TaskEditor";
 type PlaceSaveResult = Extract<NewPlaceOutcome, { error: null }>;
 import { toast } from "sonner";
@@ -226,6 +226,8 @@ import ParentLists from "../components/steadier/ParentLists";
 import { addLink, LIST_WORDING_GUIDE, linksFor, newListLinkId } from "../domain/lists";
 import AssetsView, { downloadAssetCosts, type AssetFocus } from "../components/steadier/AssetsView";
 import UpkeepDueList, { type UpkeepAction } from "../components/steadier/UpkeepDueList";
+import { AreaSuggestions, hasAreaWork, OffersSection } from "../components/steadier/AreasParts";
+import { jobItem } from "../domain/areas";
 import UpkeepLogPrompt from "../components/steadier/UpkeepLogPrompt";
 import TaskPhotos from "../components/steadier/TaskPhotos";
 import { PhotoInputsProvider } from "../components/steadier/PhotoInputs";
@@ -1826,14 +1828,20 @@ export default function Home() {
       openTaskView(linked);
       return;
     }
+    // A job at a place is booked, not given a deadline: the draft starts with the
+    // place and job, and you add the day and time ("thu 9am") before saving.
+    const site = asset.type === "area" ? store.workspace.assets?.find(a => a.id === asset.placeId) : undefined;
+    const owner = site ?? asset;
     const projectId =
-      asset.projectId && store.workspace.projects.some(p => p.id === asset.projectId) ? asset.projectId : "";
+      owner.projectId && store.workspace.projects.some(p => p.id === owner.projectId) ? owner.projectId : "";
     openCapture(
       false,
       projectId,
-      // "by 25 Nov 2026" becomes the draft's deadline; overdue items get today. Editable before saving.
-      upkeepDraftTitle(asset.name, item, adelaideClock().date),
-      `Upkeep due: ${item.detail}.`,
+      site
+        ? `${site.name}: ${item.what} `
+        : // "by 25 Nov 2026" becomes the draft's deadline; overdue items get today. Editable before saving.
+          upkeepDraftTitle(asset.name, item, adelaideClock().date),
+      site ? `Booking for ${asset.name}${item.dueDate ? `, due ${item.dueDate}` : ""}. Add the day and time, for example "thu 9am".` : `Upkeep due: ${item.detail}.`,
       true,
       { assetId: asset.id, kind: item.kind, refId: item.refId, templateId: item.listTemplateId }
     );
@@ -2034,6 +2042,15 @@ export default function Home() {
           return w;
         }
         next = linkUpkeepTask(next, source.assetId, source.kind, source.refId, task.id, adelaideTimestamp());
+        // A job at a place: the booking is at that place (its map place), unless one was chosen.
+        const site = asset && asset.type === "area" ? w.assets?.find(a => a.id === asset.placeId) : undefined;
+        if (site?.mapPlaceId) {
+          const mapPlaceId = site.mapPlaceId;
+          next = {
+            ...next,
+            tasks: next.tasks.map(t => (t.id === task.id && !t.placeId ? setTaskPlace(t, mapPlaceId, placesOf(next), adelaideTimestamp()) : t)),
+          };
+        }
         // The plan's list is attached to the task, so starting it offers a run.
         if (
           source.templateId &&
@@ -2726,6 +2743,8 @@ export default function Home() {
                     askingTaskId={checkInTaskId}
                     here={location.position}
                     onUpkeep={item => openAsset(item)}
+                    onBook={openUpkeepTask}
+                    onOpenUpkeep={() => navigate("assets")}
                     drum={
                       <DayDrum
                         workspace={store.workspace}
@@ -2913,6 +2932,25 @@ export default function Home() {
                         }}
                         onAct={openAsset}
                       />
+                    }
+                    hasAreas={hasAreaWork(store.workspace, adelaideClock().date)}
+                    areas={
+                      <>
+                        <OffersSection
+                          workspace={store.workspace}
+                          today={adelaideClock().date}
+                          readOnly={store.readOnly}
+                          change={update => !store.readOnly && Boolean(store.mutate(w => update(w, adelaideTimestamp())))}
+                          onBook={job => openUpkeepTask(jobItem(job))}
+                        />
+                        <AreaSuggestions
+                          workspace={store.workspace}
+                          today={adelaideClock().date}
+                          readOnly={store.readOnly}
+                          change={update => !store.readOnly && Boolean(store.mutate(w => update(w, adelaideTimestamp())))}
+                          onDoNow={job => openAsset({ ...jobItem(job) }, "log")}
+                        />
+                      </>
                     }
                   />
                 ) : view === "near" ? (

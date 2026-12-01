@@ -102,10 +102,15 @@ No other colours carry meaning.
 
 ## Assets & Upkeep
 - **Grouped by type**, counts singular or plural ("Vehicle (1)").
-- **Two chips at most:** condition (none until checked), plus one due chip (service due/overdue, revisit due/overdue, reading due). Everything else is plain text.
+- **Two chips at most:** condition (none until checked), plus one due chip in plain grey words: "due in 3 days", "due today", "overdue 5 days" (by km or hours for a meter: "due in 300 km"), "revisit in 3 days", "reading due". Everything else is plain text. (Wording matched to area jobs, 1 Dec 2026.)
 - **Edit is a button, Delete is behind ⋯, Retire is a solid, quiet button at the bottom** (it's a decision; dashed means suggested).
 - **Ticking a task made from Upkeep due asks once** ("Log the service now?", Yes / Not now). Not now changes nothing.
 - **No second reminder system:** due upkeep is listed item by item under Today · things to act on now and the Weekly reset's Action step. Create task only opens a draft.
+- **Places → Areas → Jobs (1 Dec 2026):** a place (a client's, or Mine) holds areas, each area holds jobs. A job comes round every N days, weeks or months, counted from when it was done (default) or on set dates. No second scheduler: jobs are service plans on the area.
+- **Quiet progress:** a thin grey fill bar through the cycle ("4 of 6 weeks") and the time since last done. A chip only when it's near due (7 days) or overdue, or a client job is in follow-up. No traffic-light colours; red only on a clash with something fixed.
+- **Offer is not booked:** a client job goes upcoming → follow-up → booked → completed, each step the owner's tap. Before booking it only puts "Contact Di" in Today, counting the call's minutes. Check back sets People & Follow-ups' next contact date and never touches the job's last done date or cycle. One Contact line per person.
+- **Daily upkeep time:** Today offers due upkeep in date order until the next one doesn't fit (45 min unless changed), then one quiet "Next:" line naming it. The first always shows, so a long job can't wait for ever. A place's jobs reach Today only on days you're there or have a booking there; Contact lines are not held to a place.
+- **Never closed on their own:** a missed set date stays open. When the next set date's window opens, the Weekly reset shows a dashed "Missed 15 Jan" with Mark missed · Do now · Skip. A paused job's resume date shows there dashed too (Resume · Not yet). Nothing is written to history without a tap.
 
 ## Front of Mind
 - **One list, calm:** no counts that nag; its row on Projects (Also here) has no number.

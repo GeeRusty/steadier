@@ -20,6 +20,9 @@ const BUILT_LABELS = new Set([
   "Value Goal title",
   "Goal Outcome title",
   "Reading (km, optional)", // "Reading ({unit}, optional)"
+  "To offer (n)", // "To offer ({count})" on Assets & Upkeep
+  "Areas (n)", // "Areas ({count})" on a place
+  "Contact Di", // "Contact {person}" on a client job
 ]);
 
 function appSource(): string {

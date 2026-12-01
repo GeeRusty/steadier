@@ -13,6 +13,8 @@ import {
   X,
 } from "lucide-react";
 import { nanoid } from "nanoid";
+import { offers } from "../../domain/areas";
+import { shortDate } from "../../domain/assets";
 import { adelaideTimestamp } from "../../../../shared/time";
 import {
   createContact,
@@ -574,6 +576,15 @@ export default function PeopleView({
                   <div className="people-card-title">
                     <h2>{person.name}</h2>
                     {person.relationship && <p>{person.relationship}</p>}
+                    {(() => {
+                      // Client jobs waiting on this person (Areas & Upkeep), read live.
+                      const waiting = offers(workspace, day).filter(o => o.person.id === person.id);
+                      return waiting.length ? (
+                        <p>
+                          For {waiting.map(o => `${o.job.site.name} · ${o.job.plan.name} (${o.job.plan.countsFrom === "set-dates" ? "set date" : "due"} ${shortDate(o.job.status.nextDate!, day)})`).join("; ")}
+                        </p>
+                      ) : null;
+                    })()}
                   </div>
                   <span
                     className={`people-followup people-followup-${followUp.state}`}

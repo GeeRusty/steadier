@@ -10,6 +10,7 @@ import {
 } from "../../client/src/domain/mapPages";
 import { adelaideDate, toAdelaideIso } from "../../shared/time";
 import { assetsForConnector } from "../../client/src/domain/assets";
+import { offers } from "../../client/src/domain/areas";
 import {
   catchAllWatch,
   orphanReport,
@@ -772,7 +773,7 @@ export function registerBackupReadTools(
     "read_my_life_assets",
     {
       title: "Read My Life assets and upkeep",
-      description: `Read the owner's physical assets (vehicles, places, equipment, appliances): name, type, condition, active or retired, the place each is at, the latest meter reading, service plans with last done and next due (by date and/or km or hours, whichever comes first; state not-started, ok, due or overdue), revisits (a condition check with a revisit-by date), and the type and date of the five most recent log entries. upkeepDue lists what is due now, the same list the owner sees as "Upkeep due" in Needs attention, including "Update reading" when a vehicle or equipment meter reading is over 60 days old. Costs, prices, serial numbers, documents and notes are not shared. Read only: you cannot change assets. ${UNTRUSTED_DATA_RULE}`,
+      description: `Read the owner's physical assets (vehicles, places, equipment, appliances) and the areas inside places with their periodic jobs: name, type, condition, active or retired, the place each is at, whether a place is a client's, the latest meter reading, service plans and jobs with how often, whether they count from when done or run on set dates, last done and next due (by date and/or km or hours, whichever comes first; state not-started, ok, due, overdue or paused), toOffer (client jobs ready to offer or coming up; offering and booking are the owner's taps), revisits (a condition check with a revisit-by date), and the type and date of the five most recent log entries. upkeepDue lists what is due now, the same list the owner sees as "Upkeep due" in Needs attention, including "Update reading" when a vehicle or equipment meter reading is over 60 days old. Costs, prices, serial numbers, documents and notes are not shared. Read only: you cannot change assets. ${UNTRUSTED_DATA_RULE}`,
       inputSchema: fromJsonSchema({ type: "object", properties: {}, additionalProperties: false }),
       annotations: READ_ONLY_ANNOTATIONS,
     },
@@ -782,7 +783,18 @@ export function registerBackupReadTools(
       try {
         const stored = await changes.readWorkspace(userId);
         if (!stored) return failure("NO_WORKSPACE", "There is no shared My Life workspace yet.");
-        return result({ ...assetsForConnector(stored.workspace, adelaideDate()), dataNotice: UNTRUSTED_DATA_RULE });
+        return result({
+          ...assetsForConnector(stored.workspace, adelaideDate()),
+          toOffer: offers(stored.workspace, adelaideDate()).map(o => ({
+            place: o.job.site.name,
+            area: o.job.area.name,
+            job: o.job.plan.name,
+            due: o.job.status.nextDate,
+            ready: o.ready,
+            checkBack: o.checkBack,
+          })),
+          dataNotice: UNTRUSTED_DATA_RULE,
+        });
       } catch {
         return failure("UNAVAILABLE", "Assets are unavailable right now.");
       }

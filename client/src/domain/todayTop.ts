@@ -10,12 +10,13 @@ import type { Place, Task, Workspace } from "./types";
 import type { AttentionKey } from "./attentionCount";
 import type { TodayPlan } from "./todayPlan";
 import { pastDueOffToday, todayPlan, todayTaskIds } from "./todayPlan";
-import { upkeepDue, type UpkeepItem } from "./assets";
+import type { UpkeepItem } from "./assets";
+import { contactReason, upkeepBudget, type ContactItem, type UpkeepBudget } from "./areas";
 import { describeDistance, distanceMeters, placesOf } from "./places";
 import { taskActiveLinks } from "./linkCheck";
 import { formatCompactDuration, formatTime, minutesToTime } from "./time";
 
-export type ActKind = "overdue" | "due" | "slipped" | "upkeep" | "place";
+export type ActKind = "overdue" | "due" | "slipped" | "upkeep" | "place" | "contact";
 
 export interface ActItem {
   key: string;
@@ -25,6 +26,8 @@ export interface ActItem {
   reason: string;
   taskId: string | null;
   upkeep: UpkeepItem | null;
+  /** "Contact Di": a client job ready to offer (Areas & Upkeep). */
+  contact?: ContactItem;
 }
 
 export interface Here {
@@ -67,6 +70,17 @@ export function actNowItems(
   date: string,
   here: Here | null
 ): ActItem[] {
+  return actNow(workspace, tasks, plan, date, here).items;
+}
+
+/** The act-now items plus the day's upkeep time (used, and the next that didn't fit). */
+export function actNow(
+  workspace: Workspace,
+  tasks: Task[],
+  plan: TodayPlan,
+  date: string,
+  here: Here | null
+): { items: ActItem[]; budget: UpkeepBudget } {
   const out: ActItem[] = [];
   const seen = new Set<string>();
   const addTask = (task: Task, kind: ActKind, reason: string) => {
@@ -84,14 +98,29 @@ export function actNowItems(
   for (const task of pastDueOffToday(tasks, date, todayTaskIds(plan))) {
     addTask(task, "overdue", "Overdue");
   }
-  for (const item of upkeepDue(workspace, date)) {
-    if (item.taskId && seen.has(item.taskId)) continue;
+  // Upkeep through the day's minutes (1 Dec 2026). A job whose task is
+  // already on Today or listed above shows once, as the task.
+  const budget = upkeepBudget(workspace, tasks, date, here, new Set([...todayTaskIds(plan), ...seen]));
+  for (const entry of budget.taken) {
+    if (entry.kind === "contact") {
+      out.push({
+        key: entry.key,
+        kind: "contact",
+        title: `Contact ${entry.contact.person.name}`,
+        reason: contactReason(entry.contact, date),
+        taskId: null,
+        upkeep: null,
+        contact: entry.contact,
+      });
+      continue;
+    }
+    const item = entry.item;
     if (item.taskId) seen.add(item.taskId);
     out.push({
-      key: `upkeep:${item.key}`,
+      key: entry.key,
       kind: "upkeep",
       title: `${item.assetName}: ${item.what}`,
-      reason: item.overdue ? "Upkeep overdue" : "Upkeep due",
+      reason: item.mapPlaceId ? upkeepPlaceReason(workspace, item, here) : item.overdue ? "Upkeep overdue" : "Upkeep due",
       taskId: null,
       upkeep: item,
     });
@@ -102,7 +131,14 @@ export function actNowItems(
       if (task.placeId === at.id) addTask(task, "place", `You're at ${at.name}`);
     }
   }
-  return out;
+  return { items: out, budget };
+}
+
+function upkeepPlaceReason(workspace: Workspace, item: UpkeepItem, here: Here | null): string {
+  const place = placesOf(workspace).find(p => p.id === item.mapPlaceId);
+  const at = placeHere(placesOf(workspace), here);
+  const where = place && at?.id === place.id ? `You're at ${place.name}` : place ? `Booked at ${place.name} today` : "";
+  return [where, item.detail, `${item.minutes} min`].filter(Boolean).join(" · ");
 }
 
 /**

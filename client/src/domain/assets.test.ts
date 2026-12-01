@@ -264,7 +264,7 @@ describe("Upkeep due", () => {
   it("a card shows at most one due chip", () => {
     let w = car();
     w = addRevisit(w, "asset-car", { id: "rv", what: "Brakes", by: "2026-11-01", taskId: null, createdAt: STAMP });
-    expect(dueChip(w.assets![0], TODAY)).toBe("service due");
+    expect(dueChip(w.assets![0], TODAY)).toBe("due in 6 days");
   });
 });
 
