@@ -34,11 +34,13 @@ import {
   editLogEntry,
   editPlan,
   findAsset,
+  isClientPlace,
   heldBy,
   lastReading,
   lastService,
   LOG_KIND_LABEL,
   LOG_KINDS,
+  keepsHistory,
   MAX_ASSET_NAME_LENGTH,
   MAX_ASSET_NOTES,
   MAX_ASSET_TEXT,
@@ -73,7 +75,7 @@ import {
   type UpkeepItem,
 } from "../../domain/assets";
 import type { UpkeepAction } from "./UpkeepDueList";
-import { OffersSection, PlaceAreas, PlaceLinkFields, UpkeepTimeSetting } from "./AreasParts";
+import { PlaceAreas, PlaceLinkFields, UpkeepTimeSetting } from "./AreasParts";
 import { jobItem, placeChip, placeNextText, personOf, type JobView } from "../../domain/areas";
 import { createContact } from "../../domain/people";
 import { nanoid } from "nanoid";
@@ -96,6 +98,8 @@ interface Props {
   onOpenTask: (taskId: string) => void;
   onOpenList: (templateId: string) => void;
   onOpenObligations: () => void;
+  /** Client places live in Work (2 Dec 2026). */
+  onOpenWork?: () => void;
 }
 
 /** Download the cost-per-asset-per-year CSV (⋮ menu). */
@@ -218,8 +222,10 @@ export default function AssetsView(props: Props) {
     );
   }
 
-  // Areas show inside their place, never as their own group.
-  const active = assets.filter(a => a.status === "active" && a.type !== "area");
+  // Areas show inside their place, never as their own group. Client places are in Work.
+  const client = (a: Asset) => a.type === "place" && isClientPlace(workspace, a);
+  const clientCount = assets.filter(a => a.status === "active" && client(a)).length;
+  const active = assets.filter(a => a.status === "active" && a.type !== "area" && !client(a));
   const retired = assets.filter(a => a.status === "retired" && a.type !== "area");
   const byName = new Map(assets.map(a => [a.id, a.name]));
 
@@ -247,7 +253,11 @@ export default function AssetsView(props: Props) {
         />
       )}
       {!assets.length && !adding && <p className="lv-quiet">No assets yet.</p>}
-      <OffersSection workspace={workspace} today={today} change={change} readOnly={readOnly} onBook={book} onOpenPlace={id => open(id)} />
+      {clientCount > 0 && (
+        <button type="button" className="lv-link" onClick={props.onOpenWork}>
+          Client places are in Work ({clientCount}) ›
+        </button>
+      )}
       {ASSET_TYPES.map(type => {
         const group = active.filter(a => a.type === type);
         if (!group.length) return null;
@@ -518,13 +528,17 @@ function AssetDetail(
       {form?.kind === "edit" && <EditForm workspace={workspace} asset={asset} change={change} onDone={close} />}
       {form?.kind === "delete" && (
         <div className="lv-card lv-confirm" role="alertdialog" aria-label="Delete this asset?">
-          <span>
-            Delete {asset.name} and its {asset.logs.length} entr{asset.logs.length === 1 ? "y" : "ies"}
-            {areas.length ? `, with its ${areas.length} area${areas.length === 1 ? "" : "s"} and their jobs` : ""}? Retire keeps the history instead. This can't be undone here.
-          </span>
+          {keepsHistory(workspace, asset) ? (
+            <span>Remove {asset.name}? It has history, so it's retired instead: its jobs stop, and its {areas.length ? "areas and " : ""}history stay.</span>
+          ) : (
+            <span>
+              Delete {asset.name} and its {asset.logs.length} entr{asset.logs.length === 1 ? "y" : "ies"}
+              {areas.length ? `, with its ${areas.length} area${areas.length === 1 ? "" : "s"} and their jobs` : ""}? Retire keeps the history instead. This can't be undone here.
+            </span>
+          )}
           <span className="lv-row-actions">
             <button type="button" className="tp-btn lv-danger-btn" onClick={() => change((w, at) => removeAsset(w, asset.id, at))}>
-              Delete
+              {keepsHistory(workspace, asset) ? "Retire" : "Delete"}
             </button>
             <button type="button" className="lv-link" onClick={close}>
               Cancel

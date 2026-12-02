@@ -36,7 +36,7 @@ function workspace(): Workspace {
   };
   w = addAsset(w, newAsset("di", "Di's", "place", AT, { mapPlaceId: "map-di", personId: "p-di" }));
   w = addAsset(w, newAsset("carpets", "Carpets", "area", AT, { placeId: "di" }));
-  w = addPlan(w, "carpets", job("c", { name: "Steam clean carpets", every: { n: 6, unit: "months" }, startDate: "2026-06-12", minutes: 180 }));
+  w = addPlan(w, "carpets", job("c", { name: "Steam clean carpets", every: { n: 6, unit: "months" }, startDate: "2026-06-12", minutes: 180, offered: true }));
   w = addAsset(w, newAsset("shack", "Kingston shack", "place", AT));
   w = addAsset(w, newAsset("kitchen", "Kitchen", "area", AT, { placeId: "shack" }));
   w = addPlan(w, "kitchen", job("k", { name: "Deep clean kitchen", every: { n: 6, unit: "weeks" }, minutes: 30 }));

@@ -144,6 +144,7 @@ import {
   Activity,
   Globe,
   Package,
+  Briefcase,
   Users,
   Sun,
   ListChecks,
@@ -225,6 +226,8 @@ import ListsView from "../components/steadier/ListsView";
 import ParentLists from "../components/steadier/ParentLists";
 import { addLink, LIST_WORDING_GUIDE, linksFor, newListLinkId } from "../domain/lists";
 import AssetsView, { downloadAssetCosts, type AssetFocus } from "../components/steadier/AssetsView";
+import WorkView, { hasWorkSuggestions, WorkSuggestions } from "../components/steadier/WorkView";
+import { visitPlan, workDays } from "../domain/work";
 import UpkeepDueList, { type UpkeepAction } from "../components/steadier/UpkeepDueList";
 import { AreaSuggestions, hasAreaWork, OffersSection } from "../components/steadier/AreasParts";
 import { jobItem } from "../domain/areas";
@@ -295,6 +298,7 @@ const nav: { id: View; title: string; Icon: typeof CircleDot }[] = [
   { id: "sites", title: "Site Cards", Icon: Globe },
   { id: "shopping", title: "Lists", Icon: ListChecks },
   { id: "assets", title: "Assets & Upkeep", Icon: Package },
+  { id: "work", title: "Work", Icon: Briefcase },
   { id: "pipeline", title: "Work Pipeline", Icon: Layers3 },
   { id: "routine", title: "Routine Runner", Icon: RefreshCw },
   { id: "yearWheel", title: "Year Wheel", Icon: CalendarDays },
@@ -572,6 +576,7 @@ export default function Home() {
   /** The Front of Mind item a task draft came from; it leaves the list once the task is saved. */
   const [captureFomSource, setCaptureFomSource] = useState<string | null>(null);
   const [assetFocus, setAssetFocus] = useState<AssetFocus | null>(null);
+  const [workFocus, setWorkFocus] = useState<string | null>(null);
   /** A task created from Upkeep due was ticked: ask to log it (owner choice B, 14 Nov). */
   const [upkeepLogTaskId, setUpkeepLogTaskId] = useState<string | null>(null);
   /** A ticked task with a Before and no After: "Add an after photo?" (asked once). */
@@ -635,8 +640,8 @@ export default function Home() {
     setEditing(null);
     setTaskPanelMode("view");
   };
-  const v2Screen = view === "calendar" || view === "attention" || view === "all" || view === "projects" || view === "review" || view === "weekly" || view === "shopping" || view === "assets" || view === "ideas" || view === "imperatives" || view === "linkcheck" || view === "compass-directory";
-  const v2Page = view === "calendar" ? "calendar" : view === "all" || view === "projects" ? "all" : view === "review" || view === "weekly" || view === "shopping" || view === "assets" || view === "ideas" || view === "imperatives" || view === "linkcheck" || view === "compass-directory" ? "plain" : "today";
+  const v2Screen = view === "calendar" || view === "attention" || view === "all" || view === "projects" || view === "review" || view === "weekly" || view === "shopping" || view === "assets" || view === "work" || view === "ideas" || view === "imperatives" || view === "linkcheck" || view === "compass-directory";
+  const v2Page = view === "calendar" ? "calendar" : view === "all" || view === "projects" ? "all" : view === "review" || view === "weekly" || view === "shopping" || view === "assets" || view === "work" || view === "ideas" || view === "imperatives" || view === "linkcheck" || view === "compass-directory" ? "plain" : "today";
   const changeAppearance = (next: Appearance) => {
     setAppearance(next);
     persistAppearance(next);
@@ -2520,7 +2525,7 @@ export default function Home() {
                     />
                     <div className="v2-topbar-center" aria-live="polite">
                       <strong className="v2-page-title">
-                        {view === "calendar" ? "Calendar" : view === "all" ? "All work" : view === "projects" ? "Projects" : view === "review" ? "Still right? · No home yet" : view === "weekly" ? "Weekly reset" : view === "shopping" ? "Lists" : view === "assets" ? "Assets & Upkeep" : view === "ideas" ? "Front of Mind" : view === "imperatives" ? "Imperatives" : view === "linkcheck" ? "Not linked up" : view === "compass-directory" ? "Pillars & Goals" : "Today"}
+                        {view === "calendar" ? "Calendar" : view === "all" ? "All work" : view === "projects" ? "Projects" : view === "review" ? "Still right? · No home yet" : view === "weekly" ? "Weekly reset" : view === "shopping" ? "Lists" : view === "assets" ? "Assets & Upkeep" : view === "work" ? "Work" : view === "ideas" ? "Front of Mind" : view === "imperatives" ? "Imperatives" : view === "linkcheck" ? "Not linked up" : view === "compass-directory" ? "Pillars & Goals" : "Today"}
                       </strong>
                       <span className={`v2-sync-status ${topbarConnectionTone}`}>
                         <span>{topbarDate}</span><span aria-hidden="true"> · </span><i aria-hidden="true" />
@@ -2745,6 +2750,16 @@ export default function Home() {
                     onUpkeep={item => openAsset(item)}
                     onBook={openUpkeepTask}
                     onOpenUpkeep={() => navigate("assets")}
+                    workVisits={workDays(store.workspace, adelaideClock().date)
+                      .filter(d => d.day === adelaideClock().date && d.savedToday === 0)
+                      .map(d => {
+                        const plan = visitPlan(store.workspace, d.site, d.day!);
+                        return { siteId: d.site.id, text: `${d.site.name} visit today${plan.chosen.length ? ` · ${plan.chosen.length} extra${plan.chosen.length === 1 ? "" : "s"}` : ""}` };
+                      })}
+                    onOpenVisit={siteId => {
+                      setWorkFocus(siteId);
+                      navigate("work");
+                    }}
                     drum={
                       <DayDrum
                         workspace={store.workspace}
@@ -2933,7 +2948,7 @@ export default function Home() {
                         onAct={openAsset}
                       />
                     }
-                    hasAreas={hasAreaWork(store.workspace, adelaideClock().date)}
+                    hasAreas={hasAreaWork(store.workspace, adelaideClock().date) || hasWorkSuggestions(store.workspace, adelaideClock().date)}
                     areas={
                       <>
                         <OffersSection
@@ -2949,6 +2964,22 @@ export default function Home() {
                           readOnly={store.readOnly}
                           change={update => !store.readOnly && Boolean(store.mutate(w => update(w, adelaideTimestamp())))}
                           onDoNow={job => openAsset({ ...jobItem(job) }, "log")}
+                        />
+                        <WorkSuggestions
+                          workspace={store.workspace}
+                          today={adelaideClock().date}
+                          readOnly={store.readOnly}
+                          change={update => {
+                            if (store.readOnly) return false;
+                            let changed = false;
+                            const ok = store.mutate(w => {
+                              const next = update(w, adelaideTimestamp());
+                              changed = next !== w;
+                              return next;
+                            });
+                            return Boolean(ok) && changed;
+                          }}
+                          onOpenWork={() => navigate("work")}
                         />
                       </>
                     }
@@ -3079,6 +3110,29 @@ export default function Home() {
                       return accepted;
                     }}
                   />
+                ) : view === "work" ? (
+                  <WorkView
+                    workspace={store.workspace}
+                    readOnly={store.readOnly}
+                    onMutate={update => {
+                      if (!allowed()) return false;
+                      const accepted = store.mutate(update);
+                      if (!accepted) toast.error("Work change was not saved. Check sync and try again.");
+                      return accepted;
+                    }}
+                    onOpenTask={id => {
+                      const t = store.workspace.tasks.find(x => x.id === id);
+                      if (t) openTaskView(t);
+                    }}
+                    onBook={job => openUpkeepTask(jobItem(job))}
+                    onProblemTask={title => openCapture(false, "", title, "Found on a visit.", true)}
+                    onEditPlace={siteId => {
+                      setAssetFocus({ assetId: siteId });
+                      navigate("assets");
+                    }}
+                    focus={workFocus}
+                    onFocusHandled={() => setWorkFocus(null)}
+                  />
                 ) : view === "assets" ? (
                   <AssetsView
                     workspace={store.workspace}
@@ -3103,6 +3157,7 @@ export default function Home() {
                     }}
                     onOpenList={openList}
                     onOpenObligations={() => navigate("obligations")}
+                    onOpenWork={() => navigate("work")}
                   />
                 ) : view === "pipeline" ? (
                   <WorkPipelineView

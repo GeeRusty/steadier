@@ -24,7 +24,7 @@ export const PAGE_NAVIGATION_SECTIONS: readonly {
   },
   {
     title: "Work and follow-ups",
-    ids: ["waiting", "pipeline", "obligations", "people", "near", "progress"],
+    ids: ["work", "waiting", "pipeline", "obligations", "people", "near", "progress"],
   },
   {
     title: "Reference and records",

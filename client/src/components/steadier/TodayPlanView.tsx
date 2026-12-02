@@ -59,6 +59,9 @@ interface Props {
   onBook?: (item: UpkeepItem) => void;
   /** Open Areas & Upkeep (the "Next:" line). */
   onOpenUpkeep?: () => void;
+  /** Work: today's client visits not yet saved, each opening its service card. */
+  workVisits?: { siteId: string; text: string }[];
+  onOpenVisit?: (siteId: string) => void;
   /** The weekday check-in line, shown at the top when a question is set. */
   checkIn?: ReactNode;
   /** The task the check-in is asking about right now; left out of the Today list until answered or put off. */
@@ -594,6 +597,11 @@ export default function TodayPlanView(p: Props) {
       ) : (
         <p className="tp-quiet-line">Today · nothing to act on</p>
       )}
+      {(p.workVisits ?? []).map(v => (
+        <button key={v.siteId} type="button" className="tp-link tp-upkeep-next" onClick={() => p.onOpenVisit?.(v.siteId)}>
+          {v.text} · Service card ›
+        </button>
+      ))}
       {tidy.length > 0 ? (
         <section className="tp-tidy-rows" aria-label="Tidy-up">
           <SectionLabel title={`Tidy-up · ${tidyTotal} when you have a moment`} info={SECTION_INFO.tidy} />

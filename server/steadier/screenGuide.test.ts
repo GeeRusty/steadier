@@ -23,6 +23,10 @@ const BUILT_LABELS = new Set([
   "To offer (n)", // "To offer ({count})" on Assets & Upkeep
   "Areas (n)", // "Areas ({count})" on a place
   "Contact Di", // "Contact {person}" on a client job
+  "Add 6 rooms", // "Add {n} rooms" on a new client
+  "+ Area", // "+ {Area|Room}" on a place
+  "All clients (n)", // "All clients ({count})" on Work
+  "Client places are in Work (n) ›", // "… ({count}) ›" on Assets & Upkeep
 ]);
 
 function appSource(): string {

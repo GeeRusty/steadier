@@ -7,8 +7,10 @@
  * from when it was done (the default) or on set dates. There's no second
  * scheduler: due dates come from planStatus() in assets.ts.
  *
- * Client jobs are offered, not booked: upcoming → follow-up → booked →
- * completed, and every step is the owner's tap. A job coming due only puts
+ * Client jobs charged separately (`offered`, "To offer") are offered, not
+ * booked: upcoming → follow-up → booked → completed, and every step is the
+ * owner's tap. Included extras at client places belong to the visit (see
+ * work.ts) and never reach Today on their own. A job coming due only puts
  * "Contact Di" in Today (the call's time); the work takes time once booked.
  *
  * Today gets upkeep through a daily time budget (45 min unless set): jobs in
@@ -25,10 +27,11 @@ import {
   daysBetween,
   dueInText,
   everyText,
+  clockEntries,
   isClientPlace,
   jobEvery,
+  lastDoneEntry,
   planChip,
-  planEntries,
   planStatus,
   shortDate,
   siteOf,
@@ -75,8 +78,12 @@ export interface JobView {
   plan: AssetServicePlan;
   status: PlanStatus;
   client: boolean;
-  /** Client jobs only; null for own places and paused jobs. */
+  /** To offer jobs at client places only; null otherwise and when paused. */
   stage: JobStage | null;
+  /** A client job charged separately (To offer). */
+  offered: boolean;
+  /** Time since the cycle started ÷ the interval, unclamped (1.5 = half an interval overdue). */
+  ratio: number | null;
   /** Client jobs: the day the offer opens (due date − lead). */
   offerFrom: string | null;
   /** Grey chip, only when near due or overdue. */
@@ -87,7 +94,7 @@ export interface JobView {
   progressText: string | null;
   /** 0–1 through the cycle, for the quiet fill bar. */
   progress: number | null;
-  /** "Last done 3 Nov (4 weeks ago)" */
+  /** "Last done 3 Nov (4 weeks ago)", or "Not done here yet" (a start date is never shown as a Done). */
   lastText: string | null;
   /** The open booked task, when booked. */
   task: Task | null;
@@ -131,15 +138,17 @@ export function jobView(workspace: Workspace, site: Asset, area: Asset, plan: As
       const prev = addEvery(status.nextDate, every, -1);
       start = plan.startDate && prev >= plan.startDate ? prev : status.last?.date ?? null;
     } else {
-      const latest = planEntries(area, plan.id)[0];
+      const latest = clockEntries(area, plan.id)[0];
       start = latest ? (latest.outcome ? latest.slot ?? latest.date : latest.date) : plan.startDate;
     }
   }
   const total = start && status.nextDate ? Math.max(1, daysBetween(start, status.nextDate)) : null;
   const elapsed = start ? daysBetween(start, today) : null;
-  const offerFrom = client && status.nextDate ? addDaysTo(status.nextDate, -offerOf(plan).leadDays) : null;
+  const offered = client && plan.offered === true;
+  const offerFrom = offered && status.nextDate ? addDaysTo(status.nextDate, -offerOf(plan).leadDays) : null;
   let stage: JobStage | null = null;
-  if (client && status.state !== "paused" && status.nextDate) stage = task ? "booked" : today >= offerFrom! ? "follow-up" : "upcoming";
+  if (offered && status.state !== "paused" && status.nextDate) stage = task ? "booked" : today >= offerFrom! ? "follow-up" : "upcoming";
+  const done = lastDoneEntry(area, plan.id);
   const parts = [
     every ? `Every ${everyText(every)}` : "",
     plan.countsFrom === "set-dates" && plan.startDate ? `on set dates from ${shortDate(plan.startDate, today)}` : "counts from last done",
@@ -159,7 +168,13 @@ export function jobView(workspace: Workspace, site: Asset, area: Asset, plan: As
     every: parts.join(" · "),
     progressText: elapsed !== null && total !== null ? progressText(elapsed, plan) : null,
     progress: elapsed !== null && total !== null ? Math.max(0, Math.min(1, elapsed / total)) : null,
-    lastText: status.last?.date ? `Last done ${shortDate(status.last.date, today)} (${agoText(status.last.date, today)})` : null,
+    offered,
+    ratio: elapsed !== null && total !== null ? elapsed / total : null,
+    lastText: done
+      ? `Last done ${shortDate(done.date, today)} (${agoText(done.date, today)})`
+      : plan.startDate && plan.countsFrom !== "set-dates"
+        ? `Counting from ${shortDate(plan.startDate, today)} · not done here yet`
+        : "Not done here yet",
     task,
   };
 }
@@ -237,7 +252,7 @@ export interface OfferItem {
 export function offers(workspace: Workspace, today: string): OfferItem[] {
   const out: OfferItem[] = [];
   for (const job of allJobs(workspace, today)) {
-    if (!job.client || !job.stage || job.stage === "booked") continue;
+    if (!job.offered || !job.stage || job.stage === "booked") continue;
     const person = personOf(workspace, job.site);
     if (!person || person.status !== "active") continue;
     if (job.stage === "upcoming" && (!job.offerFrom || daysBetween(today, job.offerFrom) > UPCOMING_SHOWN_DAYS)) continue;

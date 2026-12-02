@@ -58,6 +58,7 @@ export type View =
   | "moveEnergy"
   | "weather"
   | "people"
+  | "work"
   | "credentialRenewals"
   | "invoices"
   | "sort"
@@ -611,7 +612,25 @@ export interface JobEvery {
 /** "unchecked" = not yet checked; shown without a chip. */
 export type AssetCondition = "unchecked" | "good" | "fair" | "poor" | "needs-attention";
 export type AssetMeterUnit = "km" | "h";
-export type AssetLogKind = "service" | "repair" | "inspection" | "note";
+export type AssetLogKind = "service" | "repair" | "inspection" | "note" | "visit";
+/** Work (2 Dec 2026): how a visit to a client place went. */
+export type VisitStatus = "done" | "cancelled-client" | "couldnt-go" | "no-access";
+/** Work: what happened to an extra (periodic job) at a visit. */
+export type VisitExtraOutcome = "done" | "checked" | "not-done" | "didnt-fit";
+/**
+ * Work: the record of one visit, kept as it was on the day (names and how
+ * often each job came round), so old visits read the same after the
+ * specification changes. Lives on a "visit" log entry on the place.
+ */
+export interface VisitRecord {
+  status: VisitStatus;
+  /** When the card was opened (Adelaide timestamp). */
+  startedAt?: string;
+  rooms: { areaId: string; name: string; done: boolean; reason?: string }[];
+  extras: { planId: string; areaId: string; what: string; every: string; minutes?: number; outcome: VisitExtraOutcome; reason?: string }[];
+  /** "Found a problem" notes. */
+  problems?: string[];
+}
 export interface AssetDocument {
   label: string;
   url: string;
@@ -650,6 +669,8 @@ export interface AssetServicePlan {
   resumedOn?: string;
   /** Client jobs: offer this many days ahead; the call takes this long. Absent = 21 days, 10 min. */
   offer?: { leadDays: number; callMinutes: number };
+  /** Work: charged separately and offered (To offer). Absent = included in the regular visit. */
+  offered?: true;
 }
 export interface AssetRevisit {
   id: string;
@@ -676,8 +697,18 @@ export interface AssetLogEntry {
   updatedAt: string;
   /** Area jobs: the due date this entry answers (set dates, or a skipped one). */
   slot?: string;
-  /** Not done: marked missed or skipped by the owner. Absent = done. */
-  outcome?: "missed" | "skipped";
+  /**
+   * Not done: marked missed or skipped by the owner. Absent = done. Work adds
+   * "checked" (an inspection: the clock keeps running) and "not-done" (stays
+   * due; the reason is in the note).
+   */
+  outcome?: "missed" | "skipped" | "checked" | "not-done";
+  /** The job's name when this was written, so history reads the same after a rename or removal. */
+  what?: string;
+  /** Work: the visit this entry belongs to (one id per visit, so a resend changes nothing). */
+  visitId?: string;
+  /** Work: a "visit" entry on a place holds the visit record. */
+  visit?: VisitRecord;
   /** Photos taken when it was done (references; files live on the server). */
   photos?: TaskPhoto[];
 }
@@ -703,6 +734,12 @@ export interface Asset {
   mapPlaceId?: string;
   /** Place assets: the client (People & Follow-ups). Present = a client place. */
   personId?: string;
+  /** Work (client places): visit length and the part of it kept for extras, in minutes. */
+  visit?: { minutes?: number; extraMinutes: number; leftOn?: string };
+  /** Work (client places): house instructions (key, alarm notes, products). Never shared with connectors. */
+  instructions?: string;
+  /** Work (areas/rooms): what's done every visit, e.g. "Benches, sink, floor". */
+  spec?: string;
   meter: AssetMeterUnit | null;
   readings: AssetReading[];
   plans: AssetServicePlan[];

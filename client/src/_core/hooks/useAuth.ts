@@ -2,6 +2,7 @@ import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { TRPCClientError } from "@trpc/client";
 import { useCallback, useEffect, useMemo } from "react";
+import { clearAllDrafts } from "@/lib/visitDrafts";
 
 type UseAuthOptions = {
   redirectOnUnauthenticated?: boolean;
@@ -45,6 +46,8 @@ export function useAuth(options?: UseAuthOptions) {
       try {
         sessionStorage.removeItem("manus-cookie");
       } catch {}
+      // Work visit drafts (clients' homes) never outlive a sign-out.
+      await clearAllDrafts().catch(() => undefined);
       utils.auth.me.setData(undefined, null);
       await utils.auth.me.invalidate();
     }

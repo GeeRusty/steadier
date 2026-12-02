@@ -112,6 +112,16 @@ No other colours carry meaning.
 - **Daily upkeep time:** Today offers due upkeep in date order until the next one doesn't fit (45 min unless changed), then one quiet "Next:" line naming it. The first always shows, so a long job can't wait for ever. A place's jobs reach Today only on days you're there or have a booking there; Contact lines are not held to a place.
 - **Never closed on their own:** a missed set date stays open. When the next set date's window opens, the Weekly reset shows a dashed "Missed 15 Jan" with Mark missed · Do now · Skip. A paused job's resume date shows there dashed too (Resume · Not yet). Nothing is written to history without a tap.
 
+## Work (2 Dec 2026)
+- **One engine:** client places, rooms (areas) and extras (service plans) are Areas & Upkeep's; due dates only come from planStatus. A visit is a "visit" history entry on the place.
+- **Three kinds, always labelled:** every-visit (room text), included extras (default), To offer (charged separately, never done from the card).
+- **Draft on the phone, Save to record:** nothing in history or clocks changes until Save visit. Entry ids come from the visit id, so a resend changes nothing.
+- **Reasons in words, never scores:** extras are ordered set date → held over 2 visits → furthest through their own interval, and show "set date 15 Dec", "held over 2 visits" or "overdue 7 days". No numbers, ranks or colours.
+- **Checked, fine is an inspection:** never a Done; it leaves the card until the next visit.
+- **Advisory only:** Weekly reset lines are dashed and change nothing until tapped; moving time to extras always shows what regular cleaning keeps; Follow up only sets a People date, nothing is sent.
+- **History stays true:** visit records keep names and intervals as they were; rooms and client places with history are retired, never deleted.
+- **Private:** house instructions, specs, notes, reasons, photos and drafts never reach connectors. Drafts are cleared on Save, Discard and sign-out.
+
 ## Front of Mind
 - **One list, calm:** no counts that nag; its row on Projects (Also here) has no number.
 - **Two chips at most**, only what's off normal: added by AI, suggested: Let go (dashed), quiet Nd (after 30 days).

@@ -12993,6 +12993,21 @@ a.nav-item { text-decoration: none; }
 .ar-setting { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .ar-suggested { border: 1.5px dashed var(--tp-btn-line); border-radius: 10px; padding: 8px 10px; }
 .ar-suggestions { border-left: 0; padding-left: 0; }
+/* Work (2 Dec 2026): client visits on a service card. Same grey language. */
+.wk-title { font-size: 20px; font-weight: 600; margin: 4px 0 0; }
+.wk .lv-card, .wk .ar-suggested { display: flex; flex-direction: column; gap: 6px; }
+.wk-notes { display: flex; flex-direction: column; gap: 6px; }
+.wk textarea { border: 1px solid var(--tp-btn-line); border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 15px; background: var(--card); color: var(--tp-strong); }
+.wk-tabs { flex-wrap: wrap; }
+.wk-room { display: flex; flex-direction: column; gap: 4px; padding-bottom: 6px; }
+.wk-tick { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
+.wk-tick input { width: 22px; height: 22px; accent-color: var(--tp-chip-ink); }
+.wk-client { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; width: 100%; }
+.wk-instructions { border-left: 3px solid var(--tp-line); padding-left: 8px; white-space: pre-wrap; }
+.wk-offer { border: 1.5px dashed var(--tp-line); border-radius: 8px; padding: 3px 8px; }
+.wk-visit summary { cursor: pointer; list-style: none; }
+.wk-visit[open] { display: flex; flex-direction: column; gap: 4px; }
+.wk-note { white-space: pre-wrap; }
 .tp-act-static { cursor: default; }
 .tp-upkeep-line { margin: 4px 14px 0; }
 .tp-upkeep-next { margin: 0 14px; text-align: left; color: var(--muted-foreground); font-size: 14px; }

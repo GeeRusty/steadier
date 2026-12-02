@@ -169,7 +169,7 @@ Get there: Today › Tidy-up › **Weekly reset** (when due), Projects › Revie
 - **Step n of 10** (top): opens the list of steps. Tap a step to jump to it.
 - **Begin** (on Start) then **Next** (bottom right): the next step. **Back** (bottom left): the step before.
 - **Answer by voice** and **Dictate**: speak an answer or note.
-- Action step: for each commitment, **Yes, done**, **Not yet** or **Drop to Someday**.
+- Action step: for each commitment, **Yes, done**, **Not yet** or **Drop to Someday**. Under Places, Work's dashed suggestions: extras short (**Leave it**, or move time to extras, showing what's left for regular cleaning), a visit too short for the work (follow up with the client), and old unsaved visit drafts.
 - Imperatives step: drafts from Front of Mind offer **Add as Imperative** or **Not now**.
 - Map step: **Open the Compass map (your answers are kept)**.
 - Save step: notes, a summary, then **Save review**. Leads to: Screen: Today.
@@ -310,9 +310,9 @@ Get there: ☰ › **Lists**, a list chip on a task card, or a list on a task, p
 
 ## Screen: Assets & Upkeep
 
-Job: things you look after: vehicles, places (your own and your clients'), equipment, appliances.
+Job: things you look after: vehicles, your own places, equipment, appliances. Client places are on Screen: Work.
 Get there: ☰ › **Assets & Upkeep**, or Today › Today · things to act on now › an upkeep item.
-- **To offer (n)** (top, only when there is one): client jobs ready to contact, with **Called · book it**, **No answer** and **Check back…**. Faded rows are coming up ("Contact from 18 Dec") or put off ("Check back 1 Jan").
+- **Client places are in Work (n) ›** (when you have clients): opens Screen: Work.
 - The list is grouped by type. Tap one to open its page. Chips are grey words: "due in 3 days", "due today", "overdue 5 days". Retired (n) is at the bottom.
 - **Upkeep time a day** with **Change**: how many minutes of upkeep Today offers.
 - On a place: who it's for (a client from People & Follow-ups, or Mine) and its map place; any regular visit (a repeating task at that map place). **Areas (n)**, each with its jobs. A job shows how often, a quiet fill bar through the cycle ("4 of 6 weeks"), when it was last done and, for a client, its stage (Upcoming, Follow-up, Booked). Buttons: **Done**, and for a client **Contact Di** and **Book**; a paused job has **Resume**. Its ⋯ has **Edit job**, **Pause (seasonal)**, **Skip this one** and **Remove job (keeps history)**. **+ Job** and **+ Area** add more.
@@ -347,6 +347,32 @@ Get there: ☰ › **Assets & Upkeep**, or Today › Today · things to act on n
 - Step 2. Check **Service plan**, set **Date**, and fill in **Reading (km, optional)** to record the odometer at the same time.
 - Step 3. Add **Cost (optional)**, **Who did it (optional)** and **Notes (optional)** if you like.
 - Step 4. Tap **Save**. The plan's next due date moves on, and the entry shows in History.
+
+## Screen: Work
+
+Job: your cleaning clients. Each house has rooms; each room has what's done every visit and extras that come round. A visit is worked on a service card kept on this phone, and nothing is saved until **Save visit**.
+Get there: ☰ › **Work**, or Today › "Di's visit today · Service card ›".
+- Unsaved drafts (dashed, top): a visit started and not saved, with **Continue** and **Discard**.
+- **Today** and **This week**: each client's visit, with a grey chip for its extras ("2 extras · 20 min"), "Also due" for extras that didn't fit, and **Service card**.
+- **To offer (n)**: jobs charged separately, ready to contact (**Called · book it**, **No answer**, **Check back…**).
+- **All clients (n)**, then **+ Client** (house name, the client from People & Follow-ups or **New person…**, and a map place).
+- On a client: **Service card**, **Rooms**, **History** and **Settings**.
+- Service card: **Start visit**, then **By room** or **Regular / Extras** (the same visit two ways). Tick a room, or **All rooms done**; **Not done…** takes a reason, note and photos. Extras show **Done**, **Checked, fine** and **Not today…**, with **Undo**. Extras that didn't fit are faded with **Add to this visit**; **Show all jobs here** has **Do early**. **Found a problem** takes a note and photos. **Finish visit** shows what will be saved, then **Save visit**. **Visit didn't happen** records **Client cancelled**, **I couldn't go** or **No access**; nothing is marked done.
+- Rooms: the place's rooms and their jobs, as on Assets & Upkeep. A new client offers starter rooms (**Add 6 rooms**) or a copy from another client, and **Spread them** suggests first dates over the coming visits.
+- History: each saved visit, as it was on the day.
+- Settings: **Visit length**, **Extra time per visit**, **House instructions** (shown on the card, never shared with Claude, Grok or Manus), and **Map place and client ›**.
+
+### Walk: Do a visit
+- Step 1. Open ☰ › **Work** and tap **Service card** on today's visit. Tap **Start visit**.
+- Step 2. Tick each room as you finish it, or tap **All rooms done**. For one you couldn't do, tap **Not done…**, pick a reason and add a photo if you like.
+- Step 3. For each extra, tap **Done**, **Checked, fine** or **Not today…**.
+- Step 4. Tap **Finish visit**, check the summary and tap **Save visit**. With no signal it stays on the phone: tap **Save visit** again later.
+
+### Walk: Set up a new client
+- Step 1. Open ☰ › **Work**, tap **+ Client**, give the house name and the client, and tap **Add client**.
+- Step 2. Under Rooms, pick the starter rooms and tap **Add 6 rooms** (or copy from another client).
+- Step 3. Tap **Spread them** to spread the first dates over the coming visits, or set dates on each job yourself.
+- Step 4. Under Settings, set **Extra time per visit** and the house instructions, then **Save**.
 
 ## Screen: Near me
 

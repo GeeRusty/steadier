@@ -14,6 +14,8 @@ import {
   addPlan,
   editAsset,
   editPlan,
+  editWorkFields,
+  MAX_SPEC_TEXT,
   JOB_UNITS,
   markSlot,
   MAX_ASSET_NAME_LENGTH,
@@ -289,6 +291,7 @@ export function PlaceAreas({
   onBook,
   onOpenTask,
   focus,
+  rooms = false,
 }: {
   workspace: Workspace;
   site: Asset;
@@ -299,6 +302,8 @@ export function PlaceAreas({
   onOpenTask: (taskId: string) => void;
   /** Opened from Today or Upkeep due: this job's Done form. */
   focus?: { areaId: string; planId: string } | null;
+  /** Work: say "room", show each room's every-visit specification, and leave out the header lines. */
+  rooms?: boolean;
 }) {
   const [form, setForm] = useState<JobForm | null>(focus ? { kind: "done", ...focus } : null);
   const close = () => setForm(null);
@@ -309,18 +314,21 @@ export function PlaceAreas({
   const is = (kind: JobForm["kind"], areaId: string, planId?: string) =>
     form?.kind === kind && "areaId" in form && form.areaId === areaId && (!planId || ("planId" in form && form.planId === planId));
 
+  const word = rooms ? ["Room", "Rooms", "room"] : ["Area", "Areas", "area"];
   return (
     <>
-      <span className="lv-meta">
-        {[person ? `Client: ${person.name} (People & Follow-ups)` : "Mine", mapPlace ? mapPlace.name : "No map place"].join(" · ")}
-      </span>
-      {visits.map(t => (
+      {!rooms && (
+        <span className="lv-meta">
+          {[person ? `Client: ${person.name} (People & Follow-ups)` : "Mine", mapPlace ? mapPlace.name : "No map place"].join(" · ")}
+        </span>
+      )}
+      {!rooms && visits.map(t => (
         <button key={t.id} type="button" className="av-inline-link lv-meta" onClick={() => onOpenTask(t.id)}>
           Regular visit: {t.title} ({repeatText(t.schedule.repeat)}) ›
         </button>
       ))}
-      <h2 className="tp-label">Areas ({groups.length})</h2>
-      {!groups.length && form?.kind !== "add-area" && <p className="lv-quiet">No areas yet. Add one, for example Carpets or Kitchen.</p>}
+      <h2 className="tp-label">{word[1]} ({groups.length})</h2>
+      {!groups.length && form?.kind !== "add-area" && <p className="lv-quiet">No {word[2]}s yet. Add one, for example {rooms ? "Kitchen" : "Carpets or Kitchen"}.</p>}
       {groups.map(({ area, jobs }) => (
         <div key={area.id} className="lv-card ar-area">
           <span className="lv-row-top">
@@ -329,19 +337,24 @@ export function PlaceAreas({
               <Menu label={`Options for ${area.name}`}>
                 {closeMenu => (
                   <>
-                    <button type="button" onClick={() => { setForm({ kind: "edit-area", areaId: area.id }); closeMenu(); }}>Rename area</button>
-                    <button type="button" className="lv-danger" onClick={() => { setForm({ kind: "delete-area", areaId: area.id }); closeMenu(); }}>Delete area</button>
+                    <button type="button" onClick={() => { setForm({ kind: "edit-area", areaId: area.id }); closeMenu(); }}>{rooms ? "Edit room" : "Rename area"}</button>
+                    <button type="button" className="lv-danger" onClick={() => { setForm({ kind: "delete-area", areaId: area.id }); closeMenu(); }}>{area.logs.length ? `Retire ${rooms ? "room" : "area"}` : `Delete ${rooms ? "room" : "area"}`}</button>
                   </>
                 )}
               </Menu>
             )}
           </span>
-          {is("edit-area", area.id) && <AreaForm site={site} area={area} change={change} onDone={close} />}
+          {rooms && area.spec && !is("edit-area", area.id) && <span className="lv-meta">Every visit: {area.spec}</span>}
+          {is("edit-area", area.id) && <AreaForm site={site} area={area} change={change} onDone={close} rooms={rooms} />}
           {is("delete-area", area.id) && (
             <div className="lv-confirm" role="alertdialog" aria-label="Delete this area?">
-              <span>Delete {area.name}, its {area.plans.length} job{area.plans.length === 1 ? "" : "s"} and their history? This can't be undone here.</span>
+              <span>
+                {area.logs.length
+                  ? `Remove ${area.name}? It has history, so it's retired instead: its jobs stop and its history stays.`
+                  : `Delete ${area.name} and its ${area.plans.length} job${area.plans.length === 1 ? "" : "s"}? This can't be undone here.`}
+              </span>
               <span className="lv-row-actions">
-                <button type="button" className="tp-btn lv-danger-btn" onClick={() => change((w, at) => removeAsset(w, area.id, at))}>Delete</button>
+                <button type="button" className="tp-btn lv-danger-btn" onClick={() => change((w, at) => removeAsset(w, area.id, at))}>{area.logs.length ? "Retire" : "Delete"}</button>
                 <button type="button" className="lv-link" onClick={close}>Cancel</button>
               </span>
             </div>
@@ -377,11 +390,11 @@ export function PlaceAreas({
         </div>
       ))}
       {form?.kind === "add-area" ? (
-        <AreaForm site={site} change={change} onDone={close} />
+        <AreaForm site={site} change={change} onDone={close} rooms={rooms} />
       ) : (
         !readOnly && (
           <button type="button" className="lv-link" onClick={() => setForm({ kind: "add-area" })}>
-            + Area
+            + {word[0]}
           </button>
         )
       )}
@@ -431,7 +444,7 @@ function JobRow({
             : null;
   const line = paused
     ? [`Paused since ${shortDate(plan.pausedOn!, today)}`, job.lastText?.replace(/^Last done/, "last done"), plan.resumeOn ? `resume ${shortDate(plan.resumeOn, today)}` : ""]
-    : [job.lastText, job.progressText, !job.client && status.nextDate ? `${plan.countsFrom === "set-dates" ? "next" : "due"} ${shortDate(status.nextDate, today)}` : "", stageText];
+    : [job.lastText, job.progressText, !job.offered && status.nextDate ? `${plan.countsFrom === "set-dates" ? "next" : "due"} ${shortDate(status.nextDate, today)}` : "", stageText];
   const lastSkip = [...area.logs].filter(l => l.planId === plan.id && l.outcome).sort((a, b) => b.date.localeCompare(a.date))[0];
   return (
     <div className={`ar-job${paused ? " ar-faded" : ""}`}>
@@ -484,7 +497,7 @@ function JobRow({
                   Contact {personName}
                 </button>
               )}
-              {job.client && job.stage !== "booked" && (
+              {job.offered && job.stage !== "booked" && (
                 <button type="button" className="tp-btn" onClick={() => onBook(job)}>
                   Book
                 </button>
@@ -510,28 +523,42 @@ function JobRow({
   );
 }
 
-function AreaForm({ site, area, change, onDone }: { site: Asset; area?: Asset; change: Change; onDone: () => void }) {
+function AreaForm({ site, area, change, onDone, rooms = false }: { site: Asset; area?: Asset; change: Change; onDone: () => void; rooms?: boolean }) {
   const [name, setName] = useState(area?.name ?? "");
+  const [spec, setSpec] = useState(area?.spec ?? "");
   const [problem, setProblem] = useState("");
   return (
     <form
       className="lv-form ar-inline"
       onSubmit={e => {
         e.preventDefault();
-        const ok = change((w, at) =>
-          area ? editAsset(w, area.id, { name }, at) : addAsset(w, newAsset(newAssetId(), name, "area", at, { placeId: site.id, meter: null }))
-        );
+        const ok = change((w, at) => {
+          if (area) {
+            const renamed = name.trim() === area.name ? w : editAsset(w, area.id, { name }, at);
+            if (renamed === w && name.trim() !== area.name) return w;
+            return rooms && spec !== (area.spec ?? "") ? editWorkFields(renamed, area.id, { spec }, at) : renamed;
+          }
+          return addAsset(w, newAsset(newAssetId(), name, "area", at, { placeId: site.id, meter: null, ...(rooms && spec.trim() ? { spec: spec.trim() } : {}) }));
+        });
         if (ok) onDone();
         else setProblem("Not saved. Check the name and sync, then try again.");
       }}
     >
       <label className="lv-field" htmlFor={`ar-area-${area?.id ?? "new"}`}>
-        Area name
+        {rooms ? "Room name" : "Area name"}
       </label>
-      <input id={`ar-area-${area?.id ?? "new"}`} value={name} autoFocus maxLength={MAX_ASSET_NAME_LENGTH} onChange={e => setName(e.target.value)} placeholder="For example, Carpets" />
+      <input id={`ar-area-${area?.id ?? "new"}`} value={name} autoFocus maxLength={MAX_ASSET_NAME_LENGTH} onChange={e => setName(e.target.value)} placeholder={rooms ? "For example, Kitchen" : "For example, Carpets"} />
+      {rooms && (
+        <>
+          <label className="lv-field" htmlFor={`ar-spec-${area?.id ?? "new"}`}>
+            Every visit (optional)
+          </label>
+          <textarea id={`ar-spec-${area?.id ?? "new"}`} rows={2} maxLength={MAX_SPEC_TEXT} value={spec} onChange={e => setSpec(e.target.value)} placeholder="For example, Benches, sink, floor" />
+        </>
+      )}
       <Problem text={problem} />
       <span className="lv-row-actions">
-        <button type="submit" className="tp-btn tp-btn-primary" disabled={!name.trim()}>{area ? "Save" : "Add area"}</button>
+        <button type="submit" className="tp-btn tp-btn-primary" disabled={!name.trim()}>{area ? "Save" : rooms ? "Add room" : "Add area"}</button>
         <button type="button" className="lv-link" onClick={onDone}>Cancel</button>
       </span>
     </form>
@@ -564,6 +591,8 @@ function JobEditor({
   const offer = plan ? offerOf(plan) : DEFAULT_OFFER;
   const [leadWeeks, setLeadWeeks] = useState(String(Math.round(offer.leadDays / 7)));
   const [call, setCall] = useState(String(offer.callMinutes));
+  // Client places: included in the visit (default) or charged separately and offered.
+  const [offered, setOffered] = useState(plan?.offered === true);
   const [problem, setProblem] = useState("");
   const whole = (t: string, max: number) => {
     const v = Number(t.trim());
@@ -577,7 +606,7 @@ function JobEditor({
     const mins = minutes.trim() ? whole(minutes, 24 * 60) : undefined;
     if (mins === null) return setProblem("Give the time as whole minutes, or leave it empty.");
     let offerValue: AssetServicePlan["offer"];
-    if (client) {
+    if (client && offered) {
       const weeks = Number(leadWeeks.trim());
       const callMins = whole(call, 240);
       if (!Number.isInteger(weeks) || weeks < 0 || weeks > 52 || !callMins) return setProblem("Offer ahead takes whole weeks (0–52) and the call whole minutes.");
@@ -592,6 +621,7 @@ function JobEditor({
       startDate: start || null,
       minutes: mins,
       offer: offerValue,
+      offered: client && offered ? (true as const) : undefined,
     };
     const ok = change((w, at) =>
       plan
@@ -632,6 +662,17 @@ function JobEditor({
       <label className="lv-field" htmlFor={`ar-job-min-${id}`}>Takes about (minutes, optional)</label>
       <input id={`ar-job-min-${id}`} className="ar-num" inputMode="numeric" value={minutes} onChange={e => setMinutes(e.target.value)} />
       {client && (
+        <fieldset className="lv-kind">
+          <legend>At this client's</legend>
+          <button type="button" className={`lv-seg${!offered ? " on" : ""}`} aria-pressed={!offered} onClick={() => setOffered(false)}>
+            Included in the visit
+          </button>
+          <button type="button" className={`lv-seg${offered ? " on" : ""}`} aria-pressed={offered} onClick={() => setOffered(true)}>
+            Charged separately (To offer)
+          </button>
+        </fieldset>
+      )}
+      {client && offered && (
         <span className="lv-inline-form">
           <span>
             <label className="lv-field" htmlFor={`ar-job-lead-${id}`}>Offer ahead (weeks)</label>

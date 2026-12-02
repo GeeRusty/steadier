@@ -105,16 +105,16 @@ function done(id: string, planId: string, date: string, patch: Partial<AssetLogE
   };
 }
 
-/** Di's (client): carpets every 6 months from last done; windows quarterly on set dates. */
+/** Di's (client): carpets every 6 months from last done; windows quarterly on set dates. Both charged separately (To offer). */
 function dis(w = base()): Workspace {
   w = addAsset(w, newAsset("site-di", "Di's", "place", AT, { mapPlaceId: "map-di", personId: "person-di" }));
   w = addAsset(w, newAsset("area-carpets", "Carpets", "area", AT, { placeId: "site-di" }));
   w = addAsset(w, newAsset("area-windows", "Windows", "area", AT, { placeId: "site-di" }));
-  w = addPlan(w, "area-carpets", job("carpets", { name: "Steam clean carpets", every: { n: 6, unit: "months" }, startDate: "2026-06-12", minutes: 180 }));
+  w = addPlan(w, "area-carpets", job("carpets", { name: "Steam clean carpets", every: { n: 6, unit: "months" }, startDate: "2026-06-12", minutes: 180, offered: true }));
   w = addPlan(
     w,
     "area-windows",
-    job("windows", { name: "Inside and out", every: { n: 3, unit: "months" }, countsFrom: "set-dates", startDate: "2026-10-15", minutes: 120, offer: { leadDays: 28, callMinutes: 10 } })
+    job("windows", { name: "Inside and out", every: { n: 3, unit: "months" }, countsFrom: "set-dates", startDate: "2026-10-15", minutes: 120, offer: { leadDays: 28, callMinutes: 10 }, offered: true })
   );
   w = addLogEntry(w, "area-windows", done("win-oct", "windows", "2026-10-17"));
   return w;
@@ -415,9 +415,14 @@ describe("Records", () => {
     expect(editAsset(w, "site-shack", { type: "vehicle" }, AT)).toBe(w);
   });
 
-  it("deleting a place removes its areas", () => {
+  it("deleting a place removes its areas; with history they're retired instead (Work, 2 Dec)", () => {
+    const empty = base();
+    let fresh = addAsset(empty, newAsset("site-x", "Spare", "place", AT));
+    fresh = addAsset(fresh, newAsset("area-x", "Shed", "area", AT, { placeId: "site-x" }));
+    expect(removeAsset(fresh, "site-x", AT).assets).toEqual([]);
     const w = removeAsset(shack(), "site-shack", AT);
-    expect(w.assets).toEqual([]);
+    expect(w.assets!.map(a => a.status)).toEqual(["retired", "retired", "retired", "retired"].slice(0, w.assets!.length));
+    expect(w.assets!.length).toBeGreaterThan(0);
   });
 
   it("new fields survive a save and load; older records still load", () => {

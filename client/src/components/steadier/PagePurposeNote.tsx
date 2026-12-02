@@ -41,6 +41,7 @@ export const SPECIALIST_PAGE_PURPOSES: Partial<Record<View, string>> = {
   yearWheel: "Orient around seasonal reviews, tasks, projects and obligations—not daily scheduling.",
   moveEnergy: "Manually record movement and energy windows; this stays in this browser, outside sync and backup.",
   weather: "Use a chosen-place forecast as context; the place is browser-only and not backed up.",
+  work: "Run each cleaning client's visit from one card: rooms every visit, extras when they come round, saved only when you say so.",
   people: "Keep person records and follow-up context so promised contact is not lost in the task pool.",
   credentialRenewals: "Track renewal names, purpose, dates and notes; do not store secret values.",
   invoices: "Create and export invoice records; this is not full bookkeeping or accounting.",

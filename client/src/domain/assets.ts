@@ -10,6 +10,7 @@ import type {
   AssetType,
   JobEvery,
   LegacyAsset,
+  VisitRecord,
   LegacyAssetCondition,
   Workspace,
 } from "./types";
@@ -64,13 +65,20 @@ export const CONDITION_LABEL: Record<AssetCondition, string> = {
   poor: "Poor",
   "needs-attention": "Needs attention",
 };
+/** Kinds the owner picks when adding an entry by hand. */
 export const LOG_KINDS: readonly AssetLogKind[] = ["service", "repair", "inspection", "note"];
+/** Every kind a saved entry can have ("visit" is written by Work's Save visit). */
+export const ALL_LOG_KINDS: readonly AssetLogKind[] = [...LOG_KINDS, "visit"];
 export const LOG_KIND_LABEL: Record<AssetLogKind, string> = {
   service: "Service",
   repair: "Repair",
   inspection: "Inspection",
   note: "Note",
+  visit: "Visit",
 };
+export const MAX_SPEC_TEXT = 500;
+export const MAX_INSTRUCTIONS = 2000;
+export const MAX_VISIT_MINUTES = 24 * 60;
 export const METER_UNITS: readonly AssetMeterUnit[] = ["km", "h"];
 export const METER_LABEL: Record<AssetMeterUnit, string> = { km: "Odometer", h: "Engine hours" };
 
@@ -204,6 +212,18 @@ export function addEvery(date: string, every: JobEvery, k = 1): string {
 export function planEntries(asset: Asset, planId: string): AssetLogEntry[] {
   return sortedLogs(asset.logs).filter(l => l.kind === "service" && l.planId === planId);
 }
+/** "Checked, fine" and "Not today" are history only: they never move a job's clock. */
+export function movesClock(entry: AssetLogEntry): boolean {
+  return entry.outcome !== "checked" && entry.outcome !== "not-done";
+}
+/** Entries that count for the job's clock (done, missed, skipped), newest first. */
+export function clockEntries(asset: Asset, planId: string): AssetLogEntry[] {
+  return planEntries(asset, planId).filter(movesClock);
+}
+/** The latest real Done for a job (never a start date, a skip or a check). */
+export function lastDoneEntry(asset: Asset, planId: string): AssetLogEntry | null {
+  return planEntries(asset, planId).find(l => !l.outcome) ?? null;
+}
 /**
  * Set dates: the k-th date is always counted from the first one, so 31 Jan
  * monthly gives 28 Feb, then 31 Mar (never drifting to the 28th).
@@ -234,7 +254,7 @@ function soonDays(asset: Asset): number {
 }
 
 export function planStatus(asset: Asset, plan: AssetServicePlan, today: string): PlanStatus {
-  const entries = planEntries(asset, plan.id);
+  const entries = clockEntries(asset, plan.id);
   const doneEntry = entries.find(l => !l.outcome);
   const every = jobEvery(plan);
   if (plan.pausedOn) {
@@ -616,6 +636,47 @@ export function editAsset(workspace: Workspace, assetId: string, patch: Partial<
   return out;
 }
 
+/**
+ * Work fields: a client place's visit time and instructions, or a room's
+ * every-visit specification. Empty text removes the field.
+ */
+export function editWorkFields(
+  workspace: Workspace,
+  assetId: string,
+  patch: { visit?: Asset["visit"] | null; instructions?: string; spec?: string },
+  at: string
+): Workspace {
+  return withAsset(workspace, assetId, a => {
+    const next: Asset = { ...a, updatedAt: at };
+    if (patch.visit !== undefined) {
+      if (a.type !== "place") return a;
+      const v = patch.visit;
+      if (v === null) delete next.visit;
+      else {
+        const ok = (n: number | undefined, min: number) => n === undefined || (Number.isInteger(n) && n >= min && n <= MAX_VISIT_MINUTES);
+        if (!ok(v.minutes, 1) || !ok(v.extraMinutes, 0) || (v.leftOn !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(v.leftOn))) return a;
+        next.visit = { ...(v.minutes !== undefined ? { minutes: v.minutes } : {}), extraMinutes: v.extraMinutes, ...(v.leftOn ? { leftOn: v.leftOn } : {}) };
+      }
+    }
+    if (patch.instructions !== undefined) {
+      if (a.type !== "place" || patch.instructions.length > MAX_INSTRUCTIONS) return a;
+      if (patch.instructions.trim()) next.instructions = patch.instructions.trim();
+      else delete next.instructions;
+    }
+    if (patch.spec !== undefined) {
+      if (a.type !== "area" || patch.spec.length > MAX_SPEC_TEXT) return a;
+      if (patch.spec.trim()) next.spec = patch.spec.trim();
+      else delete next.spec;
+    }
+    return next;
+  });
+}
+
+/** How full the asset history is (it all lives in one workspace file). */
+export function historyUse(workspace: Workspace): { used: number; limit: number } {
+  return { used: totalLogs(workspace), limit: MAX_ASSET_LOGS_TOTAL };
+}
+
 export function setCondition(workspace: Workspace, assetId: string, condition: AssetCondition, at: string): Workspace {
   return withAsset(workspace, assetId, a => (a.condition === condition ? a : { ...a, condition, updatedAt: at }));
 }
@@ -636,9 +697,22 @@ export function setAssetStatus(
   );
 }
 
+/** Does removing this need a retire instead (an area, or a place with areas, that has history)? */
+export function keepsHistory(workspace: Workspace, asset: Asset): boolean {
+  if (asset.type === "area") return asset.logs.length > 0;
+  if (asset.type === "place" && areasOf(workspace, asset.id).length) return asset.logs.length > 0 || areasOf(workspace, asset.id).some(a => a.logs.length > 0);
+  return false;
+}
+
 export function removeAsset(workspace: Workspace, assetId: string, at: string): Workspace {
   const assets = assetsOf(workspace);
-  if (!assets.some(a => a.id === assetId)) return workspace;
+  const target = assets.find(a => a.id === assetId);
+  if (!target) return workspace;
+  // Rooms and client places with history are retired, never deleted (Work, 2 Dec 2026).
+  if (keepsHistory(workspace, target)) {
+    const retire = new Set([assetId, ...(target.type === "place" ? areasOf(workspace, assetId).map(x => x.id) : [])]);
+    return withAssets(workspace, assets.map(x => (retire.has(x.id) && x.status !== "retired" ? { ...x, status: "retired" as const, updatedAt: at } : x)));
+  }
   // A place's areas go with it (an area is part of the place); other things it held stay.
   const gone = new Set([assetId, ...areasOf(workspace, assetId).map(a => a.id)]);
   const next = assets
@@ -674,6 +748,7 @@ function planValid(plan: AssetServicePlan): boolean {
   const day = (v: string | undefined) => v === undefined || /^\d{4}-\d{2}-\d{2}$/.test(v);
   if (plan.every && (!JOB_UNITS.includes(plan.every.unit) || !whole(plan.every.n, MAX_JOB_EVERY))) return false;
   if (plan.countsFrom !== undefined && (plan.countsFrom !== "set-dates" || !jobEvery(plan) || !plan.startDate)) return false;
+  if (plan.offered !== undefined && plan.offered !== true) return false;
   if (plan.offer && (!Number.isInteger(plan.offer.leadDays) || plan.offer.leadDays < 0 || plan.offer.leadDays > 365 || !whole(plan.offer.callMinutes, 240))) return false;
   return (
     !!plan.name.trim() &&
@@ -691,7 +766,7 @@ function planValid(plan: AssetServicePlan): boolean {
 /** Drop optional plan fields that are undefined, so saved records stay exact. */
 function tidyPlan(plan: AssetServicePlan): AssetServicePlan {
   const out = { ...plan };
-  for (const key of ["every", "countsFrom", "minutes", "pausedOn", "resumeOn", "resumedOn", "offer"] as const) if (out[key] === undefined) delete out[key];
+  for (const key of ["every", "countsFrom", "minutes", "pausedOn", "resumeOn", "resumedOn", "offer", "offered"] as const) if (out[key] === undefined) delete out[key];
   return out;
 }
 
@@ -710,7 +785,7 @@ export function editPlan(
   patch: Partial<
     Pick<
       AssetServicePlan,
-      "name" | "everyMonths" | "everyMeter" | "startDate" | "startReading" | "listTemplateId" | "every" | "countsFrom" | "minutes" | "offer" | "resumeOn"
+      "name" | "everyMonths" | "everyMeter" | "startDate" | "startReading" | "listTemplateId" | "every" | "countsFrom" | "minutes" | "offer" | "resumeOn" | "offered"
     >
   >,
   at: string
@@ -781,7 +856,7 @@ export function removePlan(workspace: Workspace, assetId: string, planId: string
           ...a,
           plans: a.plans.filter(p => p.id !== planId),
           // Past services stay in history; they just no longer count for a plan.
-          logs: a.logs.map(l => (l.planId === planId ? { ...l, planId: null } : l)),
+          logs: a.logs.map(l => (l.planId === planId ? { ...l, planId: null, what: l.what ?? a.plans.find(p => p.id === planId)!.name } : l)),
           updatedAt: at,
         }
       : a
@@ -804,8 +879,13 @@ export function removeRevisit(workspace: Workspace, assetId: string, revisitId: 
 }
 
 function entryValid(e: AssetLogEntry): boolean {
+  const slotOutcome = e.outcome === "missed" || e.outcome === "skipped";
+  const workOutcome = e.outcome === "checked" || e.outcome === "not-done";
   return (
-    LOG_KINDS.includes(e.kind) &&
+    ALL_LOG_KINDS.includes(e.kind) &&
+    (e.kind === "visit") === (e.visit !== undefined) &&
+    (e.what === undefined || (!!e.what.trim() && e.what.length <= MAX_ASSET_TEXT)) &&
+    (e.visitId === undefined || /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(e.visitId)) &&
     /^\d{4}-\d{2}-\d{2}$/.test(e.date) &&
     (e.reading === null || (Number.isFinite(e.reading) && e.reading >= 0)) &&
     (e.cost === null || (Number.isInteger(e.cost) && e.cost >= 0)) &&
@@ -813,7 +893,8 @@ function entryValid(e: AssetLogEntry): boolean {
     e.notes.length <= MAX_ASSET_NOTES &&
     (e.kind === "service" || e.planId === null) &&
     (e.slot === undefined || /^\d{4}-\d{2}-\d{2}$/.test(e.slot)) &&
-    (e.outcome === undefined || ((e.outcome === "missed" || e.outcome === "skipped") && e.kind === "service" && !!e.planId && !!e.slot)) &&
+    (e.outcome === undefined ||
+      (e.kind === "service" && (!!e.planId || !!e.what) && ((slotOutcome && !!e.slot) || workOutcome))) &&
     (e.photos === undefined || e.photos.length <= MAX_LOG_PHOTOS)
   );
 }
@@ -836,13 +917,16 @@ export function addLogEntry(workspace: Workspace, assetId: string, input: AssetL
     const open = planStatus(owner, forPlan, entry.date).nextDate;
     if (open) entry = { ...entry, slot: open };
   }
+  // Area jobs keep their name with the entry, so history reads the same after a rename.
+  if (owner?.type === "area" && forPlan && entry.what === undefined) entry = { ...entry, what: forPlan.name };
   if (!entryValid(entry) || totalLogs(workspace) >= MAX_ASSET_LOGS_TOTAL) return workspace;
   return withAsset(workspace, assetId, a => {
     if (a.logs.length >= MAX_ASSET_LOGS_PER_ASSET || a.logs.some(l => l.id === entry.id)) return a;
     if (entry.planId && !a.plans.some(p => p.id === entry.planId)) return a;
     if (entry.reading !== null && !a.meter) return a;
     const logs = [...a.logs, entry];
-    const plans = entry.planId ? a.plans.map(p => (p.id === entry.planId ? { ...p, taskId: null, updatedAt: entry.updatedAt } : p)) : a.plans;
+    // A check or "not today" leaves the job (and its booking) open.
+    const plans = entry.planId && movesClock(entry) ? a.plans.map(p => (p.id === entry.planId ? { ...p, taskId: null, updatedAt: entry.updatedAt } : p)) : a.plans;
     const next = { ...a, logs, plans, updatedAt: entry.updatedAt };
     return { ...next, condition: conditionFromLogs(next) };
   });
@@ -1073,7 +1157,7 @@ export function assetsForConnector(workspace: Workspace, today: string) {
             name: p.name,
             every: planEveryText(p, a.meter),
             ...(a.type === "area" ? { countsFrom: p.countsFrom === "set-dates" ? "set dates" : "when done", minutes: p.minutes ?? null } : {}),
-            lastDone: s.last?.date || null,
+            lastDone: a.type === "area" ? lastDoneEntry(a, p.id)?.date ?? null : s.last?.date || null,
             nextDue: { date: s.nextDate, meter: s.nextMeter },
             state: s.state,
           };
@@ -1259,7 +1343,16 @@ function legacyAsset(raw: Rec, label: string): LegacyAsset {
 }
 
 function strictAsset(raw: Rec, label: string, photos: PhotoCheck): Asset {
-  exact(raw, ASSET_KEYS, label, ["mapPlaceId", "personId"]);
+  exact(raw, ASSET_KEYS, label, ["mapPlaceId", "personId", "visit", "instructions", "spec"]);
+  let visit: Asset["visit"];
+  if ("visit" in raw) {
+    const v = raw.visit;
+    if (!isRec(v)) bad(`${label} visit is not an object.`);
+    exact(v, ["extraMinutes"], `${label} visit`, ["minutes", "leftOn"]);
+    const extra = num(v, "extraMinutes", `${label} visit`, { int: true });
+    if (extra === null || extra > MAX_VISIT_MINUTES) bad(`${label} visit extraMinutes must be 0 to ${MAX_VISIT_MINUTES}.`);
+    visit = present({ minutes: optWhole(v, "minutes", `${label} visit`, MAX_VISIT_MINUTES), extraMinutes: extra, leftOn: optDate(v, "leftOn", `${label} visit`) });
+  }
   const meter = raw.meter === null ? null : oneOf(raw, "meter", METER_UNITS, label);
   return {
     id: id(raw, "id", label),
@@ -1286,6 +1379,9 @@ function strictAsset(raw: Rec, label: string, photos: PhotoCheck): Asset {
     placeId: nid(raw, "placeId", label),
     ...("mapPlaceId" in raw ? { mapPlaceId: id(raw, "mapPlaceId", label) } : {}),
     ...("personId" in raw ? { personId: id(raw, "personId", label) } : {}),
+    ...(visit ? { visit } : {}),
+    ...("instructions" in raw ? { instructions: str(raw, "instructions", MAX_INSTRUCTIONS, label) } : {}),
+    ...("spec" in raw ? { spec: str(raw, "spec", MAX_SPEC_TEXT, label) } : {}),
     meter,
     readings: list(raw, "readings", MAX_ASSET_READINGS, label).map((r, i) => {
       const rl = `${label} reading ${i + 1}`;
@@ -1299,8 +1395,9 @@ function strictAsset(raw: Rec, label: string, photos: PhotoCheck): Asset {
       const pl = `${label} plan ${i + 1}`;
       if (!isRec(p)) bad(`${pl} is not an object.`);
       exact(p, ["id", "name", "everyMonths", "everyMeter", "startDate", "startReading", "listTemplateId", "taskId", "createdAt", "updatedAt"], pl, [
-        "every", "countsFrom", "minutes", "pausedOn", "resumeOn", "resumedOn", "offer",
+        "every", "countsFrom", "minutes", "pausedOn", "resumeOn", "resumedOn", "offer", "offered",
       ]);
+      if ("offered" in p && p.offered !== true) bad(`${pl} offered must be true when present.`);
       let every: JobEvery | undefined;
       if ("every" in p) {
         const e = p.every;
@@ -1336,6 +1433,7 @@ function strictAsset(raw: Rec, label: string, photos: PhotoCheck): Asset {
         resumeOn: optDate(p, "resumeOn", pl),
         resumedOn: optDate(p, "resumedOn", pl),
         offer,
+        offered: "offered" in p ? (true as const) : undefined,
       });
       if (plan.everyMonths === null && plan.everyMeter === null && !plan.every) bad(`${pl} needs a time or meter interval.`);
       if (plan.countsFrom && (!plan.startDate || !jobEvery(plan))) bad(`${pl} set dates need a first date and an interval.`);
@@ -1356,12 +1454,13 @@ function strictAsset(raw: Rec, label: string, photos: PhotoCheck): Asset {
     logs: list(raw, "logs", MAX_ASSET_LOGS_PER_ASSET, label).map((l, i) => {
       const ll = `${label} entry ${i + 1}`;
       if (!isRec(l)) bad(`${ll} is not an object.`);
-      exact(l, ["id", "kind", "date", "reading", "cost", "by", "notes", "conditionAfter", "planId", "taskId", "createdAt", "updatedAt"], ll, ["slot", "outcome", "photos"]);
-      if ("outcome" in l && (l.outcome !== "missed" && l.outcome !== "skipped")) bad(`${ll} outcome is invalid.`);
-      if ("outcome" in l && !("slot" in l)) bad(`${ll} a missed or skipped entry needs its date.`);
+      exact(l, ["id", "kind", "date", "reading", "cost", "by", "notes", "conditionAfter", "planId", "taskId", "createdAt", "updatedAt"], ll, ["slot", "outcome", "photos", "what", "visitId", "visit"]);
+      if ("outcome" in l && !["missed", "skipped", "checked", "not-done"].includes(l.outcome as string)) bad(`${ll} outcome is invalid.`);
+      if ((l.outcome === "missed" || l.outcome === "skipped") && !("slot" in l)) bad(`${ll} a missed or skipped entry needs its date.`);
+      if ((l.kind === "visit") !== ("visit" in l)) bad(`${ll} a visit entry needs its visit record (and only a visit entry has one).`);
       return present({
         id: id(l, "id", ll),
-        kind: oneOf(l, "kind", LOG_KINDS, ll),
+        kind: oneOf(l, "kind", ALL_LOG_KINDS, ll),
         date: date(l, "date", ll),
         reading: num(l, "reading", ll),
         cost: num(l, "cost", ll, { int: true }),
@@ -1373,13 +1472,59 @@ function strictAsset(raw: Rec, label: string, photos: PhotoCheck): Asset {
         createdAt: instant(l, "createdAt", ll),
         updatedAt: instant(l, "updatedAt", ll),
         slot: optDate(l, "slot", ll),
-        outcome: "outcome" in l ? (l.outcome as "missed" | "skipped") : undefined,
+        outcome: "outcome" in l ? (l.outcome as NonNullable<AssetLogEntry["outcome"]>) : undefined,
         photos: "photos" in l ? photos(l.photos, `${ll} photos`) : undefined,
+        what: "what" in l ? str(l, "what", MAX_ASSET_TEXT, ll, true) : undefined,
+        visitId: "visitId" in l ? id(l, "visitId", ll) : undefined,
+        visit: "visit" in l ? visitRecord(l.visit, `${ll} visit`) : undefined,
       });
     }),
     createdAt: instant(raw, "createdAt", label),
     updatedAt: instant(raw, "updatedAt", label),
   };
+}
+
+const VISIT_STATUSES = ["done", "cancelled-client", "couldnt-go", "no-access"] as const;
+const EXTRA_OUTCOMES = ["done", "checked", "not-done", "didnt-fit"] as const;
+export const MAX_VISIT_ROOMS = 60;
+export const MAX_VISIT_EXTRAS = 200;
+function visitRecord(value: unknown, label: string): VisitRecord {
+  if (!isRec(value)) bad(`${label} is not an object.`);
+  exact(value, ["status", "rooms", "extras"], label, ["startedAt", "problems"]);
+  return present({
+    status: oneOf(value, "status", VISIT_STATUSES, label),
+    startedAt: "startedAt" in value ? instant(value, "startedAt", label) : undefined,
+    rooms: list(value, "rooms", MAX_VISIT_ROOMS, label).map((r, i) => {
+      const rl = `${label} room ${i + 1}`;
+      if (!isRec(r)) bad(`${rl} is not an object.`);
+      exact(r, ["areaId", "name", "done"], rl, ["reason"]);
+      if (typeof r.done !== "boolean") bad(`${rl} done must be true or false.`);
+      return present({
+        areaId: id(r, "areaId", rl),
+        name: str(r, "name", MAX_ASSET_NAME_LENGTH, rl, true),
+        done: r.done as boolean,
+        reason: "reason" in r ? str(r, "reason", MAX_ASSET_TEXT, rl) : undefined,
+      });
+    }),
+    extras: list(value, "extras", MAX_VISIT_EXTRAS, label).map((x, i) => {
+      const xl = `${label} extra ${i + 1}`;
+      if (!isRec(x)) bad(`${xl} is not an object.`);
+      exact(x, ["planId", "areaId", "what", "every", "outcome"], xl, ["minutes", "reason"]);
+      return present({
+        planId: id(x, "planId", xl),
+        areaId: id(x, "areaId", xl),
+        what: str(x, "what", MAX_ASSET_TEXT, xl, true),
+        every: str(x, "every", MAX_ASSET_TEXT, xl),
+        minutes: optWhole(x, "minutes", xl, MAX_JOB_MINUTES),
+        outcome: oneOf(x, "outcome", EXTRA_OUTCOMES, xl),
+        reason: "reason" in x ? str(x, "reason", MAX_ASSET_TEXT, xl) : undefined,
+      });
+    }),
+    problems: "problems" in value ? list(value, "problems", 20, label).map((t, i) => {
+      if (typeof t !== "string" || !t.trim() || t.length > MAX_ASSET_NOTES) bad(`${label} problem ${i + 1} must be text up to ${MAX_ASSET_NOTES} characters.`);
+      return t;
+    }) : undefined,
+  });
 }
 
 /** Accepts the current shape, or the old wear-log shape (converted). */
@@ -1406,10 +1551,12 @@ export function validateAssets(value: unknown): Asset[] {
       childIds.add(child.id);
     }
     if (asset.type === "area" && !asset.placeId) bad(`${label} an area must be in a place.`);
-    if (asset.type !== "place" && (asset.mapPlaceId || asset.personId)) bad(`${label} only a place has a map place or client.`);
+    if (asset.type !== "place" && (asset.mapPlaceId || asset.personId || asset.visit || asset.instructions !== undefined)) bad(`${label} only a place has a map place, client, visit time or instructions.`);
+    if (asset.type !== "area" && asset.spec !== undefined) bad(`${label} only an area has an every-visit specification.`);
     for (const l of asset.logs) {
       if (l.planId && !asset.plans.some(p => p.id === l.planId)) bad(`${label} has an entry for a missing service plan.`);
-      if (l.outcome && !l.planId) bad(`${label} a missed or skipped entry belongs to a job.`);
+      if (l.outcome && !l.planId && !l.what) bad(`${label} a missed, skipped, checked or not-done entry belongs to a job.`);
+      if (l.kind === "visit" && asset.type !== "place") bad(`${label} only a place has visit entries.`);
       if (l.planId && l.kind !== "service") bad(`${label} only service entries can belong to a plan.`);
     }
     logs += asset.logs.length;
