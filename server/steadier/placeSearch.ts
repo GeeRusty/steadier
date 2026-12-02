@@ -2,6 +2,10 @@
  * Address search for saved places, through OpenStreetMap Nominatim.
  * Only the typed search text (and an optional rough area to search near)
  * is sent; nothing is stored.
+ *
+ * Local only (owner, 2 Dec 2026): results are limited to the country the
+ * phone is in, worked out from the rough area (Australia, South Australia
+ * when location is off), and places in your own state come first.
  */
 export interface PlaceSearchResult {
   name: string;
@@ -65,6 +69,54 @@ export function parseNear(value: unknown): string | null {
   return `${lat.toFixed(2)},${lng.toFixed(2)}`;
 }
 
+export interface Region {
+  /** ISO country code for Nominatim's countrycodes, e.g. "au"; null = anywhere. */
+  country: string | null;
+  /** Full state name, e.g. "South Australia", listed first. */
+  state: string | null;
+}
+
+const HOME_REGION: Region = { country: "au", state: "South Australia" };
+const regionCache = new Map<string, Region>();
+
+function roughlyInAustralia(lat: number, lng: number): boolean {
+  return lat <= -9 && lat >= -45 && lng >= 112 && lng <= 155;
+}
+
+/** The country and state at a rough point, asked once per ~10 km and remembered. */
+export async function regionFor(near: string | null, fetcher: typeof fetch = fetch): Promise<Region> {
+  if (!near) return HOME_REGION;
+  const [lat, lng] = near.split(",").map(Number);
+  const key = `${lat.toFixed(1)},${lng.toFixed(1)}`;
+  const known = regionCache.get(key);
+  if (known) return known;
+  const fallback: Region = roughlyInAustralia(lat, lng) ? { country: "au", state: null } : { country: null, state: null };
+  try {
+    const base = (process.env.GEOCODER_URL || "https://nominatim.openstreetmap.org").replace(/\/$/, "");
+    const url = new URL(`${base}/reverse`);
+    url.searchParams.set("lat", String(lat));
+    url.searchParams.set("lon", String(lng));
+    url.searchParams.set("zoom", "5");
+    url.searchParams.set("format", "jsonv2");
+    url.searchParams.set("addressdetails", "1");
+    const response = await fetcher(url, {
+      headers: { "User-Agent": `Steadier self-hosted (${process.env.PUBLIC_ORIGIN ?? "unknown"})`, "Accept-Language": "en" },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return fallback;
+    const body = (await response.json()) as { address?: { country_code?: unknown; state?: unknown } };
+    const country = text(body?.address?.country_code, 2).toLowerCase();
+    const region: Region = /^[a-z]{2}$/.test(country)
+      ? { country, state: text(body?.address?.state) || null }
+      : fallback;
+    if (regionCache.size > 200) regionCache.clear();
+    regionCache.set(key, region);
+    return region;
+  } catch {
+    return fallback;
+  }
+}
+
 export async function searchPlaces(
   query: string,
   near: string | null,
@@ -72,10 +124,13 @@ export async function searchPlaces(
 ): Promise<PlaceSearchResult[]> {
   const base = (process.env.GEOCODER_URL || "https://nominatim.openstreetmap.org").replace(/\/$/, "");
   const [lat, lng] = (near ?? ADELAIDE).split(",").map(Number);
+  const region = await regionFor(near, fetcher);
   const url = new URL(`${base}/search`);
   url.searchParams.set("q", query);
   url.searchParams.set("format", "jsonv2");
-  url.searchParams.set("limit", "6");
+  // Ask for more, so your own state's places can come first.
+  url.searchParams.set("limit", "15");
+  if (region.country) url.searchParams.set("countrycodes", region.country);
   url.searchParams.set("addressdetails", "1");
   // Prefer results within roughly 50 km, without excluding others.
   url.searchParams.set("viewbox", `${lng - 0.5},${lat + 0.5},${lng + 0.5},${lat - 0.5}`);
@@ -130,5 +185,8 @@ export async function searchPlaces(
         Math.abs(r.lat) <= 90 &&
         Math.abs(r.lng) <= 180
     )
+    .map((r, i) => ({ r, i, home: region.state !== null && r.stateName === region.state ? 0 : 1 }))
+    .sort((a, b) => a.home - b.home || a.i - b.i)
+    .map(x => x.r)
     .slice(0, 6);
 }

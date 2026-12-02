@@ -379,7 +379,7 @@ Get there: ☰ › **Work**, or Today › "Di's visit today · Service card ›"
 Job: places and the tasks at them.
 Get there: ☰ › **Near me**.
 - Tasks near you, grouped by place (needs location permission).
-- Your places (n): tap to open the list. Each place has **Arrive within** (the arrival distance), **Allow to get there** (time to allow, for "leave by" on Today), a pencil button to **Edit** it (rename it, or move it by searching or using where you are now; its tasks and notes stay linked) and a bin button to remove it.
+- Your places (n): tap to open the list. Each place has **Arrive within** (the arrival distance), **Allow to get there** (time to allow, for "leave by" on Today), a pencil button to **Edit** it (rename it, or move it by searching or using where you are now; its tasks and notes stay linked) and a bin button to remove it. Address search only finds places in the country you're in (worked out from where the phone is; Australia when location is off), with your own state (South Australia when location is off) first.
 - **Add a place**: search an address or business, name it, then save.
 
 ### Walk: Set a place's Allow to get there time
