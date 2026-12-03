@@ -59,11 +59,13 @@ Get there: Today › **All work** at the bottom (tap to open it). Or ☰ › **A
 
 Job: when.
 Get there: bottom bar › **Calendar** (2nd). Or ☰ › **Calendar**. 
-- **Day**, **Week**, **Board** (top): switch the view. Stays here.
-- Arrows either side of the date: previous or next day or week. **Today** jumps back to today.
+- **Day**, **3d**, **Week**, **Month**, **Board** (top): switch the view. Stays here.
+- Arrows either side of the date: previous or next day, three days, week or month. **Today** jumps back to today.
 - A block: opens its task. Leads to: Sheet: Task.
 - Press and hold a block (until the buzz): drag it to a new time (15-minute steps); Cancel, or let go on the green bar, leaves it; Undo after. A swipe always scrolls.
 - Thumb strip (right edge, only when the view is taller than the screen): drag it, or tap it, to scroll.
+- Month: the month, up to three items under each date (bills and renewals due, birthdays and major anchors too); tap a date for its full day. Press and hold an event to carry it to another day.
+- The green bar on the left of a block marks Imperative work (Day, 3d, Week and Board).
 - Board: a list of today's bookings with a status, such as "~10:55 · +10m" when one is running 10 minutes or more late.
 
 ## Screen: Projects
