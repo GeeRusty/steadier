@@ -26,6 +26,7 @@ import CalendarView from "../components/steadier/CalendarView";
 import TodayVisualTimeline from "../components/steadier/TodayVisualTimeline";
 import TaskSheet from "../components/steadier/TaskSheet";
 import { reorderChildren } from "../domain/taskSheet";
+import { upkeepDayText } from "../domain/calendarWeeks";
 import TodayNextThing from "../components/steadier/TodayNextThing";
 import V2FoldableCard from "../components/steadier/V2FoldableCard";
 import TodayCalendarMenuSheet, {
@@ -1863,7 +1864,7 @@ export default function Home() {
     setCaptureLink(link ?? null);
   };
   /** Upkeep due → an editable task draft linked to the asset; nothing saved until confirmed. */
-  const openUpkeepTask = (item: UpkeepItem) => {
+  const openUpkeepTask = (item: UpkeepItem, onDay?: string) => {
     if (item.kind === "reading" || !item.refId) return;
     const asset = store.workspace.assets?.find(a => a.id === item.assetId);
     if (!asset) {
@@ -1881,6 +1882,18 @@ export default function Home() {
     const owner = site ?? asset;
     const projectId =
       owner.projectId && store.workspace.projects.some(p => p.id === owner.projectId) ? owner.projectId : "";
+    if (onDay) {
+      // Calendar › Weeks: carried from the tray to a day. A draft for that day, saved only by you.
+      openCapture(
+        false,
+        projectId,
+        `${site ? site.name : asset.name}: ${item.what} ${upkeepDayText(onDay, adelaideClock().date)} `,
+        site ? `Booking for ${asset.name}${item.dueDate ? `, due ${item.dueDate}` : ""}. Add a time if it needs one.` : `Upkeep due: ${item.detail}.`,
+        true,
+        { assetId: asset.id, kind: item.kind, refId: item.refId, templateId: item.listTemplateId }
+      );
+      return;
+    }
     openCapture(
       false,
       projectId,
@@ -3077,6 +3090,7 @@ export default function Home() {
                     autosaveCloud={autosaveCloud}
                     onOpenTask={openTaskView}
                     onOpenProject={openProjectById}
+                    onPlanUpkeep={(item, date) => openUpkeepTask(item, date ?? undefined)}
                     readOnly={store.readOnly}
                     onReadText={readOutLoud}
                     onRegisterRead={reader => { calendarReadRef.current = reader; }}

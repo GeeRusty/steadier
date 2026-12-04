@@ -43,6 +43,10 @@ import { timingShapeForTask } from "../../domain/timingShape";
 import TimingShapeMark from "./TimingShapeMark";
 import { boardRows, type BoardRow } from "../../domain/calendarBoard";
 import { effectiveTaskRole } from "../../domain/linkCheck";
+import type { UpkeepItem } from "../../domain/assets";
+import { persistWeeks, readWeeks, setTaskDay, weeksTray, type WeeksCount } from "../../domain/calendarWeeks";
+import { adelaideTimestamp } from "../../../../shared/time";
+import WeeksView from "./CalendarWeeks";
 import {
   LONG_PRESS_MS,
   PRESS_SLOP_PX,
@@ -94,7 +98,7 @@ import {
   type TaskAutosaveSaveResult,
 } from "../../domain/taskAutosave";
 
-type Mode = "day" | "3day" | "week" | "month" | "board";
+type Mode = "day" | "3day" | "week" | "weeks" | "month" | "board";
 const PX_PER_MIN = 0.9;
 const SNAP = 15;
 const MONTHS = [
@@ -125,6 +129,8 @@ interface Props {
   autosaveCloud: TaskAutosaveCloudState;
   onOpenTask: (task: Task) => void;
   onOpenProject?: (projectId: string) => void;
+  /** Weeks: upkeep from the tray, carried to a day (a draft for that day) or tapped (date null). */
+  onPlanUpkeep?: (item: UpkeepItem, date: string | null) => void;
   /** Marks only the current occurrence done (existing completion rules). */
   readOnly: boolean;
   initialMode?: Mode;
@@ -162,6 +168,18 @@ type Press = {
   element: HTMLElement;
 };
 
+/** Weeks: flexible work (or upkeep from the tray) carried to a day. */
+type WeeksDrag = {
+  taskId?: string;
+  upkeep?: UpkeepItem;
+  title: string;
+  from: string | null;
+  over: string | null;
+  pointerId: number;
+  cx: number;
+  cy: number;
+};
+
 /** Month: an event lifted by a long press, carried to another day. */
 type MonthDrag = {
   taskId: string;
@@ -195,6 +213,7 @@ export default function CalendarView({
   autosaveCloud,
   onOpenTask,
   onOpenProject,
+  onPlanUpkeep,
   readOnly,
   initialMode,
   onReadText,
@@ -228,6 +247,17 @@ export default function CalendarView({
   onAutoSaveRef.current = onAutoSave;
   const [note, setNote] = useState("");
   const [drag, setDrag] = useState<Drag | null>(null);
+  const [weeksCount, setWeeksCountState] = useState<WeeksCount>(() => readWeeks(narrow));
+  const setWeeksCount = (n: WeeksCount) => {
+    setWeeksCountState(n);
+    persistWeeks(n);
+  };
+  const [weeksDrag, setWeeksDragState] = useState<WeeksDrag | null>(null);
+  const weeksDragRef = useRef<WeeksDrag | null>(null);
+  const setWeeksDrag = (next: WeeksDrag | null) => {
+    weeksDragRef.current = next;
+    setWeeksDragState(next);
+  };
   const gridRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -238,10 +268,11 @@ export default function CalendarView({
     if (mode === "day" || mode === "board") return [anchor];
     if (mode === "3day") return dateRange(anchor, 3);
     if (mode === "week") return dateRange(weekStart(anchor), 7);
+    if (mode === "weeks") return dateRange(weekStart(anchor), 7 * weeksCount);
     const [y, m] = anchor.split("-").map(Number);
     const first = `${y}-${String(m).padStart(2, "0")}-01`;
     return dateRange(weekStart(first), 42);
-  }, [mode, anchor]);
+  }, [mode, anchor, weeksCount]);
   const days = useMemo(
     () =>
       buildCalendar(tasks, projects, dates, today, {
@@ -252,7 +283,7 @@ export default function CalendarView({
     [tasks, projects, dates, today, workspace.obligations, workspace.credentialRenewals, workspace.people]
   );
   const dueTasks = useMemo(() => {
-    if (mode === "month") return [];
+    if (mode === "month" || mode === "weeks") return [];
     const visibleDates = new Set(dates);
     return tasks
       .filter(task => task.state !== "done" && !!task.deadline && visibleDates.has(task.deadline))
@@ -410,7 +441,7 @@ export default function CalendarView({
   function step(direction: -1 | 1) {
     if (mode === "day" || mode === "board") setAnchor(shiftDays(anchor, direction));
     else if (mode === "3day") setAnchor(shiftDays(anchor, 3 * direction));
-    else if (mode === "week") setAnchor(shiftDays(anchor, 7 * direction));
+    else if (mode === "week" || mode === "weeks") setAnchor(shiftDays(anchor, 7 * direction));
     else {
       const [y, m] = anchor.split("-").map(Number);
       const next = new Date(Date.UTC(y, m - 1 + direction, 1, 12));
@@ -874,6 +905,7 @@ export default function CalendarView({
     if (dragRef.current) swallowNextClick();
     setDrag(null);
     setMonthDrag(null);
+    setWeeksDrag(null);
   }
 
   // Month: long press an event, carry it to another day, let go.
@@ -919,7 +951,73 @@ export default function CalendarView({
     moveWithUndo(task, current.over, current.start, undefined, "Moved");
   }
 
-  const lifted = Boolean(drag?.lifted) || monthDrag !== null;
+  /** Weeks: give a flexible task a day, with Undo. */
+  function dayWithUndo(task: Task, date: string) {
+    if (readOnly || task.schedule.fixed) return;
+    const before = task.schedule;
+    const verb = task.schedule.date ? "Moved" : "Planned";
+    const ok = onMutate(w => ({
+      ...w,
+      tasks: w.tasks.map(t => (t.id === task.id ? setTaskDay(t, date, adelaideTimestamp(), verb) : t)),
+    }));
+    if (ok === false) {
+      setNote("That change was not saved. Check sync and try again.");
+      return;
+    }
+    setNote(`${task.title}: ${friendlyDate(date, today)}`);
+    toast(`${verb === "Moved" ? "Moved" : "Planned"} for ${friendlyDate(date, today)}`, {
+      duration: 8000,
+      action: {
+        label: "Undo",
+        onClick: () => {
+          const undone = onMutate(w => ({
+            ...w,
+            tasks: w.tasks.map(t => (t.id === task.id ? updateTask(t, { schedule: before }, "Undid the move.") : t)),
+          }));
+          setNote(undone === false ? "The undo was not saved. Check sync and try again." : `${task.title}: put back.`);
+        },
+      },
+    });
+  }
+  function beginWeeksDrag(event: ReactPointerEvent, lift: Omit<WeeksDrag, "pointerId" | "cx" | "cy" | "over">) {
+    if (readOnly) return;
+    if (lift.taskId) {
+      const task = taskById.get(lift.taskId);
+      if (!task || task.schedule.fixed || task.state === "done") return;
+    } else if (!lift.upkeep || !onPlanUpkeep) {
+      return;
+    }
+    const full: WeeksDrag = { ...lift, over: lift.from, pointerId: event.pointerId, cx: event.clientX, cy: event.clientY };
+    startPress(event, () => setWeeksDrag(full));
+  }
+  function moveWeeksDrag(event: ReactPointerEvent) {
+    if (pressMoved(event)) return;
+    const current = weeksDragRef.current;
+    if (!current || event.pointerId !== current.pointerId) return;
+    const cell = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-date]");
+    setWeeksDrag({ ...current, cx: event.clientX, cy: event.clientY, over: cell?.dataset.date ?? null });
+  }
+  function endWeeksDrag(event: ReactPointerEvent) {
+    const press = pressRef.current;
+    if (press && press.pointerId === event.pointerId) {
+      clearPress();
+      return;
+    }
+    const current = weeksDragRef.current;
+    if (!current || event.pointerId !== current.pointerId) return;
+    setWeeksDrag(null);
+    swallowNextClick();
+    if (!current.over || current.over === current.from) return;
+    if (overMovingBar(event.clientX, event.clientY)) return;
+    if (current.taskId) {
+      const task = taskById.get(current.taskId);
+      if (task) dayWithUndo(task, current.over);
+    } else if (current.upkeep) {
+      onPlanUpkeep?.(current.upkeep, current.over);
+    }
+  }
+
+  const lifted = Boolean(drag?.lifted) || monthDrag !== null || weeksDrag !== null;
   const liftedRef = useRef(false);
   liftedRef.current = lifted;
 
@@ -942,7 +1040,7 @@ export default function CalendarView({
     let frame = 0;
     const tick = () => {
       const timeline = dragRef.current;
-      const month = monthDragRef.current;
+      const month = monthDragRef.current ?? weeksDragRef.current;
       if (timeline && scrollRef.current) {
         const box = scrollRef.current.getBoundingClientRect();
         const stepPx = edgeScrollStep(timeline.cy, box.top, box.bottom);
@@ -968,6 +1066,7 @@ export default function CalendarView({
   }, [lifted]);
 
   const liftedTask = drag?.lifted ? taskById.get(drag.taskId) : monthDrag ? taskById.get(monthDrag.taskId) : undefined;
+  const liftedTitle = liftedTask?.title ?? weeksDrag?.title;
 
   const timelineLabel = useCallback(() => {
     const el = scrollRef.current;
@@ -1118,19 +1217,24 @@ export default function CalendarView({
         event.preventDefault();
       }}
     >
-      {lifted && liftedTask && (
+      {lifted && liftedTitle && (
         <div ref={movingBarRef} className="calendar-moving-bar" role="status">
           <div>
-            <strong>Moving {liftedTask.title}</strong>
+            <strong>Moving {liftedTitle}</strong>
             {drag?.lifted && drag.moved && <span className="calendar-moving-time">{movingLine(drag)}</span>}
             {monthDrag && monthDrag.over && monthDrag.over !== monthDrag.from && (
               <span className="calendar-moving-time">
                 {friendlyDate(monthDrag.over, today)}{monthDrag.timeText ? ` ${monthDrag.timeText}` : ""} · was {friendlyDate(monthDrag.from, today)}
               </span>
             )}
+            {weeksDrag && weeksDrag.over && weeksDrag.over !== weeksDrag.from && (
+              <span className="calendar-moving-time">
+                {friendlyDate(weeksDrag.over, today)}{weeksDrag.from ? ` · was ${friendlyDate(weeksDrag.from, today)}` : ""}
+              </span>
+            )}
             <span>
-              {monthDrag
-                ? "Carry it to another day, then let go. Let go here to cancel."
+              {monthDrag || weeksDrag
+                ? "Carry it to a day, then let go. Let go here to cancel."
                 : "Drag it to a new time, then let go. Let go here to cancel."}
             </span>
           </div>
@@ -1164,7 +1268,7 @@ export default function CalendarView({
         </div>
         <span className="v2-calendar-current-date" aria-live="polite">{toolbarDate}</span>
         <div className="segmented v2-calendar-segmented" role="group" aria-label="Calendar range">
-            {(["day", "3day", "week", "month", "board"] as Mode[]).map(m => (
+            {(["day", "3day", "week", "weeks", "month", "board"] as Mode[]).map(m => (
               <button
                 key={m}
                 className={mode === m ? "on" : ""}
@@ -1177,6 +1281,8 @@ export default function CalendarView({
                     ? "3d"
                     : m === "week"
                       ? "Week"
+                      : m === "weeks"
+                        ? "Weeks"
                       : m === "month"
                         ? "Month"
                         : "Board"}
@@ -1313,7 +1419,7 @@ export default function CalendarView({
         </form>
       )}
 
-      {mode === "board" || mode === "month" ? (
+      {mode === "board" || mode === "month" || mode === "weeks" ? (
         <div className="calendar-page-row">
           <div className="calendar-page-content" ref={pageContentRef}>
       {mode === "board" ? (
@@ -1323,6 +1429,32 @@ export default function CalendarView({
             const task = taskId ? taskById.get(taskId) : undefined;
             if (task) onOpenTask(task);
           }}
+        />
+      ) : mode === "weeks" ? (
+        <WeeksView
+          days={days}
+          weeks={weeksCount}
+          today={today}
+          workspace={workspace}
+          taskById={taskById}
+          tray={weeksTray(workspace, today)}
+          readOnly={readOnly}
+          drag={weeksDrag}
+          onWeeks={setWeeksCount}
+          onOpenDay={date => {
+            setAnchor(date);
+            setMode("day");
+          }}
+          onOpenTask={taskId => {
+            const task = taskById.get(taskId);
+            if (task) onOpenTask(task);
+          }}
+          onOpenProject={projectId => onOpenProject?.(projectId)}
+          onOpenUpkeep={item => onPlanUpkeep?.(item, null)}
+          onPressStart={beginWeeksDrag}
+          onPressMove={moveWeeksDrag}
+          onPressEnd={endWeeksDrag}
+          onPressCancel={cancelDrag}
         />
       ) : mode === "month" ? (
         <div className="month-grid" role="grid" aria-label={monthTitle(anchor)}>

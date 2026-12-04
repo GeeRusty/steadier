@@ -13085,3 +13085,66 @@ a.nav-item { text-decoration: none; }
 .ts-wrap { display: contents; }
 .ts-grabber { width: 56px; height: 5px; margin: 10px auto 6px; }
 .ts-top { touch-action: none; }
+
+/* Calendar › Weeks (4 Dec 2026): day boxes, no hours. Quiet; green bar only
+   for Imperative work; red only for a clash with something fixed. */
+.weeks-view { display: flex; flex-direction: column; gap: 8px; padding: 0 0 12px; }
+.weeks-count { display: inline-flex; align-self: flex-end; background: var(--tp-chip-bg); border-radius: 10px; padding: 2px; }
+.weeks-count button { min-width: 40px; min-height: 36px; border: 0; border-radius: 8px; background: transparent; color: var(--tp-chip-ink); font: inherit; font-size: 14px; }
+.weeks-count button.on { background: var(--card); color: var(--tp-strong); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.12); }
+.weeks-body { display: flex; flex-direction: column; gap: 12px; }
+.weeks-grid { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.weeks-head, .weeks-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.weeks-head span { font-size: 11px; color: #6b6a64; padding-left: 4px; }
+.weeks-day { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 3px; border: 1px solid var(--tp-line); border-radius: 8px; background: var(--card); overflow: hidden; cursor: pointer; }
+.weeks-1 .weeks-day { min-height: 260px; }
+.weeks-2 .weeks-day { min-height: 150px; }
+.weeks-3 .weeks-day { min-height: 112px; }
+.weeks-4 .weeks-day { min-height: 90px; }
+.weeks-day.past { opacity: 0.55; }
+.weeks-day.dropping { border-style: dashed; border-color: var(--tp-btn-line); }
+.weeks-day.drop-target { border: 2px solid var(--tp-strong); background: var(--tp-chip-bg); }
+.weeks-date { align-self: flex-start; border: 0; background: none; padding: 0 4px; min-height: 22px; font: inherit; font-size: 12px; font-weight: 600; color: var(--tp-chip-ink); border-radius: 10px; }
+.weeks-day.today .weeks-date { background: var(--tp-strong); color: var(--card); }
+.weeks-item { display: flex; gap: 3px; align-items: baseline; min-width: 0; border: 0; background: none; text-align: left; padding: 1px 2px; font: inherit; font-size: 11px; line-height: 1.25; color: var(--tp-strong); border-radius: 4px; -webkit-touch-callout: none; user-select: none; }
+.weeks-item.movable { cursor: grab; touch-action: pan-y; }
+.weeks-item.imp { border-left: 3px solid var(--tp-green); padding-left: 3px; }
+.weeks-item.quiet { color: #6b6a64; }
+.weeks-item.done { opacity: 0.55; text-decoration: line-through; }
+.weeks-item.clash .weeks-time { color: var(--tp-red); font-weight: 700; }
+.weeks-item.clash { color: var(--tp-red-ink); }
+.weeks-item.lifted, .weeks-tray-item.lifted { outline: 2px solid var(--tp-strong); background: var(--tp-chip-bg); }
+.weeks-time { flex: none; color: #6b6a64; font-weight: 500; }
+.weeks-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.weeks-more { align-self: flex-start; border: 0; background: none; padding: 0 2px; font: inherit; font-size: 11px; color: #6b6a64; }
+.weeks-tray { border-top: 1px solid var(--tp-line); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.weeks-tray-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.weeks-tray-head h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--tp-chip-ink); }
+.weeks-tray-head span { font-size: 12px; color: #6b6a64; }
+.weeks-tray-items { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.weeks-tray-item { flex: none; max-width: 220px; display: flex; flex-direction: column; gap: 1px; text-align: left; padding: 8px 12px; min-height: 44px; border: 1px solid var(--tp-btn-line); border-radius: 10px; background: var(--card); color: var(--tp-strong); font: inherit; font-size: 13px; cursor: grab; touch-action: pan-x; -webkit-touch-callout: none; user-select: none; }
+.weeks-tray-item span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.weeks-tray-note { font-size: 11px; color: #6b6a64; }
+@media (min-width: 760px) {
+  .weeks-item, .weeks-more { font-size: 12px; }
+  .weeks-date { font-size: 13px; }
+  .weeks-body { flex-direction: row; align-items: flex-start; }
+  .weeks-grid { flex: 1; gap: 6px; }
+  .weeks-head, .weeks-row { gap: 6px; }
+  .weeks-1 .weeks-day { min-height: 360px; }
+  .weeks-2 .weeks-day { min-height: 200px; }
+  .weeks-3 .weeks-day { min-height: 150px; }
+  .weeks-4 .weeks-day { min-height: 120px; }
+  .weeks-tray { width: 220px; flex: none; border-top: 0; border-left: 1px solid var(--tp-line); padding: 0 0 0 12px; }
+  .weeks-tray-items { flex-direction: column; overflow-x: visible; max-height: 70vh; overflow-y: auto; }
+  .weeks-tray-item { max-width: none; touch-action: pan-y; }
+}
+:root[data-theme="dark"] .weeks-head span, :root[data-theme="dark"] .weeks-time, :root[data-theme="dark"] .weeks-item.quiet, :root[data-theme="dark"] .weeks-more, :root[data-theme="dark"] .weeks-tray-head span, :root[data-theme="dark"] .weeks-tray-note { color: #a9b1ba; }
+.calendar-page-row:has(.weeks-view) { width: 100%; justify-self: stretch; grid-column: 1 / -1; }
+.weeks-date { white-space: nowrap; }
+@media (max-width: 759px) {
+  .weeks-date { font-size: 11px; padding: 0 3px; }
+  .weeks-item { flex-direction: column; gap: 0; align-items: stretch; }
+  .weeks-item .weeks-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+  .weeks-item.imp { padding-left: 2px; }
+}

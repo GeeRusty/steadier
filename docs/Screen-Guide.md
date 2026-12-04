@@ -59,11 +59,13 @@ Get there: Today › **All work** at the bottom (tap to open it). Or ☰ › **A
 
 Job: when.
 Get there: bottom bar › **Calendar** (2nd). Or ☰ › **Calendar**. 
-- **Day**, **3d**, **Week**, **Month**, **Board** (top): switch the view. Stays here.
-- Arrows either side of the date: previous or next day, three days, week or month. **Today** jumps back to today.
+- **Day**, **3d**, **Week**, **Weeks**, **Month**, **Board** (top): switch the view. Stays here.
+- Arrows either side of the date: previous or next day, three days, week (Week and Weeks move one week at a time) or month. **Today** jumps back to today.
 - A block: opens its task. Leads to: Sheet: Task.
 - Press and hold a block (until the buzz): drag it to a new time (15-minute steps); Cancel, or let go on the green bar, leaves it; Undo after. A swipe always scrolls.
 - Thumb strip (right edge, only when the view is taller than the screen): drag it, or tap it, to scroll.
+- Weeks: this week on top, plus the next weeks; **1**, **2**, **3**, **4** (top right) choose how many (this phone or computer remembers; 2 on a phone and 4 on a computer to start). Each day is a box with no hours: bookings first with their time (such as "9am"), then flexible work for that day, then bills, renewals and birthdays (grey). "+3 more" or a tap on the day opens it in Day view. A tap on an item opens it. Red only where two bookings run into each other.
+- Not on a day yet (under the weeks on a phone, beside them on a computer): flexible tasks with no day, then upkeep due (**Upkeep due** under it). Tap one to open it. Press and hold one (or flexible work already on a day) until the buzz, carry it to a day and let go: it gets that day, with **Undo**. Upkeep with no task yet opens a draft for that day to save. Bookings, bills and obligations can't be carried here.
 - Month: the month, up to three items under each date (bills and renewals due, birthdays and major anchors too); tap a date for its full day. Press and hold an event to carry it to another day.
 - The green bar on the left of a block marks Imperative work (Day, 3d, Week and Board).
 - Board: a list of today's bookings with a status, such as "~10:55 · +10m" when one is running 10 minutes or more late.
