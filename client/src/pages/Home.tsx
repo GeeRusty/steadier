@@ -24,7 +24,8 @@ import { useReminders } from "../hooks/useReminders";
 import { useFocusTimeLog } from "../hooks/useFocusTimeLog";
 import CalendarView from "../components/steadier/CalendarView";
 import TodayVisualTimeline from "../components/steadier/TodayVisualTimeline";
-import TaskViewPanel from "../components/steadier/TaskViewPanel";
+import TaskSheet from "../components/steadier/TaskSheet";
+import { reorderChildren } from "../domain/taskSheet";
 import TodayNextThing from "../components/steadier/TodayNextThing";
 import V2FoldableCard from "../components/steadier/V2FoldableCard";
 import TodayCalendarMenuSheet, {
@@ -612,8 +613,16 @@ export default function Home() {
   const selectedTask = editing
     ? tasks.find(task => task.id === editing.id) ?? editing
     : null;
+  const [sheetWhen, setSheetWhen] = useState(false);
   const openTaskView = (task: Task) => {
     setEditing(task);
+    setSheetWhen(false);
+    setTaskPanelMode("view");
+  };
+  /** Today's "Move it": the same sheet, with the When choices open. */
+  const openTaskWhen = (task: Task) => {
+    setEditing(task);
+    setSheetWhen(true);
     setTaskPanelMode("view");
   };
   useEffect(() => {
@@ -634,6 +643,7 @@ export default function Home() {
   }, [linkNoteId, store.workspace.dailyLog, store.cloud.status]);
   const openTaskEditor = (task: Task) => {
     setEditing(task);
+    setSheetWhen(false);
     setTaskPanelMode("edit");
   };
   const closeTaskPanel = () => {
@@ -1705,6 +1715,38 @@ export default function Home() {
     if (removedWasFocused) setFocusOpen(false);
     toast.success(`Deleted subtask: ${removedTitle}.`);
     return true;
+  };
+  /** ⋮ › Delete… on the task sheet (after its confirm). Subtasks stay, as tasks of their own. */
+  const deleteTask = (id: string): boolean => {
+    if (!allowed()) return false;
+    const stamp = adelaideTimestamp();
+    let removedTitle: string | null = null;
+    let removedWasFocused = false;
+    const accepted = store.mutate(w => {
+      const result = removeTaskAndReleaseChildren(w.tasks, id, stamp);
+      if (!result.removed) return w;
+      removedTitle = result.removed.title;
+      removedWasFocused = w.focus?.taskId === id;
+      return clearNextThingForTask({
+        ...w,
+        tasks: result.tasks,
+        focus: removedWasFocused ? null : w.focus,
+        intention: w.intention?.taskId === id ? { ...w.intention, taskId: null } : w.intention,
+      }, id);
+    });
+    if (!accepted || !removedTitle) {
+      toast.error("That task was not deleted. Check sync and try again.");
+      return false;
+    }
+    if (removedWasFocused) setFocusOpen(false);
+    toast.success(`Deleted: ${removedTitle}. Undo is in the ⋮ menu or the top bar.`);
+    return true;
+  };
+  const reorderSubtasks = (parentId: string, orderedIds: string[]): boolean => {
+    if (!allowed()) return false;
+    const accepted = store.mutate(w => ({ ...w, tasks: reorderChildren(w.tasks, parentId, orderedIds) }));
+    if (!accepted) toast.error("The new order was not saved. Check sync and try again.");
+    return Boolean(accepted);
   };
   const defer = (id: string) => {
     if (!allowed()) return false;
@@ -2847,7 +2889,7 @@ export default function Home() {
                     onStart={task => start(task)}
                     onOpenFocus={() => setFocusOpen(true)}
                     onOpen={openTaskView}
-                    onMove={openTaskEditor}
+                    onMove={openTaskWhen}
                     onDrop={dropFromPool}
                     onMutate={store.mutate}
                     onChoose={chooseNextThing}
@@ -3513,22 +3555,21 @@ export default function Home() {
               readOnly={store.readOnly}
             />
             {selectedTask && taskPanelMode === "view" && (
-              <TaskViewPanel
-                key={`view-${selectedTask.id}`}
+              <TaskSheet
+                key={`sheet-${selectedTask.id}`}
                 task={selectedTask}
-                tasks={tasks}
-                places={placesOf(store.workspace)}
+                workspace={store.workspace}
                 today={now}
-                projectTitle={store.workspace.projects.find(
-                  project => project.id === (tasks.find(task => task.id === selectedTask.id)?.projectId ?? selectedTask.projectId)
-                )?.title}
+                minute={adelaideClock().minutes}
                 readOnly={store.readOnly}
+                openWhen={sheetWhen}
                 onClose={closeTaskPanel}
-                onEdit={openTaskEditor}
-                onOpenTask={openTaskView}
+                onApply={change => applyCard(selectedTask.id, change)}
                 onDone={id => done(id, undefined, true)}
                 onReopen={reopenDoneTask}
                 onCompleteSubtask={id => done(id, undefined, true, true)}
+                onOpenTask={openTaskView}
+                onReorderSubtasks={reorderSubtasks}
                 onConfirmSuggestion={(id, parentId) =>
                   updateSuggestedSubtask(id, parentId, "confirm")
                 }
@@ -3537,6 +3578,14 @@ export default function Home() {
                 }
                 onConfirmAll={confirmAllSuggestedSubtasks}
                 onRead={voice.read}
+                canUndo={store.canUndo}
+                onUndo={() => {
+                  if (!store.canUndo) return;
+                  store.undo();
+                  toast("Last change undone.");
+                }}
+                onAllSettings={() => openTaskEditor(selectedTask)}
+                onDelete={deleteTask}
                 photos={
                   store.cloud.active && <TaskPhotos
                     task={tasks.find(task => task.id === selectedTask.id) ?? selectedTask}
@@ -3557,21 +3606,6 @@ export default function Home() {
                     onMutate={listMutate}
                     onOpenList={openList}
                   />
-                }
-                card={
-                  selectedTask.state !== "done" && !isIdea(selectedTask) && !selectedTask.droppedAt
-                    ? (more: ReactNode) => (
-                        <TaskCard
-                          task={selectedTask}
-                          workspace={store.workspace}
-                          today={now}
-                          readOnly={store.readOnly}
-                          voice={voice}
-                          onApply={change => applyCard(selectedTask.id, change)}
-                          more={more}
-                        />
-                      )
-                    : undefined
                 }
               />
             )}
@@ -3792,7 +3826,7 @@ export default function Home() {
                 }}
                 onClose={() => setFocusOpen(false)}
                 onDone={done}
-                onEdit={openTaskEditor}
+                onEdit={openTaskView}
                 onRead={voice.read}
                 onVoice={() => openCapture(true)}
               />

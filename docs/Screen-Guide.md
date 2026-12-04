@@ -26,7 +26,7 @@ Get there: bottom bar › **Today** (1st). Or ☰ › **My life today**.
 - Under the columns: **Day**, **Week**, **Month**. Day: the hour line for that day; tap a booking to open it or a gap to add there. Week: the seven days, each with its booked blocks and hours; tap a day to go to it. Month: the month, a bar under each date for how much is booked; tap a date to go to it. Stays here.
 - Check-in · one question (weekdays from 08:00 and 17:00, only when there's a question): the answers sit under it (**Done**, **Move**, **Later**; **Link it**, **Later**; or **Yes**, **Open**, **Later**). Stays here, except Move, Link it and Open, which open the item.
 - **Needs attention**, in two parts:
-  - Today · things to act on now (n): due today, overdue, a booking that slipped, upkeep due, and tasks at the place you're at, each with its reason. Each line opens its task (upkeep opens Assets & Upkeep). A slipped booking has **Keep going** (stretches today's block to its likely finish, stays here), **Move** (leads to Sheet: Task editor) and **Drop** (off today, kept in All work) under it. At zero: one quiet line.
+  - Today · things to act on now (n): due today, overdue, a booking that slipped, upkeep due, and tasks at the place you're at, each with its reason. Each line opens its task (upkeep opens Assets & Upkeep). A slipped booking has **Keep going** (stretches today's block to its likely finish, stays here), **Move** (leads to Sheet: Task, with the When choices open) and **Drop** (off today, kept in All work) under it. At zero: one quiet line.
   - Upkeep comes in through the day's upkeep time (45 min unless you change it on Assets & Upkeep): due jobs in date order until the next one doesn't fit. A quiet line shows the time used, and **Next:** names the first that didn't fit (opens Assets & Upkeep). A place's jobs only show on days you're there or have a booking there.
   - A client job ready to offer shows as one line per person, such as "Contact Di", with **Called · book it** (records the call, then **Book** opens a task draft for that job; leads to Sheet: Capture), **No answer** (back in two days) and **Check back…** (pick a date; the job's last done date and cycle don't change). Stays here.
   - Tidy-up: rows above zero, each with a one-line subtitle: **Still right?** (Screen: Still right?), **Not linked up** (Screen: Not linked up), **Weekly reset** (Screen: Weekly reset), **Not set up** (Screen: Not set up), **No home yet** (opens the No home yet list) and **Waiting for your OK** (delete requests from Claude or Grok, just below).
@@ -40,10 +40,10 @@ Get there: bottom bar › **Today** (1st). Or ☰ › **My life today**.
 
 ### Walk: Move today's block
 - Step 1. On Today, roll the bookings column (right, under Your day) until the block sits in the slot, then tap it. You should see its task sheet slide up.
-- Step 2. Tap **Edit** at the bottom of the sheet. You should see the task editor.
-- Step 3. Find **When**. Either type the new time in plain words, for example "today 3pm", or change **Start** (and **Day** for another day).
-- Step 4. Wait for **Saved** at the bottom, then tap **Close**. You should be back on Today with the block at its new time.
-- If the block has already slipped, it's listed under Today · things to act on now with **Move**: tap it to go straight to step 3, or tap **Keep going** to stretch it instead.
+- Step 2. Tap the When line under the top row. You should see **Today**, **Tomorrow**, **Next week**, **No date**, **Day** and **Time**.
+- Step 3. Change **Time** (and **Day**, or tap **Tomorrow**, for another day). You should see **Saved** at the top.
+- Step 4. Swipe the sheet down. You should be back on Today with the block at its new time.
+- If the block has already slipped, it's listed under Today · things to act on now with **Move**: tap it to go straight to step 3 (the When choices open by themselves), or tap **Keep going** to stretch it instead.
 
 ## Screen: All work
 
@@ -90,10 +90,14 @@ Get there: Projects › tap a project.
 
 ## Sheet: Task
 
-Opens over the page when you tap a task.
-- Shows the task's photos, **Next action**, **Notes**, **Subtasks** and any lists.
-- **Read aloud** (bottom): reads the task out. Stays here.
-- **Edit** (bottom): leads to Sheet: Task editor.
+Job: see and change one task in one place. Every tap on a task, from every screen, opens this sheet over the page (the page stays dimmed behind). What you see is what you edit: it saves as you go, and **Saved** shows quietly at the top. There's no Edit or Save button.
+- Top: the task's home (a project, Life Admin, Erosion Guard or **No home yet**); tap it to move the task. ⋮ (right): **Read aloud**, **Undo**, **All settings** (Sheet: Task editor) and **Delete…** (asks first; its subtasks stay, as tasks of their own).
+- The When line: the day and time ("Today · 2 pm – 3:30 pm", or **No date**). Tap it for **Today**, **Tomorrow**, **Next week**, **No date**, a **Day** and a **Time**. A time books it. "overdue" shows, in red, only when it's past its time and doing it now would run into something fixed, with what it runs into under it.
+- The round tick marks it done. The green bar beside the title marks Imperative work.
+- The title, **Next action** and **Notes**: tap and type.
+- Steps: the task's subtasks and small steps, with "Steps · 3 of 8" only when there are some. Tick a box to finish one; drag the handle to reorder; tap a subtask's name to open it; **+ Add** adds a small step.
+- The bottom bar: **Reminder** (at the time, 10 or 30 minutes, an hour or a day before; needs a time), **Place** (choose a place, then **When I arrive**, **As I leave** or **Both**), **Photo** and **Compass** (link or unlink Imperatives). Tap one to change just that; what's set shows under it.
+- Today's **Move it** opens this sheet with the When choices open.
 - Close: swipe down or tap outside the sheet.
 
 ## Sheet: Task editor
@@ -108,7 +112,8 @@ Job: change one task. It saves by itself: the line under the title says **Saving
 - **Where it belongs**: shows where it sits (an Imperative, project or catch-all); tap to open Imperatives, project, catch-all, **Role**, **Attention pattern** and why it belongs. A green bar means it serves an Imperative.
 - **Notes**, **Subtasks**, **Small steps** and attached lists.
 - **More** (folded): **Finish by** (date and time), **Not before** (hidden from your lists until then), **Start preparing from**, **Next review**, minutes for the next step (only when it isn't booked with a length), Context, Workflow, **Waiting on**, prerequisites, **Decision outcome**, **Pin to attention**, **Major anchor (show in Month)**, **Evidence of progress** and **Activity**.
-- **Close** (bottom): back to where you were.
+- Get there: ⋮ › **All settings** on Sheet: Task.
+- **Close** (bottom): back to Sheet: Task.
 
 ## Sheet: Capture
 
