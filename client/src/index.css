@@ -13148,3 +13148,24 @@ a.nav-item { text-decoration: none; }
   .weeks-item .weeks-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
   .weeks-item.imp { padding-left: 2px; }
 }
+/* Weeks 5–8 and the new Month (4 Dec 2026). */
+.weeks-controls { display: flex; justify-content: flex-end; }
+.weeks-count { flex-wrap: wrap; }
+.weeks-count button { padding: 0 10px; }
+.weeks-blocks { display: flex; flex-direction: column; gap: 16px; flex: 1; min-width: 0; }
+.weeks-month-title { margin: 0 0 2px; font-size: 15px; font-weight: 700; color: var(--tp-strong); }
+.weeks-5 .weeks-day { min-height: 78px; }
+.weeks-6 .weeks-day { min-height: 66px; }
+.weeks-day.outside { background: transparent; border-style: dashed; border-color: var(--tp-line); opacity: 0.4; cursor: default; }
+@media (max-width: 759px) {
+  .weeks-count button { min-width: 34px; padding: 0 6px; }
+}
+@media (min-width: 760px) {
+  .weeks-5 .weeks-day { min-height: 104px; }
+  .weeks-6 .weeks-day { min-height: 92px; }
+  .weeks-pair .weeks-blocks { flex-direction: row; gap: 18px; }
+  .weeks-pair .weeks-grid { flex: 1 1 0; }
+  .weeks-pair .weeks-day { min-height: 104px; }
+  .weeks-pair .weeks-item, .weeks-pair .weeks-more { font-size: 11px; }
+  .weeks-pair .weeks-tray { width: 190px; }
+}

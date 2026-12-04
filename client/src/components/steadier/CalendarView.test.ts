@@ -195,7 +195,7 @@ describe("CalendarView anchor-only grids", () => {
     expect(markup).not.toContain("0 min");
   });
 
-  it("does not show a hard-deadline point in Month even if its task has a major flag", () => {
+  it("Month shows bookings with their time and deadlines in the day boxes (no major flag needed)", () => {
     vi.stubGlobal("React", React);
     const today = adelaideClock().date;
     const majorAnchor = createTask({
@@ -236,13 +236,15 @@ describe("CalendarView anchor-only grids", () => {
     );
 
     expect(markup).toContain("Synthetic major booked anchor");
-    expect(markup).not.toContain("Synthetic major-flagged deadline point");
+    expect(markup).toContain(">9am</span>");
+    expect(markup).toContain("Synthetic major-flagged deadline point");
+    expect(markup).toContain("This month");
   });
 
-  it("explains the Month preview limit and provides a keyboard-accessible full-day overflow action", () => {
+  it("Month boxes overflow to a keyboard-accessible +N more that opens the day", () => {
     vi.stubGlobal("React", React);
     const today = adelaideClock().date;
-    const tasks = ["One", "Two", "Three", "Four"].map(title =>
+    const tasks = ["One", "Two", "Three", "Four", "Five", "Six", "Seven"].map(title =>
       createTask({
         title: `Synthetic major anchor ${title}`,
         schedule: {
@@ -275,9 +277,8 @@ describe("CalendarView anchor-only grids", () => {
       })
     );
 
-    expect(markup).not.toContain("This month view previews up to three items per day.");
-    expect(markup).toMatch(/class="month-day-open"[^>]*aria-label="Open .+ in Day view"/);
-    expect(markup).toContain(">+1 more</button>");
-    expect(markup).toMatch(/aria-label="Show 1 more item for .+ in Day view"/);
+    expect(markup).toMatch(/class="weeks-date"[^>]*aria-label="Open .+ in Day view"/);
+    expect(markup).toMatch(/>\+\d more<\/button>/);
+    expect(markup).toMatch(/aria-label="Show \d more for .+ in Day view"/);
   });
 });

@@ -44,7 +44,21 @@ import TimingShapeMark from "./TimingShapeMark";
 import { boardRows, type BoardRow } from "../../domain/calendarBoard";
 import { effectiveTaskRole } from "../../domain/linkCheck";
 import type { UpkeepItem } from "../../domain/assets";
-import { persistWeeks, readWeeks, setTaskDay, weeksTray, type WeeksCount } from "../../domain/calendarWeeks";
+import {
+  MONTH_SPANS,
+  WEEKS_CHOICES,
+  monthGridDates,
+  monthName,
+  monthsFor,
+  persistMonthSpan,
+  persistWeeks,
+  readMonthSpan,
+  readWeeks,
+  setTaskDay,
+  weeksTray,
+  type MonthSpan,
+  type WeeksCount,
+} from "../../domain/calendarWeeks";
 import { adelaideTimestamp } from "../../../../shared/time";
 import WeeksView from "./CalendarWeeks";
 import {
@@ -166,6 +180,9 @@ type Press = {
   y: number;
   timer: number;
   element: HTMLElement;
+  /** A mouse lifts as soon as it moves (no long press); a finger waits for the buzz. */
+  mouse: boolean;
+  lift: () => void;
 };
 
 /** Weeks: flexible work (or upkeep from the tray) carried to a day. */
@@ -252,6 +269,11 @@ export default function CalendarView({
     setWeeksCountState(n);
     persistWeeks(n);
   };
+  const [monthSpan, setMonthSpanState] = useState<MonthSpan>(() => readMonthSpan());
+  const setMonthSpan = (span: MonthSpan) => {
+    setMonthSpanState(span);
+    persistMonthSpan(span);
+  };
   const [weeksDrag, setWeeksDragState] = useState<WeeksDrag | null>(null);
   const weeksDragRef = useRef<WeeksDrag | null>(null);
   const setWeeksDrag = (next: WeeksDrag | null) => {
@@ -269,10 +291,9 @@ export default function CalendarView({
     if (mode === "3day") return dateRange(anchor, 3);
     if (mode === "week") return dateRange(weekStart(anchor), 7);
     if (mode === "weeks") return dateRange(weekStart(anchor), 7 * weeksCount);
-    const [y, m] = anchor.split("-").map(Number);
-    const first = `${y}-${String(m).padStart(2, "0")}-01`;
-    return dateRange(weekStart(first), 42);
-  }, [mode, anchor, weeksCount]);
+    // Month: whole calendar months (this, this & next, or last & this) in day boxes.
+    return Array.from(new Set(monthsFor(anchor, monthSpan).flatMap(monthGridDates))).sort();
+  }, [mode, anchor, weeksCount, monthSpan]);
   const days = useMemo(
     () =>
       buildCalendar(tasks, projects, dates, today, {
@@ -792,6 +813,13 @@ export default function CalendarView({
   function startPress(event: ReactPointerEvent, onLift: () => void) {
     clearPress();
     const element = event.currentTarget as HTMLElement;
+    if (event.pointerType === "mouse") {
+      if (event.button !== 0) return;
+      // No text selection while dragging with a mouse.
+      event.preventDefault();
+      pressRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, timer: 0, element, mouse: true, lift: onLift };
+      return;
+    }
     const timer = window.setTimeout(() => {
       const press = pressRef.current;
       if (!press) return;
@@ -804,7 +832,7 @@ export default function CalendarView({
       }
       onLift();
     }, LONG_PRESS_MS);
-    pressRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, timer, element };
+    pressRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, timer, element, mouse: false, lift: onLift };
   }
   /** True while a press is waiting and the finger has not strayed. */
   function pressMoved(event: ReactPointerEvent): boolean {
@@ -812,7 +840,15 @@ export default function CalendarView({
     if (!press || press.pointerId !== event.pointerId) return false;
     if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > PRESS_SLOP_PX) {
       clearPress();
-      return true;
+      if (!press.mouse) return true;
+      // A mouse drag starts here; the caller carries on with this move.
+      try {
+        press.element.setPointerCapture(press.pointerId);
+      } catch {
+        /* the button is already up */
+      }
+      press.lift();
+      return false;
     }
     return false;
   }
@@ -1095,7 +1131,9 @@ export default function CalendarView({
 
   const title =
     mode === "month"
-      ? monthTitle(anchor)
+      ? monthSpan === "this"
+        ? monthName(anchor.slice(0, 7))
+        : monthsFor(anchor, monthSpan).map(m => `${MONTH_SHORT[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`).join(" – ")
       : dates.length === 1
         ? `${friendlyDate(dates[0], today)} · ${dates[0].split("-").reverse().join("/")}`
         : `${friendlyDate(dates[0], today)} – ${friendlyDate(dates[dates.length - 1], today)}`;
@@ -1432,15 +1470,23 @@ export default function CalendarView({
         />
       ) : mode === "weeks" ? (
         <WeeksView
-          days={days}
-          weeks={weeksCount}
+          blocks={[{ key: "weeks", title: null, month: null, days }]}
+          rows={weeksCount}
+          controls={
+            <div className="weeks-count" role="group" aria-label="Weeks to show">
+              {WEEKS_CHOICES.map(n => (
+                <button key={n} type="button" className={weeksCount === n ? "on" : ""} aria-pressed={weeksCount === n} onClick={() => setWeeksCount(n)}>
+                  {n}
+                </button>
+              ))}
+            </div>
+          }
           today={today}
           workspace={workspace}
           taskById={taskById}
-          tray={weeksTray(workspace, today)}
+          tray={weeksTray(workspace, today, tasks)}
           readOnly={readOnly}
           drag={weeksDrag}
-          onWeeks={setWeeksCount}
           onOpenDay={date => {
             setAnchor(date);
             setMode("day");
@@ -1457,102 +1503,46 @@ export default function CalendarView({
           onPressCancel={cancelDrag}
         />
       ) : mode === "month" ? (
-        <div className="month-grid" role="grid" aria-label={monthTitle(anchor)}>
-          {WEEKDAY_SHORT.slice(1)
-            .concat(WEEKDAY_SHORT[0])
-            .map(d => (
-              <div key={d} className="month-head" role="columnheader">
-                {d}
-              </div>
-            ))}
-          {days.map(day => {
-            const inMonth = day.date.slice(0, 7) === anchor.slice(0, 7);
-            const items = [
-              ...day.falldue,
-              ...day.allDay.filter(item => item.majorAnchor === true),
-              ...day.timed
-                .filter(item => item.fixed === true && item.majorAnchor === true)
-                .sort((a, b) => a.start! - b.start!),
-            ];
-            return (
-              <div
-                key={day.date}
-                role="gridcell"
-                data-date={day.date}
-                className={`month-cell${inMonth ? "" : " outside"}${day.date === today ? " today" : ""}${monthDrag?.over === day.date && monthDrag.over !== monthDrag.from ? " drop-target" : ""}`}
-                onClick={() => {
-                  setAnchor(day.date);
-                  setMode("day");
-                }}
-                onDragOver={e => e.preventDefault()}
-                onDrop={e => onDrop(day.date, e, false)}
-              >
-                <button
-                  type="button"
-                  className="month-day-open"
-                  aria-label={`Open ${friendlyDate(day.date, today)} in Day view`}
-                  onClick={event => {
-                    event.stopPropagation();
-                    setAnchor(day.date);
-                    setMode("day");
-                  }}
-                >
-                  {Number(day.date.slice(8))}
-                </button>
-                {items.slice(0, 3).map(item => {
-                  return (
-                    <span
-                      key={item.id}
-                      onPointerDown={e => beginMonthDrag(e, item)}
-                      onPointerMove={moveMonthDrag}
-                      onPointerUp={endMonthDrag}
-                      onPointerCancel={cancelDrag}
-                      onContextMenu={e => {
-                        if (item.kind === "slot" && !readOnly) e.preventDefault();
-                      }}
-                      className={`month-item${monthDrag?.taskId === item.taskId && item.kind === "slot" ? " lifted" : ""} kind-${item.kind}${item.done ? " done" : ""}${item.overdue && item.kind !== "deadline" && item.kind !== "project-deadline" ? " overdue" : ""}${item.majorAnchor ? " major-anchor" : ""}`}
-                      title={item.label}
-                    >
-                      {item.start !== undefined
-                        ? `${formatTime(minutesToTime(item.start))} `
-                        : item.label
-                          ? `${item.label}: `
-                          : ""}
-                      {item.taskId ? (
-                        <button
-                          type="button"
-                          className="month-anchor-open"
-                          onClick={event => {
-                            event.stopPropagation();
-                            openItem(item);
-                          }}
-                        >
-                          {item.title}
-                        </button>
-                      ) : (
-                        item.title
-                      )}
-                    </span>
-                  );
-                })}
-                {items.length > 3 && (
-                  <button
-                    type="button"
-                    className="month-more"
-                    aria-label={`Show ${items.length - 3} more item${items.length - 3 === 1 ? "" : "s"} for ${friendlyDate(day.date, today)} in Day view`}
-                    onClick={event => {
-                      event.stopPropagation();
-                      setAnchor(day.date);
-                      setMode("day");
-                    }}
-                  >
-                    +{items.length - 3} more
-                  </button>
-                )}
-              </div>
-            );
+        <WeeksView
+          blocks={monthsFor(anchor, monthSpan).map(month => {
+            const inGrid = new Set(monthGridDates(month));
+            return { key: month, title: monthSpan === "this" ? null : monthName(month), month, days: days.filter(day => inGrid.has(day.date)) };
           })}
-        </div>
+          rows={(() => {
+            const perMonth = Math.max(...monthsFor(anchor, monthSpan).map(m => monthGridDates(m).length / 7));
+            return monthSpan !== "this" && narrow ? perMonth * 2 : perMonth;
+          })()}
+          sideBySide={monthSpan !== "this"}
+          controls={
+            <div className="weeks-count" role="group" aria-label="Months to show">
+              {MONTH_SPANS.map(choice => (
+                <button key={choice.span} type="button" className={monthSpan === choice.span ? "on" : ""} aria-pressed={monthSpan === choice.span} onClick={() => setMonthSpan(choice.span)}>
+                  {choice.label}
+                </button>
+              ))}
+            </div>
+          }
+          today={today}
+          workspace={workspace}
+          taskById={taskById}
+          tray={weeksTray(workspace, today, tasks)}
+          readOnly={readOnly}
+          drag={weeksDrag}
+          onOpenDay={date => {
+            setAnchor(date);
+            setMode("day");
+          }}
+          onOpenTask={taskId => {
+            const task = taskById.get(taskId);
+            if (task) onOpenTask(task);
+          }}
+          onOpenProject={projectId => onOpenProject?.(projectId)}
+          onOpenUpkeep={item => onPlanUpkeep?.(item, null)}
+          onPressStart={beginWeeksDrag}
+          onPressMove={moveWeeksDrag}
+          onPressEnd={endWeeksDrag}
+          onPressCancel={cancelDrag}
+        />
       ) : null}
           </div>
           <ThumbStrip

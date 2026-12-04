@@ -10,13 +10,14 @@ import { clockAmPm, minutesToTime } from "./time";
 import type { Task, Workspace } from "./types";
 
 export const WEEKS_STORAGE_KEY = "steadier.calendar-weeks.v1";
-export type WeeksCount = 1 | 2 | 3 | 4;
+export type WeeksCount = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export const WEEKS_CHOICES: WeeksCount[] = [1, 2, 3, 4, 5, 6, 7, 8];
 
 /** How many weeks this device shows: remembered, else 2 on a phone and 4 on a wider screen. */
 export function readWeeks(narrow: boolean, readValue: (key: string) => string | null = key => window.localStorage.getItem(key)): WeeksCount {
   try {
     const n = Number(readValue(WEEKS_STORAGE_KEY));
-    if (n === 1 || n === 2 || n === 3 || n === 4) return n;
+    if (Number.isInteger(n) && n >= 1 && n <= 8) return n as WeeksCount;
   } catch {
     /* storage unavailable: use the default */
   }
@@ -137,9 +138,9 @@ export function undatedTasks(tasks: Task[]): Task[] {
 }
 
 /** The tray under (or beside) the weeks: undated flexible work, then upkeep due. */
-export function weeksTray(workspace: Workspace, today: string): TrayEntry[] {
-  const tasks = undatedTasks(workspace.tasks).map(t => ({ key: `task-${t.id}`, title: t.title, note: "", taskId: t.id }));
-  const byId = new Map(workspace.tasks.map(t => [t.id, t]));
+export function weeksTray(workspace: Workspace, today: string, allTasks: Task[] = workspace.tasks ?? []): TrayEntry[] {
+  const tasks = undatedTasks(allTasks).map(t => ({ key: `task-${t.id}`, title: t.title, note: "", taskId: t.id }));
+  const byId = new Map(allTasks.map(t => [t.id, t]));
   const upkeep = upkeepDue(workspace, today)
     .filter(item => item.kind !== "reading" && !!item.refId)
     .filter(item => {
@@ -171,4 +172,76 @@ export function upkeepDayText(date: string, today: string): string {
   if (date === today) return "today";
   if (date === next) return "tomorrow";
   return `${d} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1]} ${y}`;
+}
+
+/**
+ * Month (4 Dec 2026, replaces the old Month view): whole calendar months in
+ * the same day boxes as Weeks. "this" is the shown month; "next" adds the
+ * month after it; "last" adds the month before it, to compare.
+ */
+export type MonthSpan = "this" | "next" | "last";
+export const MONTH_SPAN_KEY = "steadier.calendar-month-span.v1";
+export const MONTH_SPANS: { span: MonthSpan; label: string }[] = [
+  { span: "this", label: "This month" },
+  { span: "next", label: "This & next" },
+  { span: "last", label: "Last & this" },
+];
+
+export function readMonthSpan(readValue: (key: string) => string | null = key => window.localStorage.getItem(key)): MonthSpan {
+  try {
+    const v = readValue(MONTH_SPAN_KEY);
+    if (v === "this" || v === "next" || v === "last") return v;
+  } catch {
+    /* storage unavailable */
+  }
+  return "this";
+}
+
+export function persistMonthSpan(span: MonthSpan, writeValue: (key: string, value: string) => void = (key, value) => window.localStorage.setItem(key, value)): void {
+  try {
+    writeValue(MONTH_SPAN_KEY, span);
+  } catch {
+    /* not remembered */
+  }
+}
+
+/** "2026-12" plus or minus whole months. */
+export function shiftMonth(month: string, by: number): string {
+  const [y, m] = month.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + by, 1));
+  return d.toISOString().slice(0, 7);
+}
+
+const DAY_MS = 86_400_000;
+function iso(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 10);
+}
+function utc(date: string): number {
+  const [y, m, d] = date.split("-").map(Number);
+  return Date.UTC(y, m - 1, d);
+}
+
+/** Monday-to-Sunday dates that cover one calendar month (4 to 6 weeks). */
+export function monthGridDates(month: string): string[] {
+  const first = utc(`${month}-01`);
+  const lastDay = utc(`${shiftMonth(month, 1)}-01`) - DAY_MS;
+  const start = first - ((new Date(first).getUTCDay() + 6) % 7) * DAY_MS;
+  const end = lastDay + (6 - ((new Date(lastDay).getUTCDay() + 6) % 7)) * DAY_MS;
+  const dates: string[] = [];
+  for (let t = start; t <= end; t += DAY_MS) dates.push(iso(t));
+  return dates;
+}
+
+/** The months shown for a span around the anchor's month, oldest first. */
+export function monthsFor(anchor: string, span: MonthSpan): string[] {
+  const month = anchor.slice(0, 7);
+  if (span === "next") return [month, shiftMonth(month, 1)];
+  if (span === "last") return [shiftMonth(month, -1), month];
+  return [month];
+}
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+export function monthName(month: string): string {
+  const [y, m] = month.split("-").map(Number);
+  return `${MONTH_NAMES[m - 1]} ${y}`;
 }

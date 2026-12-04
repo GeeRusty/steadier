@@ -100,3 +100,25 @@ describe("Weeks: the tray", () => {
     expect(JSON.stringify(parsed)).toContain("2026-12-10");
   });
 });
+
+import { monthGridDates, monthsFor, readMonthSpan, shiftMonth } from "./calendarWeeks";
+describe("Month: whole months in day boxes", () => {
+  it("covers a month Monday to Sunday", () => {
+    const dec = monthGridDates("2026-12");
+    expect(dec[0]).toBe("2026-11-30");
+    expect(dec[dec.length - 1]).toBe("2027-01-03");
+    expect(dec.length % 7).toBe(0);
+  });
+  it("shows this, this & next, or last & this", () => {
+    expect(monthsFor("2026-12-04", "this")).toEqual(["2026-12"]);
+    expect(monthsFor("2026-12-04", "next")).toEqual(["2026-12", "2027-01"]);
+    expect(monthsFor("2026-01-15", "last")).toEqual(["2025-12", "2026-01"]);
+    expect(shiftMonth("2026-12", 1)).toBe("2027-01");
+  });
+  it("remembers the choice and up to 8 weeks", () => {
+    expect(readMonthSpan(() => "next")).toBe("next");
+    expect(readMonthSpan(() => "junk")).toBe("this");
+    expect(readWeeks(true, () => "8")).toBe(8);
+    expect(readWeeks(true, () => "9")).toBe(2);
+  });
+});
