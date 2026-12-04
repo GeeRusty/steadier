@@ -180,6 +180,18 @@ export function renameSection(workspace: Workspace, templateId: string, sectionI
   );
 }
 
+/** Move a section (heading) one place up or down; its items go with it. */
+export function moveSection(workspace: Workspace, templateId: string, sectionId: string, by: -1 | 1, at: string): Workspace {
+  return updateTemplate(workspace, templateId, t => {
+    const from = t.sections.findIndex(s => s.id === sectionId);
+    const to = from + by;
+    if (from < 0 || to < 0 || to >= t.sections.length) return null;
+    const sections = t.sections.slice();
+    [sections[from], sections[to]] = [sections[to], sections[from]];
+    return { ...t, sections, updatedAt: at };
+  });
+}
+
 /** Its items move to the first, unnamed section; nothing is lost. */
 export function removeSection(workspace: Workspace, templateId: string, sectionId: string, at: string): Workspace {
   return updateTemplate(workspace, templateId, t =>

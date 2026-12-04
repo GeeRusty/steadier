@@ -10,6 +10,7 @@ import {
   addLink,
   addMissingToTemplate,
   addSection,
+  moveSection,
   addTemplate,
   attachedWithoutRun,
   editItem,
@@ -217,5 +218,18 @@ describe("Lists: saving and older saves", () => {
     expect(runProgress(w, run)).toEqual({ done: 1, total: 2 });
     // Converting again gives the same result (stable ids, no "today").
     expect(validateWorkspace(JSON.parse(JSON.stringify(old)))).toEqual(w);
+  });
+});
+
+describe("Lists: section order", () => {
+  it("moves a section up and down with its items; ends stay put", () => {
+    let w = addSection(shack(), "list-shack", "sec-out", "Outside", AT);
+    const order = (x: Workspace) => x.lists!.templates.find(t => t.id === "list-shack")!.sections.map(s => s.id);
+    expect(order(w)).toEqual(["sec-inside", "sec-out"]);
+    w = moveSection(w, "list-shack", "sec-out", -1, AT);
+    expect(order(w)).toEqual(["sec-out", "sec-inside"]);
+    expect(moveSection(w, "list-shack", "sec-out", -1, AT)).toBe(w);
+    expect(w.lists!.templates.find(t => t.id === "list-shack")!.items.filter(i => i.sectionId === "sec-inside")).toHaveLength(2);
+    validateWorkspace(w);
   });
 });

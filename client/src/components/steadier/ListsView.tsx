@@ -30,6 +30,7 @@ import {
   openRun,
   removeExtra,
   removeItem,
+  moveSection,
   removeSection,
   removeTemplate,
   renameSection,
@@ -478,6 +479,15 @@ function TemplateView({
                       {close => (
                         <>
                           <button type="button" onClick={() => { setSectionTitle(group.title); setRenaming(group.id); close(); }}>Rename section</button>
+                          {(() => {
+                            const at = template.sections.findIndex(sec => sec.id === group.id);
+                            return (
+                              <>
+                                <button type="button" disabled={at <= 0} onClick={() => { change((w, stamp) => moveSection(w, template.id, group.id!, -1, stamp)); close(); }}>Move up</button>
+                                <button type="button" disabled={at < 0 || at >= template.sections.length - 1} onClick={() => { change((w, stamp) => moveSection(w, template.id, group.id!, 1, stamp)); close(); }}>Move down</button>
+                              </>
+                            );
+                          })()}
                           <button type="button" onClick={() => { change((w, at) => removeSection(w, template.id, group.id!, at)); close(); }}>
                             Remove section (keeps its items)
                           </button>

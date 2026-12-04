@@ -306,7 +306,7 @@ Get there: ☰ › **Lists**, a list chip on a task card, or a list on a task, p
 - **+ List**: name it, choose its type, then **Make list** or **Cancel**.
 - Lists are grouped In use and Ready. Tap one to open it.
 - In a list: **All lists** (top left) goes back. Three tabs: **Run**, **Template**, Runs (n).
-- Template: the items and sections. **Start a run** (or Run in progress › if one is open). Add items with the New item box.
+- Template: the items and sections. **Start a run** (or Run in progress › if one is open). Add items with the New item box. A section's ⋯ menu renames it, moves it up or down (its items go with it), or removes it.
 - Run: a progress bar; for Do-Confirm lists a Next card with **Done**; each item's tick box; **Reset** (untick all, asks first); **New run**; Add for this run only, then **Add**; **Finish**.
 - After Finish: Anything missing? offers items you added this run, with **Add to list**, then **Done** (or **Nothing missing**).
 
