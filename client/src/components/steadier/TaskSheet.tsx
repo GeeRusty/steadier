@@ -125,6 +125,87 @@ function useReorder(count: number, onMove: (from: number, to: number) => void) {
   return { listRef, drag, handle };
 }
 
+/**
+ * Swipe down to close: pull from the top of the sheet, or from its content
+ * when that is scrolled to the top. Typing fields and drag handles are left alone.
+ */
+export function useSwipeDown(onClose: () => void) {
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const cleanup = useRef<(() => void) | null>(null);
+  // A callback ref: the sheet's content mounts a moment after this component.
+  return React.useCallback((wrap: HTMLDivElement | null) => {
+    cleanup.current?.();
+    cleanup.current = null;
+    const sheet = wrap?.parentElement;
+    if (!wrap || !sheet) return;
+    let y0 = 0;
+    let t0 = 0;
+    let dy = 0;
+    let tracking = false;
+    let dragging = false;
+    let inBody: HTMLElement | null = null;
+    const reset = () => {
+      sheet.style.transition = "transform 180ms ease-out";
+      sheet.style.transform = "";
+    };
+    const start = (e: TouchEvent) => {
+      const target = e.target as HTMLElement;
+      tracking = !target.closest("input, textarea, select, .ts-grip, .ts-menu") && e.touches.length === 1;
+      dragging = false;
+      dy = 0;
+      if (!tracking) return;
+      y0 = e.touches[0].clientY;
+      t0 = Date.now();
+      inBody = target.closest<HTMLElement>(".ts-body");
+    };
+    const move = (e: TouchEvent) => {
+      if (!tracking) return;
+      dy = e.touches[0].clientY - y0;
+      if (!dragging) {
+        if (dy < 8) {
+          if (dy < -8) tracking = false;
+          return;
+        }
+        if (inBody && inBody.scrollTop > 0) {
+          tracking = false;
+          return;
+        }
+        dragging = true;
+        sheet.style.transition = "none";
+      }
+      e.preventDefault();
+      sheet.style.transform = `translateY(${Math.max(0, dy)}px)`;
+    };
+    const end = () => {
+      if (!tracking || !dragging) {
+        tracking = false;
+        return;
+      }
+      tracking = false;
+      dragging = false;
+      const fast = dy > 40 && dy / Math.max(1, Date.now() - t0) > 0.5;
+      if (dy > 110 || fast) {
+        sheet.style.transition = "transform 160ms ease-in";
+        sheet.style.transform = "translateY(100%)";
+        window.setTimeout(() => onCloseRef.current(), 150);
+      } else {
+        reset();
+      }
+    };
+    wrap.addEventListener("touchstart", start, { passive: true });
+    wrap.addEventListener("touchmove", move, { passive: false });
+    wrap.addEventListener("touchend", end);
+    wrap.addEventListener("touchcancel", reset);
+    cleanup.current = () => {
+      wrap.removeEventListener("touchstart", start);
+      wrap.removeEventListener("touchmove", move);
+      wrap.removeEventListener("touchend", end);
+      wrap.removeEventListener("touchcancel", reset);
+    };
+  }, []);
+}
+
 function readAloudText(task: Task, when: string, children: Task[]): string {
   const parts = [task.title, when];
   if (task.nextAction.trim()) parts.push(`Next action: ${task.nextAction}`);
@@ -206,6 +287,9 @@ export default function TaskSheet(p: TaskSheetProps) {
     flush();
     p.onClose();
   };
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  const swipeRef = useSwipeDown(() => closeRef.current());
 
   const subReorder = useReorder(children.length, (from, to) => {
     const ids = moveItem(children.map(c => c.id), from, to);
@@ -242,6 +326,7 @@ export default function TaskSheet(p: TaskSheetProps) {
   return (
     <Sheet open onOpenChange={open => !open && close()}>
       <SheetContent side="bottom" className="task-sheet" aria-describedby="task-sheet-desc">
+        <div ref={swipeRef} className="ts-wrap">
         <div className="ts-grabber" aria-hidden="true" />
         {parent && (
           <button type="button" className="ts-parent" onClick={() => { flush(); p.onOpenTask(parent); }}>
@@ -593,6 +678,7 @@ export default function TaskSheet(p: TaskSheetProps) {
               {toolValue[t.key] && <span className="ts-tool-value">{toolValue[t.key]}</span>}
             </button>
           ))}
+        </div>
         </div>
       </SheetContent>
     </Sheet>

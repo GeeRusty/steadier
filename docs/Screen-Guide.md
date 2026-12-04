@@ -98,7 +98,7 @@ Job: see and change one task in one place. Every tap on a task, from every scree
 - Steps: the task's subtasks and small steps, with "Steps · 3 of 8" only when there are some. Tick a box to finish one; drag the handle to reorder; tap a subtask's name to open it; **+ Add** adds a small step.
 - The bottom bar: **Reminder** (at the time, 10 or 30 minutes, an hour or a day before; needs a time), **Place** (choose a place, then **When I arrive**, **As I leave** or **Both**), **Photo** and **Compass** (link or unlink Imperatives). Tap one to change just that; what's set shows under it.
 - Today's **Move it** opens this sheet with the When choices open.
-- Close: swipe down or tap outside the sheet.
+- Close: swipe down from the top of the sheet (or from its content when that's scrolled to the top; not from inside a text box), or tap outside the sheet. A short pull springs back.
 
 ## Sheet: Task editor
 
