@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Check, ChevronLeft, MoreHorizontal } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
+import { toast } from "sonner";
 import type { ListKind, ListRun, ListTemplate, Workspace } from "../../domain/types";
 import { adelaideTimestamp, formatAdelaide } from "../../../../shared/time";
 import {
@@ -619,7 +620,16 @@ function RunView({
   const rows = runRows(workspace, run);
   const { done, total } = runProgress(workspace, run);
   const next = template.kind === "read-do" ? rows.find(r => !r.ticked && !r.suggested) : undefined;
-  const tick = (row: RunRow) => change((w, at) => tickItem(w, run.id, row.id, !row.ticked, at));
+  // Ticked items fold to the bottom of their heading (owner approved 4 Dec 2026), with Undo.
+  const [openTicked, setOpenTicked] = useState<Record<string, boolean>>({});
+  const tick = (row: RunRow) => {
+    const on = !row.ticked;
+    if (!change((w, at) => tickItem(w, run.id, row.id, on, at))) return;
+    toast(`${on ? "Ticked" : "Unticked"} “${row.text}”`, {
+      duration: 5000,
+      action: { label: "Undo", onClick: () => change((w, at) => tickItem(w, run.id, row.id, !on, at)) },
+    });
+  };
   const sections = [...new Set(rows.map(r => r.section))];
 
   return (
@@ -656,12 +666,13 @@ function RunView({
           </button>
         </div>
       )}
-      {sections.map(section => (
-        <div key={section || "first"} className="lv-section">
-          {section && <h2 className="tp-label">{section}</h2>}
-          {rows
-            .filter(r => r.section === section)
-            .map(row =>
+      {sections.map(section => {
+        const inSection = rows.filter(r => r.section === section);
+        const ticked = inSection.filter(r => r.ticked && !r.suggested);
+        const open = inSection.filter(r => !r.ticked || r.suggested);
+        const key = section || "first";
+        const expanded = !!openTicked[key];
+        const renderRow = (row: RunRow) =>
               row.suggested ? (
                 <div key={row.id} className="lv-item lv-suggested">
                   <span className="lv-item-text">{row.text}</span>
@@ -699,9 +710,29 @@ function RunView({
                   )}
                 </div>
               )
-            )}
+;
+        return (
+        <div key={key} className="lv-section">
+          {section && <h2 className="tp-label">{section}</h2>}
+          {open.map(renderRow)}
+          {!open.length && ticked.length > 0 && <span className="lv-meta">All ticked</span>}
+          {ticked.length > 0 && (
+            <>
+              <button
+                type="button"
+                className="lv-ticked-fold"
+                aria-expanded={expanded}
+                onClick={() => setOpenTicked(o => ({ ...o, [key]: !expanded }))}
+              >
+                <ChevronRight size={14} aria-hidden="true" className={expanded ? "open" : ""} />
+                Ticked ({ticked.length})
+              </button>
+              {expanded && ticked.map(renderRow)}
+            </>
+          )}
         </div>
-      ))}
+        );
+      })}
       {!readOnly && (
         <>
           <form

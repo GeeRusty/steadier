@@ -13169,3 +13169,10 @@ a.nav-item { text-decoration: none; }
   .weeks-pair .weeks-item, .weeks-pair .weeks-more { font-size: 11px; }
   .weeks-pair .weeks-tray { width: 190px; }
 }
+/* Lists run: ticked items fold to the bottom of their heading (4 Dec 2026). */
+.lv-ticked-fold { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 4px; border: 0; background: transparent; font: inherit; font-size: 13px; color: var(--muted-foreground); cursor: pointer; text-align: left; }
+.lv-ticked-fold svg { transition: transform .15s; }
+.lv-ticked-fold svg.open { transform: rotate(90deg); }
+.lv-tick-row { animation: lv-arrive .18s ease-out; }
+@keyframes lv-arrive { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .lv-tick-row { animation: none; } .lv-ticked-fold svg { transition: none; } }

@@ -167,6 +167,7 @@ Bills, licences, renewals, insurance and tax dates, with lead time to prepare. I
 ### Lists
 Reusable checklists: packing, leaving the shack, the weekly shop. (Shopping Lists became Lists on 14 Nov 2026; every list, item and tick came across.)
 - **A list is a template, and each use is a run.** The template is never ticked. **Start a run** to use it: the run has its own date and ticks. Editing the template updates a run in progress without losing ticks already made.
+- **Ticked items fold away.** On a run, a ticked item moves into a folded "Ticked (n)" line at the bottom of its heading, so what's left stays together at the top. Tap the line to see them; tap one to untick it. Each tick offers **Undo**.
 - **Reset** unticks everything on the current run (same run, same date). **New run** puts the current run into **Runs** with its date and starts a fresh one. Finished runs keep what they looked like, so you can see when you last packed for Kingston.
 - **Type:** **Read-Do** (read each step, then do it; the run shows the next step large with **Done**) or **Do-Confirm** (do it from memory, then go down the list and confirm). **Use when** is the moment to use the list, e.g. "before leaving for Kingston".
 - **Sections** group items. A section over 9 items gets a quiet dashed suggestion to split it; nothing is blocked.
