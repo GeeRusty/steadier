@@ -7,6 +7,9 @@ services:
   db:
     image: mysql:8.4
     restart: unless-stopped
+    logging:   # cap container logs (3 x 10 MB), as SoleForge does
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
     command:
       - --innodb-buffer-pool-size=128M
       - --performance-schema=OFF
@@ -28,6 +31,9 @@ services:
     build: .
     image: steadier:latest
     restart: unless-stopped
+    logging:   # cap container logs (3 x 10 MB), as SoleForge does
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
     depends_on:
       db:
         condition: service_healthy

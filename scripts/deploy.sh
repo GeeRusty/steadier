@@ -26,3 +26,14 @@ done
 docker compose ps app --format 'app: {{.Status}}'
 curl -fsS -o /dev/null -w "site: HTTP %{http_code}\n" "$(grep ^PUBLIC_ORIGIN= .env | cut -d= -f2-)/api/health"
 echo "Deployed $(cat .deployed-commit)."
+# Tidy only after a healthy start: each deploy leaves the version before
+# :previous behind unnamed (about 0.9 GB each; 39 had filled the disk by
+# 10 Dec 2026). steadier:latest and steadier:previous are named, so they stay.
+if [[ "$(docker compose ps app --format '{{.Status}}')" == *"(healthy)"* ]]; then
+  echo "== Tidy: unnamed old images, build cache over 7 days"
+  docker image prune -f | tail -1
+  docker builder prune -f --filter until=168h | tail -1
+  df -h / | awk 'NR==2 {print "disk: " $5 " used, " $4 " free"}'
+else
+  echo "Not healthy yet: old images kept. Check, then roll back if needed: bash scripts/rollback.sh"
+fi
