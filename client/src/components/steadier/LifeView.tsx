@@ -83,7 +83,7 @@ interface Props {
     held: HubRow[];
     more: HubRow[];
     onOpenImperative: (id: string) => void;
-    onAddMap: () => void;
+    onOpenBoard: () => void;
   };
 }
 
@@ -507,7 +507,7 @@ function ProjectsView({
                   }}
                   onOpenGoal={id => onOpenGoal?.(id)}
                   onOpenImperative={hub.onOpenImperative}
-                  onAddMap={hub.onAddMap}
+                  onOpenBoard={hub.onOpenBoard}
                 />
               ) : activeGroups.map((group, index) => (
                 <AccordionSection

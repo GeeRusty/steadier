@@ -824,14 +824,14 @@ export default function WeeklyReviewFlow({
       .join(" ");
     body = (
       <>
-        <h2>Compass map</h2>
+        <h2>Pillars &amp; Goals</h2>
         <p>
           Does each Pillar still have a living outcome, and is each project
           serving something? Gaps are prompts, not failures.
         </p>
         {(workspace.goals ?? []).length === 0 ? (
           <p className="muted">
-            No Pillars yet. Add them on the Compass map when you are ready; the
+            No Pillars yet. Add them on Pillars &amp; Goals when you are ready; the
             review works without them.
           </p>
         ) : gaps.length === 0 ? (
@@ -854,7 +854,7 @@ export default function WeeklyReviewFlow({
         <div className="choice-row">
           {onOpenMap && (
             <button className="text-button" onClick={onOpenMap}>
-              Open the Compass map (your answers are kept)
+              {"Open Pillars & Goals (your answers are kept)"}
             </button>
           )}
         </div>

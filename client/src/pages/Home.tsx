@@ -43,10 +43,9 @@ import MyLifeNavigationButton from "../components/steadier/MyLifeNavigationButto
 import ImperativesView, { IMPERATIVES_INFO, spokenImperatives } from "../components/steadier/ImperativesView";
 import CompassStatusView from "../components/steadier/CompassStatusView";
 import WeeklyReviewFlow from "../components/steadier/WeeklyReviewFlow";
-import CompassMapView from "../components/steadier/CompassMapView";
 import MapItemPage from "../components/steadier/MapItemPage";
-import PillarsGoalsView, { PILLARS_INFO } from "../components/steadier/PillarsGoalsView";
-import { pillarCards, spokenPillars } from "../domain/pillarCards";
+import PillarBoard, { PILLARS_INFO } from "../components/steadier/PillarBoard";
+import { pillarBoard, spokenBoard } from "../domain/pillarBoard";
 import {
   TaskListContext,
   PlacesContext,
@@ -129,7 +128,6 @@ import {
   FileText,
   Cloud,
   CloudSun,
-  Map as MapIcon,
   Layers3,
   CheckCheck,
   FlaskConical,
@@ -291,7 +289,6 @@ const nav: { id: View; title: string; Icon: typeof CircleDot }[] = [
   { id: "weekly", title: "Weekly reset", Icon: RefreshCw },
   { id: "progress", title: "Completed steps", Icon: CheckCheck },
   { id: "matrix", title: "My life matrix", Icon: CircleDot },
-  { id: "map", title: "Compass map", Icon: MapIcon },
   { id: "compass-directory", title: "Pillars & Goals", Icon: Layers3 },
   { id: "time", title: "Time / plans", Icon: Clock3 },
   { id: "settings", title: "Backups & trial", Icon: ShieldCheck },
@@ -603,7 +600,6 @@ export default function Home() {
   // Compass map pages have their own address (#map/<id>) so the phone back
   // button moves between them and an item can be referred to by link.
   const [mapItem, setMapItem] = useState<string | null>(null);
-  const [addPillarPending, setAddPillarPending] = useState(false);
   const [focusProjectId, setFocusProjectId] = useState<string | null>(null);
   const [focusImperativeId, setFocusImperativeId] = useState<string | null>(
     null
@@ -678,16 +674,13 @@ export default function Home() {
   }, [mobileMenu]);
   const navigate = (target: View) => {
     // All work is a folded section at the bottom of Today now: open it there.
-    const v: View = target === "all" ? "attention" : target;
+    // The Compass map is the Pillars & Goals board now (10 Dec 2026).
+    const v: View = target === "all" ? "attention" : target === "map" ? "compass-directory" : target;
     if (target === "all") {
       setAllWorkOpen(true);
       window.setTimeout(() => document.getElementById("all-work")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
     }
-    if (v === "map") {
-      if (viewRef.current !== "map") viewBeforeMap.current = viewRef.current;
-      if (window.location.hash !== "#map") window.location.hash = "map";
-      setMapItem(null);
-    } else if (window.location.hash.startsWith("#map")) {
+    if (window.location.hash.startsWith("#map")) {
       // Leave the map with a new history entry so Back returns to the page.
       window.history.pushState(
         null,
@@ -728,10 +721,15 @@ export default function Home() {
       const m = /^#map(?:\/([A-Za-z0-9_-]{1,128}))?$/.exec(
         window.location.hash
       );
-      if (m) {
+      if (m && !m[1]) {
+        // An old #map link: the board.
+        setMapItem(null);
+        setView("compass-directory");
+        setMobileMenu(false);
+      } else if (m) {
         if (viewRef.current !== "map") viewBeforeMap.current = viewRef.current;
         setView("map");
-        setMapItem(m[1] ?? null);
+        setMapItem(m[1]);
         setMobileMenu(false);
       } else if (viewRef.current === "map") {
         setMapItem(null);
@@ -2311,7 +2309,7 @@ export default function Home() {
       return;
     }
     if (view === "compass-directory") {
-      readOutLoud(spokenPillars(pillarCards(store.workspace, adelaideClock().date).active));
+      readOutLoud(spokenBoard(pillarBoard(store.workspace, adelaideClock().date)));
       return;
     }
     if (view === "imperatives") {
@@ -2487,10 +2485,9 @@ export default function Home() {
       more: [
         { key: "ideas", label: "Front of Mind", sub: "What you're holding in your head", onOpen: () => navigate("ideas") },
         { key: "movement", label: "Movement", sub: "Move & Energy", onOpen: () => navigate("moveEnergy") },
-        { key: "map", label: "Compass map", sub: `The whole map as a picture · ${todayPillarCount} of ${PILLAR_SLOTS} Pillars set`, onOpen: () => navigate("map") },
       ],
       onOpenImperative: openImperativeById,
-      onAddMap: () => navigate("compass-directory"),
+      onOpenBoard: () => navigate("compass-directory"),
     };
   })();
   return (
@@ -2994,41 +2991,20 @@ export default function Home() {
                     onOpenGoal={openGoal}
                     onOpenProject={openProjectById}
                     onOpenImperatives={() => navigate("imperatives")}
-                    onBack={() =>
-                      navigate(
-                        viewBeforeMap.current === "compass-directory"
-                          ? "compass-directory"
-                          : "map"
-                      )
-                    }
-                    backLabel={
-                      viewBeforeMap.current === "compass-directory"
-                        ? "Pillars & Goals"
-                        : "Compass map"
-                    }
+                    onBack={() => navigate("compass-directory")}
+                    backLabel="Pillars & Goals"
                     voice={voice}
                     readOnly={store.readOnly}
                   />
-                ) : view === "map" ? (
-                  <CompassMapView
-                    workspace={store.workspace}
-                    onMutate={store.mutate}
-                    onOpenTask={openTaskView}
-                    onOpenProject={p => openProjectById(p.id)}
-                    onOpenGoal={openGoal}
-                    onOpenImperatives={() => navigate("imperatives")}
-                    onOpenCompassView={() => navigate("compass-view")}
-                    voice={voice}
-                    readOnly={store.readOnly}
-                    addPillarPending={addPillarPending}
-                    onAddPillarHandled={() => setAddPillarPending(false)}
-                  />
-                ) : view === "compass-directory" ? (
-                  <PillarsGoalsView
+                ) : view === "compass-directory" || view === "map" ? (
+                  <PillarBoard
                     workspace={store.workspace}
                     onOpenGoal={openGoal}
-                    onOpenMap={() => navigate("map")}
                     onOpenProject={openProjectById}
+                    onOpenTask={id => {
+                      const t = store.workspace.tasks.find(x => x.id === id);
+                      if (t) openTaskView(t);
+                    }}
                     onMutate={store.mutate}
                     readOnly={store.readOnly}
                   />

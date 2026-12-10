@@ -184,7 +184,7 @@ export default function MapItemPage({
   onOpenProject,
   onOpenImperatives,
   onBack,
-  backLabel = "Compass map",
+  backLabel = "Pillars & Goals",
   voice,
   readOnly,
 }: Props) {

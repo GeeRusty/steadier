@@ -1,18 +1,16 @@
 /**
  * Projects tab (owner, 1 Dec 2026): why → what in one place. Review, the
- * active Imperatives, then each Pillar down through its Value Goals and Goal
- * Outcomes to the projects that move them; projects not under an Outcome yet;
+ * active Imperatives, a link to the Pillars & Goals board (10 Dec 2026: the
+ * tree lives there now); projects not under an Outcome yet;
  * On hold & waiting; and Front of Mind and Movement. Nothing here changes data.
  * Order is always the owner's stored order, never ranked.
  */
-import React, { useMemo, useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
-import { pillarCards } from "../../domain/pillarCards";
-import { outcomeLastMovement } from "../../domain/goals";
+import React, { useMemo } from "react";
+import { ChevronRight } from "lucide-react";
+import { pillarBoard } from "../../domain/pillarBoard";
 import { imperativeViews } from "../../domain/compass";
 import { goalRoutesThroughWork, routeText } from "../../domain/mapPages";
 import { projectRowIsLinked } from "../../domain/linkCheck";
-import { dayTitle } from "../../domain/dayBarrel";
 import type { Project, Workspace } from "../../domain/types";
 import { SectionLabel } from "./TodayPlanView";
 
@@ -27,7 +25,7 @@ export interface HubRow {
 export const PROJECTS_HUB_INFO = {
   review: "What to look at again: the Weekly reset, Imperatives with no movement for a week, and anything not linked up.",
   imperatives: "Your active Imperatives and what each one reaches. A green bar means it's active.",
-  pillars: "Each Pillar, then its Value Goals, Goal Outcomes and the projects that move them. A green bar means an active Imperative reaches it. Tap a Pillar to open or fold it.",
+  pillars: "Your Pillars down to the projects that move them and each project's next step, on one board.",
   unlinked: "Active projects not under a Goal Outcome yet. Open one to link it.",
   held: "Work you've paused, or that is waiting on a person, a delivery or another task.",
   more: "Front of Mind and Movement.",
@@ -61,13 +59,13 @@ export default function ProjectsHub(p: {
   onOpenProject: (id: string) => void;
   onOpenGoal: (id: string) => void;
   onOpenImperative: (id: string) => void;
-  /** "+ Pillar, Value Goal or Outcome": opens Pillars & Goals. */
-  onAddMap: () => void;
+  /** Opens the Pillars & Goals board (the tree lives there, 10 Dec 2026). */
+  onOpenBoard: () => void;
 }) {
   const { workspace, today } = p;
-  const cards = useMemo(() => pillarCards(workspace, today), [workspace, today]);
+  const board = useMemo(() => pillarBoard(workspace, today), [workspace, today]);
+  const developed = board.pillars.filter(x => !x.undeveloped).length;
   const views = useMemo(() => imperativeViews(workspace, today).filter(v => v.imperative.status === "active"), [workspace, today]);
-  const [folded, setFolded] = useState<Record<string, boolean>>({});
   const goals = workspace.goals ?? [];
 
   const openSteps = (projectId: string) =>
@@ -132,70 +130,19 @@ export default function ProjectsHub(p: {
       )}
 
       <section className="ov-section" aria-label="Pillars">
-        <SectionLabel title={`Pillars · ${cards.active.length}`} sub="Down to the projects that move them" info={PROJECTS_HUB_INFO.pillars} />
-        {cards.active.length === 0 && <p className="tp-quiet-line">No Pillars yet.</p>}
-        {cards.active.map(card => {
-          const hasWork = card.valueGoals.length > 0;
-          const open = folded[card.pillar.id] === undefined ? hasWork : !folded[card.pillar.id];
-          return (
-            <div key={card.pillar.id} className={`pj-pillar${card.green ? " tp-green" : ""}`}>
-              <button
-                type="button"
-                className="pj-pillar-head"
-                aria-expanded={open}
-                onClick={() => setFolded(f => ({ ...f, [card.pillar.id]: open }))}
-              >
-                <span className="pj-pillar-text">
-                  <span className="pj-level">Pillar</span>
-                  <span className="tp-title">{card.pillar.title}</span>
-                  <span className="tp-meta">
-                    {[card.summary, card.linkedImperatives.length ? `Imperative: ${card.linkedImperatives.join(", ")}` : ""].filter(Boolean).join(" · ")}
-                  </span>
-                </span>
-                {card.chips.map(chip => (
-                  <span key={chip} className="tp-chip">{chip}</span>
-                ))}
-                <ChevronDown size={18} aria-hidden="true" className={open ? "pj-chev is-open" : "pj-chev"} />
-              </button>
-              {open && (
-                <div className="pj-pillar-body">
-                  <button type="button" className="pj-goal-link" onClick={() => p.onOpenGoal(card.pillar.id)}>
-                    Open this Pillar
-                  </button>
-                  {card.valueGoals.map(vg => (
-                    <div key={vg.valueGoal.id} className="pj-vg">
-                      <button type="button" className="pj-goal" onClick={() => p.onOpenGoal(vg.valueGoal.id)}>
-                        <span className="pj-level">Value Goal</span>
-                        <span>{vg.valueGoal.title}</span>
-                      </button>
-                      <div className="pj-outcomes">
-                        {vg.outcomes.length === 0 && <p className="tp-meta">No Goal Outcome under it yet.</p>}
-                        {vg.outcomes.map(o => {
-                          const moved = outcomeLastMovement(workspace, o.outcome);
-                          return (
-                            <div key={o.outcome.id} className="pj-outcome">
-                              <button type="button" className="pj-goal" onClick={() => p.onOpenGoal(o.outcome.id)}>
-                                <span className="pj-level">Goal Outcome</span>
-                                <span>{o.outcome.title}</span>
-                                {moved && <span className="tp-meta">{moved === today ? "moved today" : `last moved ${dayTitle(moved)}`}</span>}
-                              </button>
-                              <div className="tp-list">
-                                {o.projects.length ? o.projects.map(projectRow) : <p className="tp-meta">No project under it yet.</p>}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          );
-        })}
-        <button type="button" className="tp-btn pj-add-map" onClick={p.onAddMap}>
-          + Pillar, Value Goal or Outcome
-        </button>
+        <SectionLabel title="Pillars & Goals" info={PROJECTS_HUB_INFO.pillars} />
+        <Rows
+          rows={[
+            {
+              key: "board",
+              label: "Pillars & Goals",
+              sub: board.pillars.length
+                ? [plural(board.pillars.length, "Pillar"), developed ? `${developed} with Value Goals` : "", board.noHome.length ? `${board.noHome.length} project${board.noHome.length === 1 ? "" : "s"} with no home yet` : ""].filter(Boolean).join(" · ")
+                : "No Pillars yet",
+              onOpen: p.onOpenBoard,
+            },
+          ]}
+        />
       </section>
 
       {unlinked.length > 0 && (

@@ -10,6 +10,7 @@ process.env.STEADIER_SCREEN_GUIDE_PATH = path.join(ROOT, "docs/Screen-Guide.md")
 const BUILT_LABELS = new Set([
   "☰", // the menu icon
   "Needs attention (n)", // "Needs attention" + count
+  "No home yet · n", // "No home yet · " + count on Pillars & Goals
   "Photos (n)", // "Photos (" + count on an asset's History (asset photos)
   "Free · 2h 15m", // "Free · {length}" on Today's agenda
   "Retired (n)", // "Retired ({count})" on Pillars & Goals

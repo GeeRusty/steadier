@@ -96,7 +96,7 @@ export default function ProjectOutcomesMap({
         <div className="project-outcome-map-empty">
           <strong>No active Goal Outcomes yet.</strong>
           <p className="small muted">
-            Add or reactivate an outcome from Compass map to see its project
+            Add or reactivate an outcome on Pillars & Goals to see its project
             connections here.
           </p>
         </div>
@@ -146,7 +146,7 @@ export default function ProjectOutcomesMap({
             <strong>Projects without an active Goal Outcome</strong>
             <span className="small muted">
               These projects stay available in List view and can be connected
-              from Compass map.
+              on Pillars & Goals.
             </span>
           </div>
           <div className="project-outcome-map-connector" aria-hidden="true" />

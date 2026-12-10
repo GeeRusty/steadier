@@ -77,10 +77,10 @@ Get there: bottom bar › **Projects** (3rd). Or ☰ › **Project Outcomes**.
 - Top bar of the page: **Templates**, **+ Project** and the **i**.
 - **Review**: **Weekly reset** (Screen: Weekly reset), **Imperatives gone quiet** (Screen: Imperatives) and **Not linked up** (Screen: Not linked up). Only rows with something to look at show.
 - Imperatives: each active Imperative with its reason and what it reaches. Tap one. Leads to: Screen: Imperatives.
-- Pillars: each Pillar card opens or folds when tapped. Inside: **Open this Pillar** (Screen: Compass item), each Value Goal and Goal Outcome (Screen: Compass item) and the projects under each Outcome (Screen: Project page). **+ Pillar, Value Goal or Outcome** leads to Screen: Pillars & Goals.
+- **Pillars & Goals**: how many Pillars, how many have Value Goals, and projects with no home yet. Leads to: Screen: Pillars & Goals (the tree lives there).
 - **Not under a Goal Outcome yet**: active projects not on the map. Tap one to open it and link it. Leads to: Screen: Project page.
 - **On hold & waiting**: **On hold** (Today › All work, filtered) and **Waiting and blocked**.
-- **Also here**: **Front of Mind** (Screen: Front of Mind), **Movement** and **Compass map** (Screen: Compass map). Achieved projects are folded under them.
+- **Also here**: **Front of Mind** (Screen: Front of Mind) and **Movement**. Achieved projects are folded under them.
 - Search box (more than five projects): shows the plain list grouped by Pillar while you type.
 
 ## Screen: Project page
@@ -180,7 +180,7 @@ Get there: Today › Tidy-up › **Weekly reset** (when due), Projects › Revie
 - **Answer by voice** and **Dictate**: speak an answer or note.
 - Action step: for each commitment, **Yes, done**, **Not yet** or **Drop to Someday**. Under Places, Work's dashed suggestions: extras short (**Leave it**, or move time to extras, showing what's left for regular cleaning), a visit too short for the work (follow up with the client), and old unsaved visit drafts.
 - Imperatives step: drafts from Front of Mind offer **Add as Imperative** or **Not now**.
-- Map step: **Open the Compass map (your answers are kept)**.
+- Map step: **Open Pillars & Goals (your answers are kept)**.
 - Save step: notes, a summary, then **Save review**. Leads to: Screen: Today.
 - Your answers are kept on this device until you save, so you can leave and come back.
 
@@ -243,40 +243,11 @@ Get there: ☰ › **Imperatives**.
 - Step 3. If Claude suggested one, it shows as suggested with **Confirm**. Tap it to make it yours.
 - Step 4. Tap **Close**. The card shows "Decision: …".
 
-## Screen: Compass map
-
-Job: Pillars, Value Goals and Goal Outcomes, and how projects serve them.
-Get there: ☰ › **Compass map**, Projects › Also here › **Compass map**, or **Open Compass map** on Pillars & Goals.
-- Top: **Read aloud** and **Compass view**. The Pillar strip shows your Pillars. A free slot adds one: it scrolls to Add to the map.
-- The tree: tap an item to open it. Leads to: Screen: Compass item.
-- Gaps: things missing a link, with **Read gaps** and a show-all switch.
-- Add to the map (bottom): choose **Pillar**, **Value Goal** or **Goal Outcome**, then the title, **What it means (optional)**, the items it sits under, then **Add Pillar** (or **Add Value Goal**, **Add Goal Outcome**).
-
-### Walk: Add a Pillar with its definition
-- Step 1. Open ☰ › **Compass map** and scroll to Add to the map at the bottom.
-- Step 2. Tap **Pillar**. Type its name in **Pillar title**.
-- Step 3. Type the definition in **What it means (optional)**.
-- Step 4. Tap **Add Pillar**. It appears in the Pillar strip and the tree.
-- For a Pillar you already have: tap it on the map, change **What it means (optional)** under Details, then tap **Save changes**.
-
-### Walk: Add a Value Goal
-- Step 1. On the Compass map, at Add to the map, tap **Value Goal**.
-- Step 2. Type it in **Value Goal title**, and the meaning if you like.
-- Step 3. Under Sits under, tap the Pillar(s) it belongs to. Each one you tap looks picked.
-- Step 4. Tap **Add Value Goal**.
-
-### Walk: Add a Goal Outcome
-- Step 1. On the Compass map, at Add to the map, tap **Goal Outcome**.
-- Step 2. Type it in **Goal Outcome title**, for example "New lease signed by March".
-- Step 3. Under Sits under, tap the Value Goal(s) it serves.
-- Step 4. Tap **Add Goal Outcome**. To have a project serve it, open it (Screen: Compass item) and use **Add existing project…**.
-- Shortcut: open a Value Goal, and under Goal Outcomes under this type in the new title, then tap **Add new**.
-
 ## Screen: Compass item
 
 One Pillar, Value Goal or Goal Outcome.
-Get there: tap an item on the Compass map, on Pillars & Goals, or under On the map on Imperatives.
-- Back link (top left): back where you came from. **Save changes** (top) saves edits. **Read aloud**.
+Get there: tap a name on Pillars & Goals, or under On the map on Imperatives.
+- Back link (top left): **Pillars & Goals**. **Save changes** (top) saves edits. **Read aloud**.
 - Sits under: each parent with **Unlink**, or **Confirm** / **Reject** when suggested. Also sits under… and **Link** add another.
 - Details: **Title**, **What it means (optional)**, **Notion page link (optional)**, **Save changes**, and Retire (kept, not deleted).
 - Under this: the items below it, and a new one with **Add new**.
@@ -285,19 +256,37 @@ Get there: tap an item on the Compass map, on Pillars & Goals, or under On the m
 
 ## Screen: Pillars & Goals
 
-Job: your Pillars and what sits under each.
-Get there: ☰ › **Pillars & Goals**. Or **Pillars & Goals** (back link) from a Compass item opened here.
-- One card per Pillar, in your own order. Each shows its name, its definition (or **+ Add definition**) and what's under it, e.g. "1 Value Goal · 1 Outcome · 2 projects". A green bar: an active Imperative is linked to it or something under it. Grey chips only when something's off: "no definition", "no Value Goal", "quiet 30d".
-- Tap a card to open it: its Value Goals, under each its Goal Outcomes, under each the projects serving it. Tap any name to open it (Screen: Compass item, or the project).
-- **+ Add Value Goal** and **+ Add Outcome**: type one and press Enter for the next, or paste several lines at once; tap **Add** or **Done**. Tap the definition to change it, then **Save**.
-- **Retired (n)** (bottom) lists retired Pillars. **Open Compass map ›** leads to Screen: Compass map.
+Job: one board from each Pillar down to the projects that move it and their next step. (It replaced the Compass map on 10 Dec 2026.)
+Get there: ☰ › **Pillars & Goals**, or Projects › **Pillars & Goals**.
+- Small grey numbers show where each item sits: 2 is the second Pillar, 2.1 its first Value Goal, 2.1.1 that Value Goal's first Goal Outcome, 2.1.1.1 the first project there. They follow your own order; nothing is ranked.
+- On a phone, one Pillar at a time: ‹ and › at the top (with "2 of 5"), or swipe sideways. On a wide screen, a column per Pillar.
+- Each Pillar: its name with **+ Value Goal** on the same line, what it means (or ◇ "not written yet" with + Add), and the Imperative pointing to it (green edge). Each Value Goal line has **+ Outcome**; each Goal Outcome line has **+ Project**. Type one and press Enter for the next, or paste several lines; **Add** or **Done**.
+- Each project: its open steps, **Next ▸** its next step (tap to open it), or what it waits on; ◇ No next step when it has none. Its **⋯** has **Move…**, **Also serves…** and **Open project**.
+- ◇ marks something not filled in yet. **Evidence** (bottom of a Pillar): steps done this month under it, and their photos.
+- Pillars with nothing under them fold into **Undeveloped · folded**; tap one to open it. A Pillar an Imperative points to stays open, and a project with no home that serves that Imperative is suggested in a dashed box: **Give it a home here** or **Not now**.
+- **No home yet · n**: active projects under no Goal Outcome. **Not under anything yet**: Value Goals and Outcomes with nothing above them. **Retired (n)**: retired Pillars.
+- **+ Pillar** (top) adds a Pillar. Tap any name to open it (Screen: Compass item, or the project).
 
-### Walk: Fill in a Pillar
-- Step 1. Open ☰ › **Pillars & Goals** and tap the Pillar's card. It opens.
-- Step 2. Tap **+ Add definition**, type it, and press Enter (or **Save**).
-- Step 3. Tap **+ Add Value Goal**, type it, and press Enter. The box stays open for another; tap **Done** when finished.
-- Step 4. Under that Value Goal, tap **+ Add Outcome**, type it, and press Enter.
+### Walk: Add a Pillar with its definition
+- Step 1. Open ☰ › **Pillars & Goals** and tap **+ Pillar** at the top. Type its name and press Enter, then **Done**.
+- Step 2. Go to the new Pillar with ‹ › (an empty one sits under Undeveloped; tap it there).
+- Step 3. Beside "What it means", tap + Add, type the definition and press Enter (or **Save**). Tap the definition later to change it.
+
+### Walk: Add a Value Goal
+- Step 1. On Pillars & Goals, go to the Pillar with ‹ ›.
+- Step 2. On the Pillar's name line, tap **+ Value Goal**, type it and press Enter. The box stays open for another; tap **Done** when finished.
 - Several at once: paste them into the box, one per line, then press Enter.
+
+### Walk: Add a Goal Outcome
+- Step 1. On Pillars & Goals, find the Value Goal.
+- Step 2. On its line, tap **+ Outcome**, type it (for example "New lease signed by March") and press Enter.
+- Step 3. On the new Outcome's line, tap **+ Project** to add a project that moves it, or move an existing project there (next walk).
+
+### Walk: Move a project to another Outcome
+- Step 1. On a wide screen, drag the project onto the Goal Outcome. On a phone, hold the project until it buzzes (or tap its **⋯** › **Move…**).
+- Step 2. On a phone, go to the Pillar with ‹ › and tap Put "…" here under the Outcome, or choose it from **Choose a Goal Outcome…**.
+- Step 3. You should see "moved to 2.1.1" with **Undo**. Its number changes to match its new home.
+- To give a project a second home instead, use **⋯** › **Also serves…**. It shows there as "also: …" with **Remove**, and on the project as "also under 1.1.1".
 
 ## Screen: Lists
 
@@ -440,7 +429,7 @@ Get there: ☰ › **Server & Compass**, or App options › **Connection**.
 Short entries for pages you rarely use. Each opens from ☰.
 - **Waiting & blocked**: tasks waiting on someone or something. Tap a task to open it.
 - **Completed steps**: what you've finished, newest first. Look-back only.
-- **Compass view**: active Imperatives and projects with their signals. **Compass map** is a richer view.
+- **Compass view**: active Imperatives and projects with their signals. **Pillars & Goals** is a richer view.
 - **My life matrix**: balance across Imperative/Support and Timely/Sustained, as counts and time. No ranking.
 - **Time / plans**: the week's time against planned work.
 - **Server sheet**: a read-only snapshot of the last confirmed server copy.

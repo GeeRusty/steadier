@@ -420,7 +420,7 @@ export function CompassStrip({
       ? `${unplaced} step${unplaced === 1 ? " has" : "s have"} no home yet.`
       : "",
     mapGapCount
-      ? `${mapGapCount} gap${mapGapCount === 1 ? "" : "s"} in your Compass map.`
+      ? `${mapGapCount} gap${mapGapCount === 1 ? "" : "s"} on Pillars & Goals.`
       : "",
   ]
     .filter(Boolean)

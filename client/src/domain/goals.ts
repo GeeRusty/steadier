@@ -43,6 +43,11 @@ export const STALLED_OUTCOME_DAYS = 14;
 export interface GoalLink {
   id: string;
   confirmed: boolean;
+  /**
+   * A second home ("Also serves…", 10 Dec 2026): shown as "also under 2.1.1"
+   * on the Pillars board. Absent on main links and on older records.
+   */
+  also?: true;
 }
 
 export interface Goal {
@@ -123,13 +128,14 @@ function links(v: unknown, label: string): GoalLink[] {
   const seen = new Set<string>();
   return v.map((l, i) => {
     if (!isRec(l)) fail(`${label} link ${i + 1} is not an object.`);
-    exact(l, ["id", "confirmed"], `${label} link ${i + 1}`);
+    exact(l, "also" in l ? ["id", "confirmed", "also"] : ["id", "confirmed"], `${label} link ${i + 1}`);
+    if ("also" in l && l.also !== true) fail(`${label} link also must be true when present.`);
     const linkId = id(l.id, `${label} link id`);
     if (seen.has(linkId)) fail(`${label} links the same item twice.`);
     seen.add(linkId);
     if (typeof l.confirmed !== "boolean")
       fail(`${label} link confirmed must be true or false.`);
-    return { id: linkId, confirmed: l.confirmed };
+    return l.also === true ? { id: linkId, confirmed: l.confirmed, also: true as const } : { id: linkId, confirmed: l.confirmed };
   });
 }
 function notionField(v: unknown, label: string): string | null {

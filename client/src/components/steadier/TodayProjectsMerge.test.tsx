@@ -83,7 +83,7 @@ describe("Your day barrel on Today", () => {
   });
 });
 
-describe("Projects: Pillars down to projects", () => {
+describe("Projects tab", () => {
   const html = renderToStaticMarkup(
     <ProjectsHub
       workspace={workspace()}
@@ -97,23 +97,21 @@ describe("Projects: Pillars down to projects", () => {
       onOpenProject={() => {}}
       onOpenGoal={() => {}}
       onOpenImperative={() => {}}
-      onAddMap={() => {}}
+      onOpenBoard={() => {}}
     />
   );
 
-  it("shows Review (rows at zero left out), Imperatives, then the Pillars in stored order", () => {
+  it("shows Review (rows at zero left out), Imperatives, then a link to the Pillars & Goals board", () => {
     expect(html).toContain("Weekly reset");
     expect(html).not.toContain("Not linked up");
     expect(html).toContain("Imperatives · 1 active");
     expect(html.indexOf("Review")).toBeLessThan(html.indexOf("Imperatives · 1 active"));
-    expect(html.indexOf(">Career<")).toBeLessThan(html.indexOf(">Finance<"));
+    expect(html).toContain("Pillars &amp; Goals");
   });
 
-  it("opens a Pillar with work under it down to its projects; an empty one stays folded", () => {
-    expect(html).toContain("Career of choice");
-    expect(html).toContain("Satisfaction income streams");
-    expect(html).toContain("Jobs skill income");
-    expect(html).toContain("no Value Goal");
+  it("doesn't repeat the Pillar tree: that lives on the board", () => {
+    expect(html).not.toContain("Career of choice");
+    expect(html).not.toContain("Satisfaction income streams");
   });
 
   it("lists active projects not under a Goal Outcome, then On hold & waiting and Also here", () => {

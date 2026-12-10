@@ -211,7 +211,7 @@ export function spokenStrip(strip: PillarStrip): string {
     ...strip.overflow,
   ];
   if (!all.length)
-    return "You have no Pillars yet. Add the first one from the Compass map.";
+    return "You have no Pillars yet. Add the first one on Pillars & Goals.";
   const lines = all.map(p =>
     p.health === "green"
       ? `${p.goal.title}: steady.`

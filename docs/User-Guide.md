@@ -98,10 +98,10 @@ History of what you've finished. Good for looking back. It isn't your to-do list
 The **Projects** tab goes from why to what (1 Dec 2026), top to bottom:
 - **Review:** **Weekly reset** (with when it's due), **Imperatives gone quiet** (no movement for a week) and **Not linked up**, each only when there's something to look at.
 - **Imperatives · n active:** each with its reason, the Pillar it's linked to or the work it runs through ("via Jobs skill income"), its open steps, and "quiet 13d" when nothing linked has moved. Tap one for the Imperatives page.
-- **Pillars · n:** each Pillar in your own order, then its **Value Goals**, their **Goal Outcomes** (with when each last moved) and the projects under each Outcome ("2 open steps · Work"). Tap a Pillar to open or fold it; Pillars with something under them start open. Tap a Value Goal or Outcome to open it on the Compass map. **+ Pillar, Value Goal or Outcome** opens Pillars & Goals. A green bar means an active Imperative reaches it.
+- **Pillars & Goals:** a link to the board, with how many Pillars have Value Goals and how many projects have no home yet.
 - **Not under a Goal Outcome yet:** active projects that aren't on the map yet. Open one to link it.
 - **On hold & waiting:** **On hold** and **Waiting and blocked**.
-- **Also here:** **Front of Mind**, **Movement** and **Compass map**. Achieved projects are folded under them.
+- **Also here:** **Front of Mind** and **Movement**. Achieved projects are folded under them.
 - **Search** (when you have more than five projects) shows the plain list grouped by Pillar instead.
 Tap a project to open its page: **Next step** first, then **Why**, **Outcome** (tap to read it all) and **Tasks** with round Done circles (**Done** folded). Milestones, Observed evidence and Purpose are folded below. Empty fields show "+ Add …". **Mark outcome achieved** is at the bottom; edit the project from ⋮. A project is achieved only when you decide it is.
 
@@ -131,10 +131,9 @@ Three short lists, shown as **Not linked up** in Today's Tidy-up and Projects �
 
 Only links you made count. Suggested links show a **Confirm** button. **Not yet** holds an item until your next Weekly reset, where you decide it again. Sustain or Delegate also holds it until then.
 
-### Compass view, Compass map, and Pillars & Goals
+### Compass view and Pillars & Goals
 - **Compass view**: active Imperatives and Projects at a glance, with status marks.
-- **Compass map**: traces Pillars, Goals, Outcomes and Projects, and shows where a purpose link is missing.
-- **Pillars & Goals**: one card per Pillar, in your own order, with its definition and a line like "1 Value Goal · 1 Outcome · 2 projects". Tap a card to see its Value Goals, Outcomes and projects. Fill it in right there: **+ Add definition**, **+ Add Value Goal** and **+ Add Outcome** (press Enter for the next one, or paste several lines at once). A green bar means an active Imperative is linked to it; grey chips show only what's missing or quiet for 30 days.
+- **Pillars & Goals** (a board; it replaced the Compass map and the old Pillar cards on 10 Dec 2026): each Pillar down through its Value Goals and Goal Outcomes to the projects that move them and each project's next step. Small grey numbers show where each sits (2.1.1 is the first Outcome of the first Value Goal of Pillar 2), from your own order, never ranked. On a phone you see one Pillar at a time (‹ › or swipe); on a wide screen, a column each. ◇ marks something not filled in yet, with + Add beside it; each "+ Add" sits on its own level's line. Drag a project onto another Outcome (on a phone, hold it until it buzzes, or ⋯ › Move…) to give it a new home, with Undo. **Also serves…** gives it a second home, shown as "also under 1.1.1". Pillars with nothing under them fold into Undeveloped, unless an Imperative points to them: those stay open and suggest projects with no home that serve that Imperative. Each Pillar ends with Evidence: steps done this month and their photos.
 
 ### Compass Library
 Four reference links in the menu (Projects, Pillars, Goal Outcomes, Compass Library). Front of Mind's Notion page was retired when Front of Mind moved into Steadier. They open Notion in a new tab for now and will be swapped for server library links when Notion is retired. (The old Command Centre page is gone: its check-in is on Today, its Imperatives summary is on Projects, and its sync details are on Server & Compass.)
@@ -243,7 +242,7 @@ Things you can say:
 - **Idea:** "Idea: trailer hire side business", or "add build a shed as an idea". It goes on Front of Mind, not into your tasks. Starting with "Idea" always makes it an idea.
 - **Notes:** "Note: the car's making a rattle."
 - **Check your day:** "What's next?" or "What's on today?"
-- **Ask how to use Steadier:** "How do I move a task?" or "What's the Compass map for?"
+- **Ask how to use Steadier:** "How do I move a task?" or "What are Pillars & Goals for?"
 - **Keep going:** "Still on this one, another twenty." It stretches what you're on (or the booking that slipped) by that much, at least 15 minutes, after your yes. Repeating tasks are stretched in the app.
 
 "Morning" means 9 am, "afternoon" 2 pm, and "evening" 6 pm, unless you say a time.
