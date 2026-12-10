@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState, type ReactNode } from "react";
+import BookTimePane from "./BookTimePane";
+import type { BookChoice } from "../../domain/bookTime";
 import { ChevronRight, Info, Unlink } from "lucide-react";
 import { toast } from "sonner";
 import { adelaideTimestamp } from "../../../../shared/time";
@@ -71,6 +73,8 @@ interface Props {
   onStart: (task: Task) => void;
   onOpenFocus: () => void;
   onOpen: (task: Task) => void;
+  /** Book a time / Just the day on a Next thing suggestion. */
+  onBookTask?: (taskId: string, choice: BookChoice) => boolean;
   onMove: (task: Task) => void;
   onDrop: (id: string) => boolean;
   onMutate: (change: (w: Workspace) => Workspace) => boolean | void;
@@ -273,6 +277,7 @@ export default function TodayPlanView(p: Props) {
   const [clock, setClock] = useState(() => adelaideClock());
   const [picking, setPicking] = useState(false);
   const [pickId, setPickId] = useState<string | null>(null);
+  const [bookId, setBookId] = useState<string | null>(null);
   const [pickDo, setPickDo] = useState("");
   const [showAllPool, setShowAllPool] = useState(false);
   useEffect(() => {
@@ -701,10 +706,31 @@ export default function TodayPlanView(p: Props) {
                           </button>
                         </div>
                       </form>
+                    ) : bookId === c.task.id && p.onBookTask ? (
+                      <BookTimePane
+                        task={c.task}
+                        workspace={p.workspace}
+                        today={clock.date}
+                        minute={minute}
+                        readOnly={p.readOnly}
+                        onBook={choice => {
+                          const ok = p.onBookTask!(c.task.id, choice);
+                          if (ok) setBookId(null);
+                          return ok;
+                        }}
+                        onCancel={() => setBookId(null)}
+                      />
                     ) : (
-                      <button type="button" className="tp-btn" disabled={p.readOnly} onClick={() => pickCandidate(c.task)}>
-                        Make it my Next thing
-                      </button>
+                      <div className="tp-actions">
+                        <button type="button" className="tp-btn" disabled={p.readOnly} onClick={() => { setBookId(null); pickCandidate(c.task); }}>
+                          Make it my Next thing
+                        </button>
+                        {p.onBookTask && (
+                          <button type="button" className="tp-btn" disabled={p.readOnly} onClick={() => { setPickId(null); setBookId(c.task.id); }}>
+                            Book a time
+                          </button>
+                        )}
+                      </div>
                     )}
                   </li>
                 ))}
@@ -728,6 +754,8 @@ export default function TodayPlanView(p: Props) {
         ...(next ? [next.task.id] : []),
         ...candidates.map(c => c.task.id),
         ...actItems.flatMap(item => (item.taskId ? [item.taskId] : [])),
+        // Any time today shows below: no task twice (Just the day lands there).
+        ...plan.anyTime.map(row => row.task.id),
       ])}
 
       {plan.anyTime.length > 0 && (

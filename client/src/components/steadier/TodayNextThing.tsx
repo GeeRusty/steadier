@@ -3,6 +3,8 @@ import type { Task, Workspace } from "../../domain/types";
 import { poolTasks, passOverThreshold, taskPassOvers, pastDueTasks } from "../../domain/anchorPlanning";
 import { parentOf } from "../../domain/subtasks";
 import V2FoldableCard from "./V2FoldableCard";
+import BookTimePane from "./BookTimePane";
+import type { BookChoice } from "../../domain/bookTime";
 import { freeNow, taskContext, type Here } from "../../domain/todayTop";
 import { todayPlan } from "../../domain/todayPlan";
 import { DEFAULT_PLANNING, timeToMinutes } from "../../domain/time";
@@ -44,6 +46,10 @@ interface Props {
   poolOnly?: boolean;
   /** Tasks already on the page (Next thing, its suggestions): left out of the Pool so nothing shows twice. */
   hideIds?: string[];
+  /** Tapping a Pool title opens the task sheet, as everywhere else. */
+  onOpen?: (task: Task) => void;
+  /** Book a time / Just the day. Returns false when not saved. */
+  onBook?: (taskId: string, choice: BookChoice) => boolean;
 }
 
 export default function TodayNextThing({
@@ -63,8 +69,11 @@ export default function TodayNextThing({
   here = null,
   poolOnly = false,
   hideIds = [],
+  onOpen,
+  onBook,
 }: Props) {
   const [choosingId, setChoosingId] = useState<string | null>(null);
+  const [bookingId, setBookingId] = useState<string | null>(null);
   const [editingSelected, setEditingSelected] = useState(false);
   const [whenDraft, setWhenDraft] = useState("");
   const [doDraft, setDoDraft] = useState("");
@@ -90,6 +99,7 @@ export default function TodayNextThing({
   const context = (task: Task) => taskContext(task, workspace, free, here);
 
   function beginChoose(task: Task, editCurrent = false) {
+    setBookingId(null);
     setChoosingId(task.id);
     setEditingSelected(editCurrent);
     setWhenDraft(editCurrent ? workspace.nextThing?.when || "" : "");
@@ -252,16 +262,49 @@ export default function TodayNextThing({
               const ctx = context(task);
               return (
               <li className={`today-pool-item v2-pool-item${ctx.green ? " tn-green" : ""}`} key={task.id}>
-                <button
-                  type="button"
-                  className="today-pool-title v2-pool-task-title"
-                  aria-label={`${choosingId === task.id ? "Close choice form for" : "Choose"} ${task.title} as Next thing`}
-                  onClick={() => choosingId === task.id ? cancelChoice() : beginChoose(task)}
-                >
-                  {task.title}
-                </button>
+                {onOpen ? (
+                  <button
+                    type="button"
+                    className="today-pool-title v2-pool-task-title"
+                    aria-label={`Open ${task.title}`}
+                    onClick={() => onOpen(task)}
+                  >
+                    {task.title}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="today-pool-title v2-pool-task-title"
+                    aria-label={`${choosingId === task.id ? "Close choice form for" : "Choose"} ${task.title} as Next thing`}
+                    onClick={() => choosingId === task.id ? cancelChoice() : beginChoose(task)}
+                  >
+                    {task.title}
+                  </button>
+                )}
                 <ContextTags tags={ctx.tags} />
+                {onOpen && onBook && choosingId !== task.id && bookingId !== task.id && (
+                  <span className="pool-choices">
+                    <button type="button" className="tp-link" disabled={readOnly} onClick={() => beginChoose(task)}>Do it now</button>
+                    <span aria-hidden="true">·</span>
+                    <button type="button" className="tp-link" disabled={readOnly} onClick={() => { cancelChoice(); setBookingId(task.id); }}>Book a time</button>
+                  </span>
+                )}
                 {choosingId === task.id && !editingSelected && choiceForm(task.id)}
+                {bookingId === task.id && onBook && (
+                  <BookTimePane
+                    task={task}
+                    workspace={workspace}
+                    today={day}
+                    minute={minute}
+                    readOnly={readOnly}
+                    onBook={choice => {
+                      const ok = onBook(task.id, choice);
+                      if (ok) setBookingId(null);
+                      return ok;
+                    }}
+                    onCancel={() => setBookingId(null)}
+                  />
+                )}
               </li>
               );
             })}

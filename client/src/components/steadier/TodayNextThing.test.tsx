@@ -17,7 +17,8 @@ const stamp = `${day}T09:00:00+10:30`;
 function renderToday(
   tasks: Task[],
   nextThing: Workspace["nextThing"] = null,
-  afterNextThing?: React.ReactNode
+  afterNextThing?: React.ReactNode,
+  withBooking = false
 ) {
   const workspace = {
     ...emptyWorkspace(),
@@ -53,6 +54,7 @@ function renderToday(
         onDrop={() => true}
         onOpenPastDue={() => undefined}
         afterNextThing={afterNextThing}
+        {...(withBooking ? { onOpen: () => undefined, onBook: () => true } : {})}
       />
     </TaskKindContext.Provider>
   );
@@ -74,6 +76,14 @@ function poolTask(title: string, extra: Partial<Task> = {}) {
 }
 
 describe("Today next thing and untimed pool", () => {
+  it("on Today, a Pool title opens the task sheet, with Do it now · Book a time under it", () => {
+    const html = renderToday([poolTask("Ring the plumber")], null, undefined, true);
+    expect(html).toContain('aria-label="Open Ring the plumber"');
+    expect(html).toContain(">Do it now<");
+    expect(html).toContain(">Book a time<");
+    expect(html).not.toContain("Choose Ring the plumber as Next thing");
+  });
+
   it("shows one Next thing card and title-only rows in the separate Pool card", () => {
     const first = poolTask("Call the supplier");
     const second = poolTask("File the receipt");

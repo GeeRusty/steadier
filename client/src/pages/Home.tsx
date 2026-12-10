@@ -1,6 +1,8 @@
 import { placeRemindersOn } from "../domain/notifications";
 import { clearStartupPreference } from "../domain/startupPreference";
 import { startLogin } from "../const";
+import { applyBooking, type BookChoice } from "../domain/bookTime";
+import { friendlyDate } from "../domain/quickParse";
 import type { ReactNode } from "react";
 import LinkCheckView, { LINK_CHECK_INFO, linkCheckSpeech } from "../components/steadier/LinkCheckView";
 import { attentionCounts } from "../domain/attentionCount";
@@ -1555,6 +1557,35 @@ export default function Home() {
       toast.error("That was not saved. Check sync and try again.");
     else toast.success(`Confirmed: ${task.title}.`);
   };
+  // Book a time / Just the day from the Pool or a Next thing suggestion (10 Dec).
+  const bookTask = (taskId: string, choice: BookChoice): boolean => {
+    if (!allowed()) return false;
+    const stamp = adelaideTimestamp();
+    let title = "";
+    const accepted = store.mutate(w => {
+      const task = w.tasks.find(item => item.id === taskId);
+      if (!task) return w;
+      title = task.title;
+      return { ...w, tasks: w.tasks.map(item => (item.id === taskId ? applyBooking(item, choice, stamp) : item)) };
+    });
+    if (!accepted || !title) return false;
+    const day = choice.date === today() ? "Today" : friendlyDate(choice.date, today());
+    toast.success(
+      choice.time ? `Booked: ${title} · ${day} ${formatTime(choice.time)}` : `${title} · ${day}, any time`,
+      {
+        action: {
+          label: "Undo",
+          onClick: () => {
+            if (!store.canUndo) return;
+            store.undo();
+            toast("Last change undone.");
+          },
+        },
+        duration: 10000,
+      }
+    );
+    return true;
+  };
   const chooseNextThing = (
     taskId: string,
     when: string,
@@ -2879,6 +2910,8 @@ export default function Home() {
                         onStillOn={stillOn}
                         onDrop={dropFromPool}
                         onOpenPastDue={() => openAll("pastdue")}
+                        onOpen={openTaskView}
+                        onBook={bookTask}
                       />
                     )}
                     allWork={
@@ -2921,6 +2954,7 @@ export default function Home() {
                     onStart={task => start(task)}
                     onOpenFocus={() => setFocusOpen(true)}
                     onOpen={openTaskView}
+                    onBookTask={bookTask}
                     onMove={openTaskWhen}
                     onDrop={dropFromPool}
                     onMutate={store.mutate}

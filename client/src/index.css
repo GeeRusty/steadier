@@ -13181,3 +13181,14 @@ a.nav-item { text-decoration: none; }
   font-weight: 800;
   margin-bottom: 2px;
 }
+/* Book a time (Pool and Next thing suggestions, 10 Dec): quiet, existing colours only. */
+.book-pane { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--tp-btn-line); border-radius: 10px; }
+.book-length { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #6b6a64; }
+.book-length legend { padding: 0; margin-bottom: 2px; }
+.book-length input { min-height: 38px; border: 1px solid var(--tp-btn-line); border-radius: 8px; padding: 0 6px; background: var(--card); color: var(--tp-strong); font-size: 15px; }
+.book-overlap { margin: 0; font-size: 13px; color: var(--tp-chip-ink); }
+.book-overlap--red { color: var(--tp-red-ink); }
+.book-note { margin: 0; font-size: 13px; color: var(--tp-strong); }
+.pool-choices { display: flex; gap: 4px; align-items: center; }
+.pool-choices .tp-link { padding: 6px 0; min-height: 36px; font-size: 14px; }
+.pool-choices span { color: var(--tp-chip-ink); }
