@@ -341,3 +341,87 @@ export function dropAlsoMarks(workspace: Workspace): { workspace: Workspace; cha
   });
   return changed ? { workspace: { ...workspace, goals }, changed } : { workspace, changed: 0 };
 }
+
+// ---------------------------------------------------------------------------
+// Trace (task sheet): this step → project → Goal Outcome → Value Goal → Pillar
+// ---------------------------------------------------------------------------
+
+export type TraceLevel = "Project" | "Goal Outcome" | "Value Goal" | "Pillar";
+export interface TraceRung {
+  level: TraceLevel;
+  id: string;
+  title: string;
+  /** Board code, or "" when it isn't on the board yet. */
+  code: string;
+}
+/** Where the trace stops short of a Pillar. */
+export type TraceStop =
+  | { kind: "no-project"; inside: string | null }
+  | { kind: "no-outcome" }
+  | { kind: "no-value-goal" }
+  | { kind: "no-pillar" };
+export interface Trace {
+  rungs: TraceRung[];
+  stop: TraceStop | null;
+  /** Active Imperatives this step serves: named on it, on its project, or linked to anything in the chain. */
+  imperatives: string[];
+}
+
+/**
+ * The task's trace up its main homes, the same chain the board shows. Read
+ * only; it never moves anything.
+ */
+export function traceOf(workspace: Workspace, task: Task, board: PillarBoard, catchAllLabel: string | null = null): Trace {
+  const goals = new Map((workspace.goals ?? []).filter(g => g.status === "active").map(g => [g.id, g]));
+  const rungs: TraceRung[] = [];
+  const codeOf = (id: string) => board.codes.get(id) ?? "";
+  let stop: TraceStop | null = null;
+
+  const project = task.projectId && !task.compass.projectSuggested ? workspace.projects.find(p => p.id === task.projectId) : undefined;
+  if (!project) {
+    stop = { kind: "no-project", inside: catchAllLabel };
+  } else {
+    rungs.push({ level: "Project", id: project.id, title: project.title, code: codeOf(project.id) });
+    const outcomeId = mainOutcomeId(workspace, project.id);
+    const outcome = outcomeId ? goals.get(outcomeId) : undefined;
+    if (!outcome) {
+      stop = { kind: "no-outcome" };
+    } else {
+      rungs.push({ level: "Goal Outcome", id: outcome.id, title: outcome.title, code: codeOf(outcome.id) });
+      const vgId = mainParentId(workspace, outcome);
+      const vg = vgId ? goals.get(vgId) : undefined;
+      if (!vg || vg.level !== "value-goal") {
+        stop = { kind: "no-value-goal" };
+      } else {
+        rungs.push({ level: "Value Goal", id: vg.id, title: vg.title, code: codeOf(vg.id) });
+        const pillarId = mainParentId(workspace, vg);
+        const pillar = pillarId ? goals.get(pillarId) : undefined;
+        if (!pillar || pillar.level !== "pillar") stop = { kind: "no-pillar" };
+        else rungs.push({ level: "Pillar", id: pillar.id, title: pillar.title, code: codeOf(pillar.id) });
+      }
+    }
+  }
+
+  const chain = new Set(rungs.map(r => r.id));
+  const named = new Set([
+    ...(task.compass.imperativesSuggested ? [] : task.compass.imperativeIds),
+    ...(project?.compass.imperativeIds ?? []),
+  ]);
+  const imperatives = workspace.imperatives
+    .filter(i => i.status === "active" && (named.has(i.id) || (i.mapLinks ?? []).some(id => chain.has(id))))
+    .map(i => i.title);
+  return { rungs, stop, imperatives };
+}
+
+export function traceStopText(stop: TraceStop): string {
+  switch (stop.kind) {
+    case "no-project":
+      return stop.inside ? `In ${stop.inside}, not a project: the trace stops here` : "No home yet: the trace stops here";
+    case "no-outcome":
+      return "The project has no Goal Outcome yet: the trace stops here";
+    case "no-value-goal":
+      return "The Goal Outcome isn't under a Value Goal yet: the trace stops here";
+    case "no-pillar":
+      return "The Value Goal isn't under a Pillar yet: the trace stops here";
+  }
+}

@@ -5,7 +5,8 @@ import type { Imperative } from "../../domain/compass";
 import { emptyProjectCompass } from "../../domain/compass";
 import { createTask } from "../../domain/engine";
 import { goalsField, newGoal, type Goal } from "../../domain/goals";
-import { alsoServe, dropAlsoMarks, goalsBefore, mainOutcomeId, moveProject, nextStep, pillarBoard, removeAlso, restoreGoals, spokenBoard } from "../../domain/pillarBoard";
+import { alsoServe, dropAlsoMarks, goalsBefore, mainOutcomeId, moveProject, nextStep, pillarBoard, removeAlso, restoreGoals, spokenBoard, traceOf, traceStopText } from "../../domain/pillarBoard";
+import { TraceList } from "./TaskSheet";
 import { emptyProjectSchedule } from "../../domain/time";
 import type { Project, Task, Workspace } from "../../domain/types";
 import PillarBoard from "./PillarBoard";
@@ -174,5 +175,64 @@ describe("Pillars board on a phone", () => {
 
   it("has no colours of its own beyond the Imperative edge", () => {
     expect(html).not.toMatch(/style="[^"]*color/);
+  });
+});
+
+describe("Trace on the task sheet", () => {
+  const today = "2026-12-10";
+  it("follows the main homes from the step up to the Pillar, with codes and the Imperative", () => {
+    const w = workspace();
+    const t = w.tasks.find(x => x.id === "t1")!;
+    const trace = traceOf(w, t, pillarBoard(w, today));
+    expect(trace.rungs.map(r => `${r.code} ${r.level} ${r.title}`)).toEqual([
+      "2.1.1.1 Project Jobs skill income",
+      "2.1.1 Goal Outcome Satisfaction income streams",
+      "2.1 Value Goal Career of choice",
+      "2 Pillar Career",
+    ]);
+    expect(trace.stop).toBeNull();
+    expect(trace.imperatives).toEqual(["Work"]);
+    const html = renderToStaticMarkup(<TraceList title={t.title} trace={trace} />);
+    expect(html).toContain("This step");
+    expect(html).toContain("Serves the Imperative Work, all the way up.");
+    expect(html).not.toContain("◇");
+  });
+
+  it("follows the main home, not an also home", () => {
+    let w = workspace();
+    w = alsoServe(w, "jobs", "o1", AT).workspace;
+    const trace = traceOf(w, w.tasks.find(x => x.id === "t1")!, pillarBoard(w, today));
+    expect(trace.rungs[1].title).toBe("Satisfaction income streams");
+  });
+
+  it("stops at a step with no project, and offers to give it a home", () => {
+    const w = workspace();
+    const loose = task("t9", "Cricket all day", null as unknown as string);
+    const trace = traceOf(w, loose, pillarBoard(w, today));
+    expect(trace).toMatchObject({ rungs: [], stop: { kind: "no-project", inside: null }, imperatives: [] });
+    const html = renderToStaticMarkup(<TraceList title="Cricket all day" trace={trace} onFix={() => {}} />);
+    expect(html).toContain("◇ No home yet: the trace stops here");
+    expect(html).toContain("Give it a home");
+    expect(traceStopText({ kind: "no-project", inside: "Household" })).toBe("In Household, not a project: the trace stops here");
+  });
+
+  it("stops at a project with no Goal Outcome, still naming its Imperative", () => {
+    const w = workspace();
+    const t = task("t8", "Clear the gutters", "kingston");
+    const trace = traceOf(w, t, pillarBoard(w, today));
+    expect(trace.rungs.map(r => r.title)).toEqual(["Kingston up to Date"]);
+    expect(trace.rungs[0].code).toBe("");
+    expect(trace.stop).toEqual({ kind: "no-outcome" });
+    expect(trace.imperatives).toEqual(["Kingston up to Scratch"]);
+    const html = renderToStaticMarkup(<TraceList title="Clear the gutters" trace={trace} onFix={() => {}} />);
+    expect(html).toContain("Open Pillars &amp; Goals");
+    expect(html).toContain("Serves the Imperative Kingston up to Scratch.");
+  });
+
+  it("ignores a suggested (unconfirmed) project", () => {
+    const w = workspace();
+    const t = task("t7", "Maybe", "jobs");
+    const suggested = { ...t, compass: { ...t.compass, projectSuggested: true } } as Task;
+    expect(traceOf(w, suggested, pillarBoard(w, today)).stop).toEqual({ kind: "no-project", inside: null });
   });
 });

@@ -13268,3 +13268,21 @@ a.nav-item { text-decoration: none; }
 .pb--wide .pb-title--pillar { font-size: 19px; }
 .pb--wide .pb-outcomes { padding-left: 8px; }
 .pb--wide .pb-projects { padding-left: 0; }
+
+/* Trace on the task sheet (owner, 10 Dec 2026): this step up to the Pillar. Quiet grey; codes faint. */
+.ts-trace { border-top: 1px solid var(--border); padding-top: 8px; }
+.ts-trace-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; background: none; border: 0; padding: 0; text-align: left; font-size: 13px; color: #6b6a64; }
+.ts-trace-head > span:first-child { flex: none; }
+.ts-trace-peek { flex: 1; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted-foreground); }
+.ts-trace-head svg { flex: none; transition: transform 0.15s; }
+.ts-trace-head svg.ts-trace-up { transform: rotate(180deg); margin-left: auto; }
+.ts-trace-list { list-style: none; margin: 0 0 4px; padding: 0 0 0 10px; border-left: 2px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.ts-trace-rung { display: flex; flex-direction: column; gap: 1px; }
+.ts-trace-level { font-size: 12px; color: #6b6a64; }
+.ts-trace-code { color: var(--muted-foreground); opacity: 0.85; }
+.ts-trace-title { font-size: 15px; color: var(--tp-strong, inherit); }
+.ts-trace-this .ts-trace-title { font-weight: 600; }
+.ts-trace-stop { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 14px; color: var(--muted-foreground); }
+.ts-trace-fix { background: none; border: 0; padding: 0; min-height: 44px; font-size: 14px; color: var(--tp-strong, inherit); text-decoration: underline; }
+.ts-trace-imp { display: flex; gap: 8px; font-size: 13px; color: var(--tp-strong, inherit); }
+:root[data-theme="dark"] .ts-trace-head, :root[data-theme="dark"] .ts-trace-level { color: #a9b1ba; }

@@ -99,6 +99,7 @@ Job: see and change one task in one place. Every tap on a task, from every scree
 - The title, **Next action** and **Notes**: tap and type.
 - Steps: the task's subtasks and small steps, with "Steps · 3 of 8" only when there are some. Tick a box to finish one; drag the handle to reorder; tap a subtask's name to open it; **+ Add** adds a small step.
 - The bottom bar: **Reminder** (at the time, 10 or 30 minutes, an hour or a day before; needs a time), **Place** (choose a place, then **When I arrive**, **As I leave** or **Both**), **Photo** and **Compass** (link or unlink Imperatives). Tap one to change just that; what's set shows under it.
+- **Why · trace to the Pillar** (folded at first; it stays open or shut for the visit): this step, then its project, Goal Outcome, Value Goal and Pillar, each with its small grey number from Pillars & Goals, following the main home only. A green line says which Imperative it serves. Where the chain breaks, a ◇ says where it stops: no project gives **Give it a home** (opens the home choices at the top); a project with no Goal Outcome gives **Open Pillars & Goals**. It only shows; nothing moves from here.
 - Today's **Move it** opens this sheet with the When choices open.
 - Close: swipe down from the top of the sheet (or from its content when that's scrolled to the top; not from inside a text box), or tap outside the sheet. A short pull springs back.
 

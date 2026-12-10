@@ -100,3 +100,13 @@ describe("TaskSheet: one sheet, view = edit", () => {
     expect(render(task("A"))).not.toContain("ts-green");
   });
 });
+
+describe("TaskSheet: Why · trace to the Pillar", () => {
+  it("starts folded, and peeks where the trace stops", () => {
+    const html = render(task("Cricket all day"));
+    expect(html).toContain("Why · trace to the Pillar");
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain("◇ stops short");
+    expect(html).not.toContain("ts-trace-list");
+  });
+});

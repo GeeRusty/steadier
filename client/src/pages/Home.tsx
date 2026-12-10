@@ -3629,6 +3629,7 @@ export default function Home() {
                 }}
                 onAllSettings={() => openTaskEditor(selectedTask)}
                 onDelete={deleteTask}
+                onOpenBoard={() => { closeTaskPanel(); navigate("compass-directory"); }}
                 photos={
                   store.cloud.active && <TaskPhotos
                     task={tasks.find(task => task.id === selectedTask.id) ?? selectedTask}

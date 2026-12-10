@@ -16,6 +16,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "../ui/sheet";
 import LinkRow from "./LinkRow";
 import type { Task, Workspace } from "../../domain/types";
 import { CATCH_ALL_LABEL } from "../../domain/compass";
+import { pillarBoard, traceOf, traceStopText, type Trace } from "../../domain/pillarBoard";
 import { childrenOf, parentOf, subtaskProgress } from "../../domain/subtasks";
 import { effectiveTaskRole } from "../../domain/linkCheck";
 import { placeChoices, placeLabel, setCardTitle, setFirstStep, setPlace, type CardPlace } from "../../domain/taskCard";
@@ -70,7 +71,12 @@ export interface TaskSheetProps {
   photos?: ReactNode;
   /** The Lists block (attached lists). */
   lists?: ReactNode;
+  /** Open Pillars & Goals (from the trace, when the project has no home there yet). */
+  onOpenBoard?: () => void;
 }
+
+/** The trace stays open or shut for the rest of the visit. */
+let traceOpenMemory = false;
 
 const stamp = () => adelaideTimestamp();
 
@@ -218,6 +224,40 @@ function readAloudText(task: Task, when: string, children: Task[]): string {
   return parts.join(". ");
 }
 
+/** The trace, open: this step up its main homes to the Pillar (read only). */
+export function TraceList({ title, trace, onFix }: { title: string; trace: Trace; onFix?: () => void }) {
+  return (
+    <ol className="ts-trace-list">
+      <li className="ts-trace-rung ts-trace-this">
+        <span className="ts-trace-level">This step</span>
+        <span className="ts-trace-title">{title}</span>
+      </li>
+      {trace.rungs.map(r => (
+        <li key={r.id} className="ts-trace-rung">
+          <span className="ts-trace-level">{r.code && <span className="ts-trace-code">{r.code} · </span>}{r.level}</span>
+          <span className="ts-trace-title">{r.title}</span>
+        </li>
+      ))}
+      {trace.stop && (
+        <li className="ts-trace-rung ts-trace-stop">
+          <span>◇ {traceStopText(trace.stop)}</span>
+          {onFix && (
+            <button type="button" className="ts-trace-fix" onClick={onFix}>
+              {trace.stop.kind === "no-project" ? "Give it a home" : "Open Pillars & Goals"}
+            </button>
+          )}
+        </li>
+      )}
+      {trace.imperatives.length > 0 && (
+        <li className="ts-trace-imp">
+          <span className="ts-green" aria-hidden="true" />
+          Serves the Imperative {trace.imperatives.join(" and ")}{trace.stop ? "." : ", all the way up."}
+        </li>
+      )}
+    </ol>
+  );
+}
+
 export default function TaskSheet(p: TaskSheetProps) {
   const { workspace, today, minute } = p;
   const tasks = workspace.tasks;
@@ -237,6 +277,15 @@ export default function TaskSheet(p: TaskSheetProps) {
   const activeImperatives = (workspace.imperatives ?? []).filter(i => i.status === "active");
   const linkedImperatives = task.compass.imperativesSuggested ? [] : task.compass.imperativeIds;
   const photoCount = task.photos?.length ?? 0;
+  const trace = useMemo(() => {
+    const inside = !task.projectId && task.compass.catchAll && task.compass.catchAllConfirmed ? CATCH_ALL_LABEL[task.compass.catchAll] : null;
+    return traceOf(workspace, task, pillarBoard(workspace, today), inside);
+  }, [workspace, task, today]);
+  const [traceOpen, setTraceOpenState] = useState(traceOpenMemory);
+  const setTraceOpen = (open: boolean) => {
+    traceOpenMemory = open;
+    setTraceOpenState(open);
+  };
 
   const [menu, setMenu] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -603,6 +652,24 @@ export default function TaskSheet(p: TaskSheetProps) {
             )}
           </section>
           {p.lists}
+          <section className="ts-trace" aria-label="Why: trace to the Pillar">
+            <button type="button" className="ts-trace-head" aria-expanded={traceOpen} onClick={() => setTraceOpen(!traceOpen)}>
+              <span>Why · trace to the Pillar</span>
+              {!traceOpen && (
+                <span className="ts-trace-peek">
+                  {trace.stop ? "◇ stops short" : `${trace.rungs[trace.rungs.length - 1].code} ${trace.rungs[trace.rungs.length - 1].title}`}
+                </span>
+              )}
+              <ChevronDown size={14} aria-hidden="true" className={traceOpen ? "ts-trace-up" : undefined} />
+            </button>
+            {traceOpen && (
+              <TraceList
+                title={task.title}
+                trace={trace}
+                onFix={trace.stop?.kind === "no-project" ? (locked ? undefined : () => setTool("home")) : p.onOpenBoard && (() => { flush(); p.onOpenBoard!(); })}
+              />
+            )}
+          </section>
         </div>
 
         {tool && tool !== "home" && (
