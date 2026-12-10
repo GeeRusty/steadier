@@ -74,7 +74,7 @@ function shortDate(at: string): string {
     : "";
 }
 
-function PhotoImage({ photo, thumb = false }: { photo: TaskPhoto; thumb?: boolean }) {
+export function PhotoImage({ photo, thumb = false }: { photo: TaskPhoto; thumb?: boolean }) {
   const [gone, setGone] = useState(false);
   if (gone) return <span className="ph-gone">Photo no longer stored</span>;
   return (

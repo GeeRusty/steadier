@@ -66,13 +66,16 @@ export const CONDITION_LABEL: Record<AssetCondition, string> = {
   "needs-attention": "Needs attention",
 };
 /** Kinds the owner picks when adding an entry by hand. */
-export const LOG_KINDS: readonly AssetLogKind[] = ["service", "repair", "inspection", "note"];
+export const LOG_KINDS: readonly AssetLogKind[] = ["service", "repair", "inspection", "damage", "wear", "receipt", "note"];
 /** Every kind a saved entry can have ("visit" is written by Work's Save visit). */
 export const ALL_LOG_KINDS: readonly AssetLogKind[] = [...LOG_KINDS, "visit"];
 export const LOG_KIND_LABEL: Record<AssetLogKind, string> = {
   service: "Service",
   repair: "Repair",
-  inspection: "Inspection",
+  inspection: "Check",
+  damage: "Damage",
+  wear: "Wear",
+  receipt: "Receipt",
   note: "Note",
   visit: "Visit",
 };
@@ -729,6 +732,7 @@ export function removeAsset(workspace: Workspace, assetId: string, at: string): 
 
 export function addReading(workspace: Workspace, assetId: string, reading: AssetReading): Workspace {
   if (!Number.isFinite(reading.value) || reading.value < 0) return workspace;
+  if (reading.photos && (!reading.photos.length || reading.photos.length > MAX_LOG_PHOTOS)) return workspace;
   return withAsset(workspace, assetId, a =>
     !a.meter || a.readings.length >= MAX_ASSET_READINGS || a.readings.some(r => r.id === reading.id)
       ? a
@@ -936,7 +940,7 @@ export function editLogEntry(
   workspace: Workspace,
   assetId: string,
   logId: string,
-  patch: Partial<Pick<AssetLogEntry, "kind" | "date" | "reading" | "cost" | "by" | "notes" | "conditionAfter" | "planId">>,
+  patch: Partial<Pick<AssetLogEntry, "kind" | "date" | "reading" | "cost" | "by" | "notes" | "conditionAfter" | "planId" | "photos">>,
   at: string
 ): Workspace {
   return withAsset(workspace, assetId, a => {
@@ -944,6 +948,7 @@ export function editLogEntry(
     if (!current) return a;
     const next = { ...current, ...patch, updatedAt: at };
     if (next.kind !== "service") next.planId = null;
+    if (next.photos && !next.photos.length) delete next.photos;
     if (!entryValid(next) || (next.planId && !a.plans.some(p => p.id === next.planId))) return a;
     const updated = { ...a, logs: a.logs.map(l => (l.id === logId ? next : l)), updatedAt: at };
     return { ...updated, condition: conditionFromLogs(updated) };
@@ -958,7 +963,7 @@ export function removeLogEntry(workspace: Workspace, assetId: string, logId: str
   });
 }
 
-/** Recording a revisit logs an Inspection with the new condition and closes the revisit. */
+/** Recording a revisit logs a Check (kind "inspection") with the new condition and closes the revisit. */
 export function recordRevisit(
   workspace: Workspace,
   assetId: string,
@@ -1165,7 +1170,8 @@ export function assetsForConnector(workspace: Workspace, today: string) {
         revisits: a.revisits.map(rv => ({ what: rv.what, by: rv.by, state: revisitState(rv, today) })),
         recentEntries: sortedLogs(a.logs)
           .slice(0, 5)
-          .map(l => ({ type: l.kind, date: l.date })),
+          // Photos: only how many, never the images (owner rule, 10 Dec 2026).
+          .map(l => ({ type: l.kind, date: l.date, ...(l.photos?.length ? { photos: l.photos.length } : {}) })),
       };
     }),
     upkeepDue: upkeepDue(workspace, today).map(d => ({ assetId: d.assetId, asset: d.assetName, what: d.what, detail: d.detail, overdue: d.overdue })),
@@ -1386,10 +1392,16 @@ function strictAsset(raw: Rec, label: string, photos: PhotoCheck): Asset {
     readings: list(raw, "readings", MAX_ASSET_READINGS, label).map((r, i) => {
       const rl = `${label} reading ${i + 1}`;
       if (!isRec(r)) bad(`${rl} is not an object.`);
-      exact(r, ["id", "date", "value", "createdAt"], rl);
+      exact(r, ["id", "date", "value", "createdAt"], rl, ["photos"]);
       const value = num(r, "value", rl);
       if (value === null) bad(`${rl} value is required.`);
-      return { id: id(r, "id", rl), date: date(r, "date", rl), value, createdAt: instant(r, "createdAt", rl) };
+      return present({
+        id: id(r, "id", rl),
+        date: date(r, "date", rl),
+        value,
+        createdAt: instant(r, "createdAt", rl),
+        photos: "photos" in r ? photos(r.photos, `${rl} photos`) : undefined,
+      });
     }),
     plans: list(raw, "plans", MAX_ASSET_PLANS, label).map((p, i) => {
       const pl = `${label} plan ${i + 1}`;

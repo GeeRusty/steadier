@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { photoLabelText, photosOf } from "../../domain/photos";
+import { keepsPhotoLocation, photoLabelText, photosOf, type TaskPhoto } from "../../domain/photos";
 import { PhotoThumb } from "./PhotoPrompts";
+import { AssetPhotosPanel, AssetPhotoViewer, EntryPhotoField, PhotoStrip } from "./AssetPhotos";
+import { assetPhotos } from "../../domain/assetPhotos";
 import { ChevronLeft, MoreHorizontal } from "lucide-react";
 import type {
   Asset,
@@ -422,6 +424,9 @@ function AssetDetail(
   const { workspace, asset, today, change, readOnly } = p;
   const [form, setForm] = useState<Form | null>(null);
   const [details, setDetails] = useState(false);
+  // Photos: the asset's Photos view, and the viewer opened from a History strip.
+  const [photosOpen, setPhotosOpen] = useState(false);
+  const [viewer, setViewer] = useState<{ assetId: string; photoId: string } | null>(null);
   useEffect(() => {
     if (!p.pending) return;
     if (p.pending.action === "reading") setForm({ kind: "reading" });
@@ -454,10 +459,10 @@ function AssetDetail(
   ].filter(Boolean);
 
   // Timeline: this asset's entries and readings, plus (for a place) what it holds.
-  type Row = { key: string; date: string; sort: string; asset: Asset; log?: AssetLogEntry; reading?: { id: string; value: number } };
+  type Row = { key: string; date: string; sort: string; asset: Asset; log?: AssetLogEntry; reading?: { id: string; value: number; photos?: TaskPhoto[] } };
   const rows: Row[] = [asset, ...held, ...areas].flatMap(a => [
     ...a.logs.map(l => ({ key: l.id, date: l.date, sort: l.createdAt, asset: a, log: l })),
-    ...(a.id === asset.id ? a.readings.map(r => ({ key: r.id, date: r.date, sort: r.createdAt, asset: a, reading: { id: r.id, value: r.value } })) : []),
+    ...(a.id === asset.id ? a.readings.map(r => ({ key: r.id, date: r.date, sort: r.createdAt, asset: a, reading: { id: r.id, value: r.value, photos: r.photos } })) : []),
   ]);
   rows.sort((x, y) => y.date.localeCompare(x.date) || y.sort.localeCompare(x.sort));
   const [showAll, setShowAll] = useState(false);
@@ -572,7 +577,7 @@ function AssetDetail(
               </button>
             )}
           </span>
-          {form?.kind === "reading" && <ReadingForm asset={asset} today={today} change={change} onDone={close} />}
+          {form?.kind === "reading" && <ReadingForm asset={asset} today={today} change={change} onDone={close} keepLocation={keepsPhotoLocation(workspace)} />}
         </>
       )}
 
@@ -735,6 +740,11 @@ function AssetDetail(
 
       <div className="lv-section-head">
         <h2 className="tp-label">History</h2>
+        {assetPhotos(asset).length > 0 && !photosOpen && (
+          <button type="button" className="lv-link" onClick={() => setPhotosOpen(true)}>
+            Photos ({assetPhotos(asset).length})
+          </button>
+        )}
         {(ownCost > 0 || heldCost > 0) && (
           <span className="lv-meta">
             {year} · {moneyText(ownCost)}
@@ -742,6 +752,13 @@ function AssetDetail(
           </span>
         )}
       </div>
+      {photosOpen && <AssetPhotosPanel asset={asset} readOnly={readOnly} change={change} onClose={() => setPhotosOpen(false)} />}
+      {viewer && (() => {
+        const owner = [asset, ...held, ...areas].find(a => a.id === viewer.assetId);
+        return owner ? (
+          <AssetPhotoViewer asset={owner} items={assetPhotos(owner)} startId={viewer.photoId} readOnly={readOnly || owner.id !== asset.id} change={change} onClose={() => setViewer(null)} />
+        ) : null;
+      })()}
       {!rows.length && <p className="lv-quiet">Nothing logged yet.</p>}
       {rows.length > 0 && (
         <ol className="av-timeline">
@@ -764,6 +781,7 @@ function AssetDetail(
                     )}
                   </span>
                   <span className="lv-meta">{asset.meter ? meterText(row.reading.value, asset.meter) : row.reading.value}</span>
+                  <PhotoStrip photos={row.reading.photos ?? []} onOpen={photoId => setViewer({ assetId: asset.id, photoId })} />
                 </li>
               );
             }
@@ -806,13 +824,7 @@ function AssetDetail(
                 {facts.length > 0 && <span className="lv-meta">{facts.join(" · ")}</span>}
                 {l.notes && <span className="av-notes">{l.notes}</span>}
                 {l.outcome && <span className="lv-meta">{l.outcome === "missed" ? "Missed" : "Skipped"}{l.slot ? ` · for ${shortDate(l.slot, today)}` : ""}</span>}
-                {l.photos && l.photos.length > 0 && (
-                  <span className="ph-slots ph-history">
-                    {l.photos.map(ph => (
-                      <PhotoThumb key={ph.id} photo={ph} label="Photo" />
-                    ))}
-                  </span>
-                )}
+                <PhotoStrip photos={l.photos ?? []} onOpen={photoId => setViewer({ assetId: row.asset.id, photoId })} />
                 {(() => {
                   // The log entry's Before / After photos, from its linked task.
                   const pictures = photosOf(workspace.tasks.find(t => t.id === l.taskId)).filter(ph => ph.label);
@@ -911,9 +923,10 @@ function Problem({ text }: { text: string }) {
   ) : null;
 }
 
-function ReadingForm({ asset, today, change, onDone }: { asset: Asset; today: string; change: Change; onDone: () => void }) {
+function ReadingForm({ asset, today, change, onDone, keepLocation }: { asset: Asset; today: string; change: Change; onDone: () => void; keepLocation: boolean }) {
   const [date, setDate] = useState(today);
   const [value, setValue] = useState("");
+  const [photos, setPhotos] = useState<TaskPhoto[]>([]);
   const [problem, setProblem] = useState("");
   return (
     <form
@@ -922,7 +935,7 @@ function ReadingForm({ asset, today, change, onDone }: { asset: Asset; today: st
         e.preventDefault();
         const n = parseMeter(value);
         if (n === undefined || n === null) return setProblem(`Enter the reading as a number of ${asset.meter}.`);
-        if (change((w, at) => addReading(w, asset.id, { id: newAssetReadingId(), date, value: n, createdAt: at }))) onDone();
+        if (change((w, at) => addReading(w, asset.id, { id: newAssetReadingId(), date, value: n, createdAt: at, ...(photos.length ? { photos } : {}) }))) onDone();
         else setProblem("Not saved. Check sync and try again.");
       }}
     >
@@ -936,6 +949,7 @@ function ReadingForm({ asset, today, change, onDone }: { asset: Asset; today: st
           <input type="date" value={date} max={today} onChange={e => setDate(e.target.value)} />
         </label>
       </span>
+      <EntryPhotoField photos={photos} onChange={setPhotos} keepLocation={keepLocation} hint={`a photo of the ${asset.meter === "h" ? "hour meter" : "odometer"} (optional)`} />
       <Problem text={problem} />
       <Actions onCancel={onDone} disabled={!value.trim() || !date} />
     </form>
@@ -973,9 +987,9 @@ function LogForm({
   const [condition, setCondition] = useState<AssetCondition | "">(entry?.conditionAfter ?? "");
   const [plan, setPlan] = useState<string>(entry?.planId ?? planId ?? "");
   const [nextBy, setNextBy] = useState("");
+  const [photos, setPhotos] = useState<TaskPhoto[]>(entry?.photos ?? []);
   const [problem, setProblem] = useState("");
   const revisit = revisitId ? asset.revisits.find(r => r.id === revisitId) : null;
-  void workspace;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -994,9 +1008,10 @@ function LogForm({
       conditionAfter: condition || null,
       planId: kind === "service" && plan ? plan : null,
     };
+    const withPhotos = { ...fields, ...(photos.length ? { photos } : {}) };
     const ok = change((w, at) => {
-      if (entry) return editLogEntry(w, asset.id, entry.id, fields, at);
-      const newEntry: AssetLogEntry = { id: newAssetLogId(), ...fields, taskId: null, createdAt: at, updatedAt: at };
+      if (entry) return editLogEntry(w, asset.id, entry.id, { ...fields, photos }, at);
+      const newEntry: AssetLogEntry = { id: newAssetLogId(), ...withPhotos, taskId: null, createdAt: at, updatedAt: at };
       if (revisit) return recordRevisit(w, asset.id, revisit.id, newEntry, nextBy || null);
       return addLogEntry(w, asset.id, newEntry);
     });
@@ -1073,6 +1088,12 @@ function LogForm({
           <input type="date" value={nextBy} min={today} onChange={e => setNextBy(e.target.value)} />
         </label>
       )}
+      <EntryPhotoField
+        photos={photos}
+        onChange={setPhotos}
+        keepLocation={keepsPhotoLocation(workspace)}
+        hint={kind === "receipt" ? "the receipt (optional)" : kind === "damage" || kind === "wear" ? "close up, and one from further back (optional)" : "optional"}
+      />
       <Problem text={problem} />
       <Actions onCancel={onDone} disabled={!date} />
     </form>

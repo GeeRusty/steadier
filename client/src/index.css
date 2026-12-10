@@ -13192,3 +13192,23 @@ a.nav-item { text-decoration: none; }
 .pool-choices { display: flex; gap: 4px; align-items: center; }
 .pool-choices .tp-link { padding: 6px 0; min-height: 36px; font-size: 14px; }
 .pool-choices span { color: var(--tp-chip-ink); }
+
+/* Asset photos (10 Dec 2026): quiet, grey words, no coloured icons. */
+.ap-field { display: flex; flex-direction: column; gap: 8px; }
+.ap-row { display: flex; gap: 10px; align-items: flex-start; }
+.ap-row .ph-slot { width: 72px; height: 72px; }
+.ap-row-fields { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; align-items: center; flex: 1 1 auto; min-width: 0; }
+.ap-row-fields .lv-link { grid-column: 2; justify-self: start; }
+.ap-small { font-size: 12px; color: var(--muted-foreground); }
+.ap-small-on-dark { display: block; font-size: 12px; color: #CFCFC9; }
+.ap-caption { color: #FFFFFF; }
+.ap-strip { flex-wrap: wrap; }
+.ap-thumb { border: 0; background: none; padding: 0; cursor: pointer; border-radius: 10px; }
+.ap-panel { display: flex; flex-direction: column; gap: 10px; }
+.ap-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.ap-tile { border: 2px solid transparent; background: none; padding: 0; cursor: pointer; display: flex; flex-direction: column; gap: 4px; text-align: left; border-radius: 12px; width: 100%; font: inherit; color: inherit; }
+.ap-tile .ph-slot { width: 100%; height: auto; aspect-ratio: 1 / 1; }
+.ap-tile.is-picked { border-color: var(--foreground); }
+.ap-edit { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; }
+.ap-edit .ph-vactions { grid-column: 1 / -1; }
+.ap-edit input { min-height: 40px; }

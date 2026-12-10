@@ -99,6 +99,8 @@ bash scripts/rollback.sh
 ```
 This puts back the version that ran before the last deploy, in under a minute. It doesn't touch the database. Then either fix forward, or undo the commit in git (`git revert BAD_COMMIT`, then deploy again). If the bad version also damaged data, restore the backup the deploy took (section 2), because each deploy backs up first.
 
+**Rolling back past asset photos (deployed 10 Dec 2026):** versions before it can't read Damage, Wear or Receipt entries, photo captions and dates taken, or photos on readings, so the older version would refuse the workspace. Run this first, while the new version is still running, then roll back: `docker compose exec app pnpm exec tsx scripts/downgrade-asset-photos.ts 46` (add `--dry` to see the count first). It keeps every word: the new types become Notes starting "Damage:" and so on, captions and dates go into the notes, and reading photos move to a Note on the same day. Kept originals stay in `~/steadier-photos/<owner>/originals/` either way.
+
 ### Android app (only when its address changes)
 The Android app is a shell around the website, so normal deploys never need a new APK. You only rebuild it if the address changes: set `steadierHost` in `android/gradle.properties`, raise `versionCode` in `android/app/build.gradle`, run `bash android/build-apk.sh`, then deploy. It appears at /download. It must be signed with the key in `steadier-android-keys`.
 

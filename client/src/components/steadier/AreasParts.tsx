@@ -49,8 +49,7 @@ import {
   type OfferItem,
 } from "../../domain/areas";
 import type { TaskPhoto } from "../../domain/photos";
-import { uploadPhoto, PhotoOffline } from "../../lib/photoUpload";
-import { PhotoThumb, SlotInputs } from "./PhotoPrompts";
+import { EntryPhotoField } from "./AssetPhotos";
 
 export type Change = (update: (w: Workspace, at: string) => Workspace) => boolean;
 
@@ -698,7 +697,6 @@ function DoneForm({ job, today, change, onDone }: { job: JobView; today: string;
   const [date, setDate] = useState(today);
   const [notes, setNotes] = useState("");
   const [photos, setPhotos] = useState<TaskPhoto[]>([]);
-  const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const every = job.plan.every ?? (job.plan.everyMonths ? { n: job.plan.everyMonths, unit: "months" as const } : null);
   const next =
@@ -707,21 +705,6 @@ function DoneForm({ job, today, change, onDone }: { job: JobView; today: string;
         ? addMonthsTo(date, every.n)
         : addDaysTo(date, every.n * (every.unit === "weeks" ? 7 : 1))
       : null;
-  const pick = async (file: File) => {
-    setBusy(true);
-    setProblem("");
-    try {
-      const up = await uploadPhoto(file, false);
-      setPhotos(list => [
-        ...list,
-        { id: `photo-${up.hash.slice(0, 12)}-${list.length}`, hash: up.hash, addedAt: new Date().toISOString(), label: null, width: up.width, height: up.height, bytes: up.bytes, markup: [] },
-      ]);
-    } catch (error) {
-      setProblem(error instanceof PhotoOffline ? "The photo needs a connection. Log it without the photo, or try again." : "The photo couldn't be saved.");
-    } finally {
-      setBusy(false);
-    }
-  };
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     const ok = change((w, at) => {
@@ -756,28 +739,11 @@ function DoneForm({ job, today, change, onDone }: { job: JobView; today: string;
       <input id={`ar-done-date-${job.key}`} type="date" value={date} max={today} onChange={e => setDate(e.target.value)} />
       <label className="lv-field" htmlFor={`ar-done-note-${job.key}`}>Note (optional)</label>
       <textarea id={`ar-done-note-${job.key}`} rows={2} maxLength={MAX_ASSET_NOTES} value={notes} onChange={e => setNotes(e.target.value)} />
-      {photos.length > 0 && (
-        <span className="ph-slots">
-          {photos.map(p => (
-            <PhotoThumb key={p.id} photo={p} label="Photo" />
-          ))}
-        </span>
-      )}
-      <SlotInputs onPick={file => void pick(file)}>
-        {open => (
-          <span className="lv-row-actions">
-            <button type="button" className="tp-btn" disabled={busy || photos.length >= 10} onClick={open.camera}>
-              {busy ? "Saving photo…" : "+ Photo"}
-            </button>
-            <button type="button" className="lv-link" disabled={busy || photos.length >= 10} onClick={open.gallery}>
-              From gallery
-            </button>
-          </span>
-        )}
-      </SlotInputs>
+      {/* Location is always removed here, as before (this sheet can't see the keep-location setting). */}
+      <EntryPhotoField photos={photos} onChange={setPhotos} keepLocation={false} />
       <Problem text={problem} />
       <span className="lv-row-actions">
-        <button type="submit" className="tp-btn tp-btn-primary" disabled={!date || busy}>Done</button>
+        <button type="submit" className="tp-btn tp-btn-primary" disabled={!date}>Done</button>
         <button type="button" className="lv-link" onClick={onDone}>Cancel</button>
       </span>
     </form>

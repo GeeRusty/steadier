@@ -612,7 +612,8 @@ export interface JobEvery {
 /** "unchecked" = not yet checked; shown without a chip. */
 export type AssetCondition = "unchecked" | "good" | "fair" | "poor" | "needs-attention";
 export type AssetMeterUnit = "km" | "h";
-export type AssetLogKind = "service" | "repair" | "inspection" | "note" | "visit";
+/** "inspection" shows as Check. Damage, wear and receipt added 2026-12-10 (asset photos). */
+export type AssetLogKind = "service" | "repair" | "inspection" | "damage" | "wear" | "receipt" | "note" | "visit";
 /** Work (2 Dec 2026): how a visit to a client place went. */
 export type VisitStatus = "done" | "cancelled-client" | "couldnt-go" | "no-access";
 /** Work: what happened to an extra (periodic job) at a visit. */
@@ -640,6 +641,8 @@ export interface AssetReading {
   date: string;
   value: number;
   createdAt: string;
+  /** Photo of the odometer or hour meter (references; files live on the server). */
+  photos?: TaskPhoto[];
 }
 export interface AssetServicePlan {
   id: string;

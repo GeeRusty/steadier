@@ -32,6 +32,7 @@ import {
 } from "../../client/src/domain/photos";
 import type { Workspace } from "../../client/src/domain/types";
 import { sdk } from "../_core/sdk";
+import { findOriginal, keepOriginal, ORIGINAL_TYPES, removeOriginal, type Exiftool } from "./photoOriginals";
 
 const MAX_UPLOAD_BYTES = 80 * 1024 * 1024;
 const THUMB_SIDE = 360;
@@ -169,14 +170,16 @@ export async function storePhoto(dir: string, ownerId: number, photo: ProcessedP
   return hash;
 }
 
-async function removeFiles(dir: string, ownerId: number, hash: string): Promise<void> {
+/** Removes the shown copy, its preview and any kept original; returns the backed-up paths removed. */
+async function removeFiles(dir: string, ownerId: number, hash: string): Promise<string[]> {
   await fs.rm(photoPath(dir, ownerId, hash), { force: true });
   await fs.rm(photoPath(dir, ownerId, hash, true), { force: true });
+  return [`${ownerId}/${hash}.jpg`, ...(await removeOriginal(dir, ownerId, hash))];
 }
 
-async function appendPurged(dir: string, ownerId: number, hashes: string[], at: Date): Promise<void> {
-  if (!hashes.length) return;
-  const lines = hashes.map(hash => `${at.toISOString()} ${ownerId}/${hash}.jpg\n`).join("");
+async function appendPurged(dir: string, paths: string[], at: Date): Promise<void> {
+  if (!paths.length) return;
+  const lines = paths.map(rel => `${at.toISOString()} ${rel}\n`).join("");
   await fs.appendFile(path.join(dir, "purged.log"), lines, { mode: 0o644 });
 }
 
@@ -246,11 +249,12 @@ export async function purgePhotos(
       const keptHashes = new Set<string>();
       for (const workspace of await source.kept(ownerId)) for (const hash of photoHashes(workspace)) keptHashes.add(hash);
       purged = due.filter(hash => !keptHashes.has(hash));
+      const paths: string[] = [];
       for (const hash of purged) {
-        await removeFiles(dir, ownerId, hash);
+        paths.push(...(await removeFiles(dir, ownerId, hash)));
         delete next.gone[hash];
       }
-      await appendPurged(dir, ownerId, purged, now);
+      await appendPurged(dir, paths, now);
     }
     await fs.writeFile(stateFile, JSON.stringify(next), { mode: 0o644 });
     if (purged.length) removed[ownerId] = purged;
@@ -294,6 +298,8 @@ export interface PhotoRouteDeps {
   userId?: (request: Request) => Promise<number | null>;
   /** Fingerprints the owner's current workspace refers to (for Undo). */
   currentHashes?: (ownerId: number) => Promise<Set<string> | null>;
+  /** For tests; the server uses the installed exiftool. */
+  exiftool?: Exiftool;
 }
 
 async function signedInUserId(request: Request): Promise<number | null> {
@@ -343,11 +349,21 @@ export function registerPhotoRoutes(app: Express, deps: PhotoRouteDeps = {}): vo
         return send(response, 400, { error: "No photo was sent." });
       }
       const keepLocation = request.query.location === "keep";
+      const wantOriginal = request.query.original === "keep";
       try {
         const processed = await processPhoto(body, keepLocation);
         const hash = await storePhoto(dir(), userId, processed);
-        void photoEvent(dir(), { ...base, status: 201, stored: processed.data.length, hash: hash.slice(0, 12) });
+        // Asset photos: keep the file as taken too (location removed unless kept).
+        const original = wantOriginal ? await keepOriginal(dir(), userId, hash, body, keepLocation, deps.exiftool) : null;
+        void photoEvent(dir(), {
+          ...base,
+          status: 201,
+          stored: processed.data.length,
+          hash: hash.slice(0, 12),
+          ...(original ? { original: original.kept ? original.bytes : `not kept: ${original.error ?? "unknown"}` } : {}),
+        });
         return send(response, 201, {
+          ...(original ? { originalKept: original.kept, takenAt: original.takenAt } : {}),
           hash,
           width: processed.width,
           height: processed.height,
@@ -378,6 +394,23 @@ export function registerPhotoRoutes(app: Express, deps: PhotoRouteDeps = {}): vo
       agent: (request.get("user-agent") ?? "").includes("Android") ? "android" : "other",
     });
     response.status(204).set("Cache-Control", "no-store").end();
+  });
+
+  /** A kept original, as a download for its owner only (never shown inline). */
+  app.get("/api/steadier/photos/:hash/original", async (request, response) => {
+    const userId = await userIdFor(request);
+    if (!userId) return send(response, 401, { error: "Please sign in to Steadier first." });
+    const hash = request.params.hash ?? "";
+    const file = HASH_PATTERN.test(hash) ? await findOriginal(dir(), userId, hash) : null;
+    if (!file) return send(response, 404, { error: "No original is kept for this photo." });
+    const ext = path.extname(file).slice(1);
+    response
+      .status(200)
+      .set("Cache-Control", "private, max-age=31536000, immutable")
+      .set("Content-Type", ORIGINAL_TYPES[ext] ?? "application/octet-stream")
+      .set("Content-Disposition", `attachment; filename="photo-${hash.slice(0, 8)}.${ext}"`)
+      .set("X-Content-Type-Options", "nosniff")
+      .send(await fs.readFile(file));
   });
 
   app.get("/api/steadier/photos/:file", async (request, response) => {

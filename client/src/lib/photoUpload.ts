@@ -17,6 +17,18 @@ export interface UploadedPhoto {
   originalBytes: number;
   shrunk: boolean;
   locationRemoved: boolean;
+  /** Asset photos: whether the original was kept, and the date taken read from it. */
+  originalKept?: boolean;
+  takenAt?: string | null;
+}
+
+/** An asset photo: original kept on the server, date taken read from it. */
+export function uploadAssetPhoto(file: Blob, keepLocation: boolean): Promise<UploadedPhoto> {
+  return uploadPhoto(file, keepLocation, file.size, true);
+}
+
+export function originalUrl(hash: string): string {
+  return `/api/steadier/photos/${hash}/original`;
 }
 
 export class PhotoOffline extends Error {}
@@ -59,11 +71,14 @@ export async function preparePhoto(file: Blob, keepLocation: boolean): Promise<B
   return (await canvasShrink(file)) ?? file;
 }
 
-export async function uploadPhoto(file: Blob, keepLocation: boolean, originalBytes = file.size): Promise<UploadedPhoto> {
-  const body = await preparePhoto(file, keepLocation);
+export async function uploadPhoto(file: Blob, keepLocation: boolean, originalBytes = file.size, keepOriginal = false): Promise<UploadedPhoto> {
+  // Asset photos send the file as taken: the server keeps it (location removed
+  // there unless kept), reads the date taken, and makes the smaller copy.
+  const body = keepOriginal ? file : await preparePhoto(file, keepLocation);
+  const query = [keepLocation ? "location=keep" : "", keepOriginal ? "original=keep" : ""].filter(Boolean).join("&");
   let response: Response;
   try {
-    response = await fetch(`/api/steadier/photos${keepLocation ? "?location=keep" : ""}`, {
+    response = await fetch(`/api/steadier/photos${query ? `?${query}` : ""}`, {
       method: "POST",
       body,
       credentials: "include",

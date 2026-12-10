@@ -29,7 +29,14 @@ export interface TaskPhoto {
   height: number;
   bytes: number;
   markup: MarkupShape[];
+  /** Optional words under the photo (asset photos, 2026-12-10). */
+  caption?: string;
+  /** When it was taken: from the photo, editable. "YYYY-MM-DD" or "YYYY-MM-DDTHH:MM". */
+  takenAt?: string;
 }
+
+export const MAX_PHOTO_CAPTION = 200;
+export const TAKEN_AT_PATTERN = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/;
 
 export const MAX_PHOTOS_PER_TASK = 40;
 export const MAX_MARKUP_SHAPES = 60;
@@ -183,7 +190,11 @@ export function photoHashes(workspace: Pick<Workspace, "tasks"> & Partial<Pick<W
   const hashes = new Set<string>();
   for (const task of workspace.tasks) for (const photo of photosOf(task)) hashes.add(photo.hash);
   // Photos on Upkeep entries (Done on an area job, 1 Dec 2026).
-  for (const asset of workspace.assets ?? []) for (const log of asset.logs) for (const photo of log.photos ?? []) hashes.add(photo.hash);
+  for (const asset of workspace.assets ?? []) {
+    for (const log of asset.logs) for (const photo of log.photos ?? []) hashes.add(photo.hash);
+    // Odometer and hour-meter photos (asset photos, 10 Dec 2026).
+    for (const reading of asset.readings ?? []) for (const photo of reading.photos ?? []) hashes.add(photo.hash);
+  }
   return hashes;
 }
 
@@ -246,6 +257,7 @@ function shapeField(value: unknown, label: string, fail: Fail): MarkupShape {
 }
 
 const PHOTO_KEYS = ["id", "hash", "addedAt", "label", "width", "height", "bytes", "markup"];
+const PHOTO_OPTIONAL_KEYS = ["caption", "takenAt"];
 
 export function validatePhotos(value: unknown, label: string, fail: Fail): TaskPhoto[] {
   if (!Array.isArray(value) || value.length === 0 || value.length > MAX_PHOTOS_PER_TASK)
@@ -255,7 +267,15 @@ export function validatePhotos(value: unknown, label: string, fail: Fail): TaskP
     const name = `${label} photo ${index + 1}`;
     if (!isRec(entry)) fail(`${name} is not an object.`);
     const v = entry as Rec;
-    exactKeys(v, PHOTO_KEYS, name, fail);
+    exactKeys(
+      v,
+      [...PHOTO_KEYS, ...PHOTO_OPTIONAL_KEYS.filter(k => k in v)],
+      name,
+      fail
+    );
+    if ("caption" in v && (typeof v.caption !== "string" || v.caption.length > MAX_PHOTO_CAPTION)) fail(`${name} caption is not valid.`);
+    if ("takenAt" in v && (typeof v.takenAt !== "string" || !TAKEN_AT_PATTERN.test(v.takenAt) || !Number.isFinite(Date.parse(v.takenAt.slice(0, 10)))))
+      fail(`${name} date taken is not valid.`);
     if (typeof v.id !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(v.id)) fail(`${name} id is not valid.`);
     if (ids.has(v.id as string)) fail(`${label} photo IDs must be unique.`);
     ids.add(v.id as string);
@@ -279,6 +299,8 @@ export function validatePhotos(value: unknown, label: string, fail: Fail): TaskP
       height: v.height as number,
       bytes: v.bytes as number,
       markup: (v.markup as unknown[]).map((shape, i) => shapeField(shape, `${name} markup ${i + 1}`, fail)),
+      ...("caption" in v ? { caption: v.caption as string } : {}),
+      ...("takenAt" in v ? { takenAt: v.takenAt as string } : {}),
     };
   });
 }

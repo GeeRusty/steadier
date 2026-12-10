@@ -326,6 +326,9 @@ Get there: ☰ › **Assets & Upkeep**, or Today › Today · things to act on n
 - **Upkeep time a day** with **Change**: how many minutes of upkeep Today offers.
 - On a place: who it's for (a client from People & Follow-ups, or Mine) and its map place; any regular visit (a repeating task at that map place). **Areas (n)**, each with its jobs. A job shows how often, a quiet fill bar through the cycle ("4 of 6 weeks"), when it was last done and, for a client, its stage (Upcoming, Follow-up, Booked). Buttons: **Done**, and for a client **Contact Di** and **Book**; a paused job has **Resume**. Its ⋯ has **Edit job**, **Pause (seasonal)**, **Skip this one** and **Remove job (keeps history)**. **+ Job** and **+ Area** add more.
 - On a vehicle or other asset: **All assets** (top left) goes back. **Odometer** or **Engine hours** with **+ Reading**. Service plans with **Log it done**. Revisit with **Record check**. History with **+ Log entry**. Retire at the bottom.
+- Photos: every entry form (**+ Log entry**, **Log it done**, **Record check**, **+ Reading**) has **+ Photo** (camera) and **From gallery**, up to 10. Each photo has a caption (optional) and the day it was taken, read from the photo; change it if it's wrong. Entry types are Service, Repair, Check, Damage, Wear, Receipt and Note.
+- History: each entry shows its photos small; tap one to see it full size and swipe sideways between them. In the viewer: **Caption and date**, **Original** (the file as taken, without its location unless you keep location) and **Remove**.
+- **Photos (n)** beside History: every photo of this asset, newest first, with a filter by type. **Compare**, then tap two photos to see them side by side with their dates, older on the left.
 - Forms end with **Save** and **Cancel**.
 - ⋮ › **Export costs (CSV)** when costs are logged.
 
@@ -350,6 +353,12 @@ Get there: ☰ › **Assets & Upkeep**, or Today › Today · things to act on n
 - Step 1. Open ☰ › **Assets & Upkeep** and tap the vehicle.
 - Step 2. Under **Odometer**, tap **+ Reading**. You should see Reading (km) and Date.
 - Step 3. Type the reading, check the date, then tap **Save**. "Update reading" leaves Upkeep due.
+
+### Walk: Compare tyre wear over time
+- Step 1. On the vehicle's page, under History, tap **+ Log entry**, choose **Wear** and tap **+ Photo**. Take the photo and add a caption such as "Front left tyre". Tap **Save**.
+- Step 2. Months later, do the same with a new photo of the same tyre.
+- Step 3. Tap **Photos (n)** beside History, then **Wear** to show only wear photos.
+- Step 4. Tap **Compare**, then the two tyre photos. You should see them side by side, the older on the left, with how far apart they were taken.
 
 ### Walk: Log a service
 - Step 1. On the vehicle's page, find the service plan and tap **Log it done**. Or, under History, tap **+ Log entry** and choose **Service**.
