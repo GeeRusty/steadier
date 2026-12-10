@@ -3,6 +3,7 @@ import { COMPASS_PUBLIC_ORIGIN } from "@shared/compassConnection";
 import {
   SHARED_STARTUP_PREFERENCE_KEY,
   chooseStartupPolicy,
+  clearStartupPreference,
   parseStartupPreference,
   readStartupPreference,
   serializeStartupPreference,
@@ -19,6 +20,10 @@ class MemoryStorage implements StartupPreferenceStorage {
 
   setItem(key: string, value: string): void {
     this.values.set(key, value);
+  }
+
+  removeItem(key: string): void {
+    this.values.delete(key);
   }
 }
 
@@ -137,5 +142,13 @@ describe("shared startup preference", () => {
       userId: 42,
     });
     expect(serialized).not.toMatch(/token|secret|session|credential/i);
+  });
+  it("Sign in from the signed-out banner forgets a browser-only choice, so sign-in returns to the shared space", () => {
+    const storage = new MemoryStorage();
+    writeStartupPreference(storage, { version: 1, mode: "browser" });
+    expect(chooseStartupPolicy({ preference: readStartupPreference(storage), origin: COMPASS_PUBLIC_ORIGIN, sessionOwnerId: 46 })).toEqual({ action: "browser" });
+    clearStartupPreference(storage);
+    expect(storage.values.has(SHARED_STARTUP_PREFERENCE_KEY)).toBe(false);
+    expect(chooseStartupPolicy({ preference: readStartupPreference(storage), origin: COMPASS_PUBLIC_ORIGIN, sessionOwnerId: 46 })).toMatchObject({ action: "shared" });
   });
 });

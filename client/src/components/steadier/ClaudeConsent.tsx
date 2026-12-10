@@ -185,7 +185,7 @@ export default function ClaudeConsent({
                 }
               }}
             >
-              Sign in with Manus
+              Sign in
             </button>
             <div className="backup-actions">
               <button

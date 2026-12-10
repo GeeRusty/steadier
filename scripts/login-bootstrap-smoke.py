@@ -68,7 +68,7 @@ with sync_playwright() as pw:
         context.route('https://manus-analytics.com/**', lambda route: route.abort())
         page = context.new_page()
         page.goto(ORIGIN + '/?compass_oauth=' + TICKET)
-        page.get_by_role('button', name='Sign in with Manus', exact=True).wait_for(timeout=20000)
+        page.get_by_role('button', name='Sign in', exact=True).wait_for(timeout=20000)
         check(page.evaluate('window.__signInSpeech.length') == 0, 'signed-out page does not speak or listen automatically')
         if not missing_config:
             check(page.evaluate('Boolean(window.__MANUS_CONFIG__?.projectId && window.__MANUS_CONFIG__?.oauthPortalUrl)'), 'fresh browser receives public runtime sign-in configuration before use')
@@ -76,7 +76,7 @@ with sync_playwright() as pw:
             check(page.evaluate('window.__signInSpeech.some(t=>t.includes("Nothing is shared"))'), 'signed-out sign-in help has opt-in read-aloud')
             page.get_by_role('button', name='Stop reading', exact=True).click()
             check(page.evaluate('window.__signInStops') > 0, 'signed-out read-aloud has explicit stop')
-            page.get_by_role('button', name='Sign in with Manus', exact=True).click()
+            page.get_by_role('button', name='Sign in', exact=True).click()
             page.wait_for_url('https://manus.im/app-auth**', timeout=15000)
             check(len(navigations) == 1, 'one click starts one intercepted portal navigation without submitting login')
             query = parse_qs(urlparse(navigations[0]).query)
@@ -89,7 +89,7 @@ with sync_playwright() as pw:
             check(cookies.get('__Host-steadier-compass-return', {}).get('value') == TICKET, 'sign-in preserves only the fixed in-app consent return ticket')
             check(cookies['__Host-oauth_state']['secure'] and cookies['__Host-oauth_state']['sameSite'] == 'None', 'nonce cookie preserves HTTPS and cross-site callback handling')
         else:
-            page.get_by_role('button', name='Sign in with Manus', exact=True).click()
+            page.get_by_role('button', name='Sign in', exact=True).click()
             page.get_by_role('alert').filter(has_text='Sign-in settings could not be loaded').wait_for(timeout=10000)
             check(len(navigations) == 0, 'missing configuration fails closed without portal navigation')
         context.close()

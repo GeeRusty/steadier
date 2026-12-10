@@ -1,4 +1,6 @@
 import { placeRemindersOn } from "../domain/notifications";
+import { clearStartupPreference } from "../domain/startupPreference";
+import { startLogin } from "../const";
 import type { ReactNode } from "react";
 import LinkCheckView, { LINK_CHECK_INFO, linkCheckSpeech } from "../components/steadier/LinkCheckView";
 import { attentionCounts } from "../domain/attentionCount";
@@ -2353,6 +2355,12 @@ export default function Home() {
     cloudActive: store.cloud.active,
     status: store.cloud.status,
     storageError: store.storageError,
+    signedOut:
+      store.kind === "personal" &&
+      !store.cloud.active &&
+      !store.cloud.checking &&
+      !store.cloud.startupBlocked &&
+      !store.cloud.previewing,
   });
   // What the Now card shows: a block in progress, focus, chosen, suggested.
   const nowClock = adelaideClock();
@@ -2662,9 +2670,20 @@ export default function Home() {
                 {risk && (
                   <RiskBanner
                     risk={risk}
-                    onAct={() =>
-                      navigate(risk.kind === "sync" ? "cloud" : "settings")
-                    }
+                    onAct={() => {
+                      if (risk.kind === "signedout") {
+                        if (store.cloud.user) {
+                          void store.cloud.connect();
+                        } else {
+                          // Forget a "this browser only" choice so the return
+                          // from sign-in opens the account's shared space.
+                          clearStartupPreference();
+                          startLogin();
+                        }
+                        return;
+                      }
+                      navigate(risk.kind === "sync" ? "cloud" : "settings");
+                    }}
                   />
                 )}
                 {!online && !v2Screen && (

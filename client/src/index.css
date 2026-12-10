@@ -13176,3 +13176,8 @@ a.nav-item { text-decoration: none; }
 .lv-tick-row { animation: lv-arrive .18s ease-out; }
 @keyframes lv-arrive { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .lv-tick-row { animation: none; } .lv-ticked-fold svg { transition: none; } }
+.risk-banner-title {
+  display: block;
+  font-weight: 800;
+  margin-bottom: 2px;
+}

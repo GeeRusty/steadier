@@ -132,7 +132,7 @@ export function chooseStartupPolicy(input: {
       return {
         action: "blocked",
         notice:
-          "Your selected shared personal space needs a current Manus sign-in before it can be opened.",
+          "Your selected shared personal space needs a current sign-in before it can be opened.",
       };
     }
     if (sessionOwnerId !== preference.userId) {
@@ -151,8 +151,23 @@ export function chooseStartupPolicy(input: {
     return {
       action: "blocked",
       notice:
-        "Sign in with Manus to open your shared personal space, or deliberately choose the original browser space or sample lab.",
+        "Sign in to open your shared personal space, or deliberately choose the original browser space or sample lab.",
     };
   }
   return { action: "browser" };
+}
+
+/**
+ * Forget the startup choice so the next opening follows the default: shared
+ * space when signed in on the published site. Used by the signed-out banner's
+ * Sign in, so returning from sign-in does not land in the empty browser copy.
+ */
+export function clearStartupPreference(
+  storage: Pick<Storage, "removeItem"> | null | undefined = typeof window === "undefined" ? null : window.localStorage
+): void {
+  try {
+    storage?.removeItem(SHARED_STARTUP_PREFERENCE_KEY);
+  } catch {
+    // Storage blocked: sign-in still works, the user then taps Use shared personal space.
+  }
 }

@@ -58,7 +58,7 @@ export default function SharedStartupGate({
                 }
               }}
             >
-              Sign in with Manus
+              Sign in
             </button>
           )}
           <button

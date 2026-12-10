@@ -232,7 +232,7 @@ export default function SharedDataPanel({
         <p>
           {c.user
             ? `Signed in${c.user.name ? ` as ${c.user.name}` : ""}. Use this same Manus account on your other device.`
-            : "Sign in with Manus to connect your private server collection. Sample and original browser records are not uploaded automatically."}
+            : "Sign in to connect your private server collection. Sample and original browser records are not uploaded automatically."}
         </p>
         {c.active && (
           <p className="small muted">
@@ -270,7 +270,7 @@ export default function SharedDataPanel({
                 }
               }}
             >
-              Sign in with Manus
+              Sign in
             </button>
           )}
           {!c.active && (

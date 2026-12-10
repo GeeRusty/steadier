@@ -145,7 +145,9 @@ export function IntentionDialog(p: {
 }
 
 export interface SystemRisk {
-  kind: "backup" | "sync" | "storage";
+  kind: "backup" | "sync" | "storage" | "signedout";
+  /** Optional bold first line. */
+  title?: string;
   message: string;
   action: string;
 }
@@ -161,6 +163,8 @@ export function systemRisk(input: {
   cloudActive: boolean;
   status: CloudStatus;
   storageError: string | null | undefined;
+  /** Personal space, not connected, nothing in it, and no opening check running. */
+  signedOut?: boolean;
 }): SystemRisk | null {
   // In shared mode the hook reports sync problems through storageError too.
   // Check the sync state first so a conflict says "Choose" and opens the
@@ -177,6 +181,16 @@ export function systemRisk(input: {
       kind: "sync",
       message: input.storageError || "Sync failed",
       action: "Fix",
+    };
+  // An empty device copy that is not connected looks like lost data. Say so
+  // plainly before anything else (owner approved mock-up, 10 Dec).
+  if (input.signedOut && !input.cloudActive && !input.hasData)
+    return {
+      kind: "signedout",
+      title: "You're signed out",
+      message:
+        "This device is showing an empty copy, not your account. Your tasks and lists are safe on the server.",
+      action: "Sign in",
     };
   if (input.storageError)
     return {
@@ -233,7 +247,10 @@ export function RiskBanner(p: { risk: SystemRisk; onAct: () => void }) {
   return (
     <div className="risk-banner" role="alert">
       <AlertTriangle size={17} aria-hidden="true" />
-      <span>{p.risk.message}</span>
+      <span>
+        {p.risk.title && <strong className="risk-banner-title">{p.risk.title}</strong>}
+        {p.risk.message}
+      </span>
       <button onClick={p.onAct}>{p.risk.action}</button>
     </div>
   );

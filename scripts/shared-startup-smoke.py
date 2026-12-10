@@ -128,7 +128,7 @@ with sync_playwright() as pw:
     c.close()
 
     c,p,req,url=setup(browser,pref={'version':1,'mode':'shared','userId':71},user=None)
-    p.goto(url,wait_until='domcontentloaded');p.get_by_role('button',name='Sign in with Manus',exact=True).wait_for()
+    p.goto(url,wait_until='domcontentloaded');p.get_by_role('button',name='Sign in',exact=True).wait_for()
     check(p.locator('.app-shell').count()==0,'expired login holds the guarded screen rather than editable sample work')
     p.set_viewport_size({'width':390,'height':844})
     check(p.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'guarded shared-opening controls fit a phone viewport')
@@ -163,7 +163,7 @@ with sync_playwright() as pw:
     c.close()
 
     c,p,req,url=setup(browser,public=True,user=None)
-    p.goto(url,wait_until='domcontentloaded');p.get_by_role('button',name='Sign in with Manus',exact=True).wait_for();p.wait_for_timeout(200)
+    p.goto(url,wait_until='domcontentloaded');p.get_by_role('button',name='Sign in',exact=True).wait_for();p.wait_for_timeout(200)
     check(p.locator('.app-shell').count()==0,'fresh published login failure remains guarded instead of editable sample work')
     check(not any(path=='workspace' for path,_ in req),'missing published sign-in does not open private server data')
     c.close()

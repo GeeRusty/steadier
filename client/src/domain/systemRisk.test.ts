@@ -34,4 +34,14 @@ describe("system risk banner", () => {
       })
     ).toMatchObject({ kind: "storage", action: "Back up" });
   });
+  it("says Signed out, with Sign in, when an unconnected device copy is empty", () => {
+    const risk = systemRisk({ ...base, cloudActive: false, status: "local" as never, hasData: false, lastExportAt: null, signedOut: true });
+    expect(risk).toMatchObject({ kind: "signedout", title: "You're signed out", action: "Sign in" });
+  });
+
+  it("does not show Signed out when the device copy has data or the space is connected", () => {
+    expect(systemRisk({ ...base, cloudActive: false, status: "local" as never, hasData: true, signedOut: true })).toBeNull();
+    expect(systemRisk({ ...base, hasData: false, signedOut: true })).toBeNull();
+    expect(systemRisk({ ...base, cloudActive: false, status: "local" as never, hasData: false, lastExportAt: null })).toBeNull();
+  });
 });
