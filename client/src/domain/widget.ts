@@ -1,3 +1,4 @@
+import { blocksOf, dayBlocks } from "./blocks";
 /**
  * Home screen widget: a read-only picture of today, built from the same
  * todayPlan() the Today page uses, so the two can never disagree.
@@ -154,6 +155,8 @@ export interface WidgetSnapshot {
   days: WidgetDay[];
   glance: WidgetGlance | null;
   weather: WidgetWeather | null;
+  /** Today's time blocks (Blocks), minutes after midnight; the phone shows the current or next one. */
+  timeBlocks?: { name: string; start: number; end: number }[];
 }
 
 export interface WidgetExtras {
@@ -342,6 +345,7 @@ export function widgetSnapshot(
     days: widgetDays(workspace, tasks, day, plan),
     glance: extras.glance ?? null,
     weather: extras.weather ?? null,
+    timeBlocks: dayBlocks(blocksOf(workspace), day).map(b => ({ name: b.block.name, start: b.start, end: b.end })),
   };
 }
 

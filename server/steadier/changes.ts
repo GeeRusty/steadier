@@ -31,6 +31,12 @@ export type CommitWithBackupInput = {
   updatedAt: Date;
   focusOwnerClientId: string | null;
   backup: { actor: ChangeActor; reason: string };
+  /**
+   * The owner's own small additions from their phone (Blocks notes and cue
+   * events) save like the owner's own edits: without a server snapshot, so
+   * they never push Claude's change backups out of the newest 20.
+   */
+  skipBackup?: boolean;
   /** Recorded in the same transaction as the change. */
   pendingDelete?: NewPendingDelete;
   /** Settles an existing request in the same transaction as the change. */
@@ -110,8 +116,11 @@ export async function applyGuardedChange<T>(
   userId: number,
   actor: ChangeActor,
   plan: (current: Workspace) => ChangePlan<T>,
-  now: () => Date = () => new Date()
+  now: () => Date = () => new Date(),
+  options: { skipBackup?: boolean } = {}
 ): Promise<AppliedChange<T>> {
+  // Only the owner's own phone additions may skip the snapshot; Claude's never do.
+  const skipBackup = options.skipBackup === true && actor === "owner";
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
     const stored = await repository.readWorkspace(userId);
     if (!stored) {
@@ -143,6 +152,7 @@ export async function applyGuardedChange<T>(
         // Server-applied changes never take focus ownership from a device.
         focusOwnerClientId: focus?.running ? stored.focusOwnerClientId : null,
         backup: { actor, reason: planned.summary.slice(0, 500) },
+        ...(skipBackup ? { skipBackup: true } : {}),
         pendingDelete: planned.pendingDelete,
         settlePendingDelete: planned.settlePendingDelete,
       });

@@ -165,6 +165,29 @@ Get there: ☰ › **Front of Mind**, or Projects › Also here › **Front of M
 - Let go (n) at the bottom: the items you let go, each with **Bring back**.
 - Add one with **+** › **Idea** (see Walk: Add an idea).
 
+## Screen: Blocks
+
+Get there: ☰ › **Blocks**, a block cue on the phone, or the Blocks shortcut (hold the Steadier icon). Job: plain time blocks with cues that work with Steadier closed. A block is coming up, on now, or past; it's never done, missed or overdue, and blocks never appear on Today, Needs attention or the Weekly reset's lists.
+- Top: whether the phone's cues are on ("Cues are on, next at 10:50") or why they're off.
+- **Now** card (only while a block is on): its name, time left, "Last time:" (the note you said when that block last stopped), its steps to tick, **10 more** and **Stop now**. No block on: the next one and its last note.
+- Day line: ‹ › moves a day; tap the day's name for today. **Slide the rest** (today, when blocks are still to come): **10 min**, **15 min**, **30 min** or **Start from now** moves every block that hasn't started. Booked tasks stay put; a clash is named. **Undo** is offered.
+- The day: coloured bars in time order, the current one outlined, booked tasks as thin outlines on the right, the red now line. Tap an empty spot to add a block there. Drag a bar to move it; drag its bottom edge to change its length. A repeating block asks **Just today** or **Every time**.
+- **+ Block** opens the block sheet: **Name** (recent names as chips), **Start**, **End**, **Save**. Overlaps are allowed with a warning ("Runs into Rest at 12 pm").
+- **More** (folded): **Repeat** (weekdays), **Colour**, **Icon**, **Cues** (heads-up minutes and its job, **Strength**: **Gentle**, **Normal**, **Tough**; speak cues, time left, vary, cue in quiet hours), steps inside the block, **Linked task** and **Linked project** (one way: finishing a block never changes the task).
+- In the sheet of a block that's on or past today: **Where are you up to?** and **Save note**. **Notes (n)** lists earlier notes with **Clear**. **Skip today** and **Delete** (a block with notes is retired instead, so the notes stay).
+- **Settings** (folded): let Claude and other AIs read block notes (off by default).
+- On the phone, with Steadier closed: Start ("Starting Work. Last time: …", Play again, Slide the rest), the heads-up ("10 minutes left in Work. Start landing.", OK, 10 more), Stop and think ("Work's finished. Where are you up to?", Say it, Type it, Skip; one repeat after 5 minutes, then a silent way back on the lock screen: Slide the rest, Keep going, Finished). A countdown shows on the lock screen while a block is on, with Stop now. Back-to-back blocks: Start follows once the note is saved or skipped, or 2 minutes after Stop.
+
+### Walk: Add a block
+- Step 1. Open ☰ › Blocks. You should see the day.
+- Step 2. Tap an empty spot at the time you want. The block sheet opens with Start and End filled in.
+- Step 3. Tap a name chip or type one, then **Save**. The bar appears; the phone picks up its cues within 15 minutes (straight away when you saved on the phone).
+
+### Walk: Hear where you were
+- Step 1. When a block ends, the phone says "Work's finished. Where are you up to?". Tap Say it and say one line.
+- Step 2. It's read back and saves after 5 seconds (Redo to say it again).
+- Step 3. Next time Work starts, the phone says "Starting Work. Last time: …".
+
 ## Screen: Still right?
 
 Job: quick checks that tasks are still right, and tasks with no home yet.

@@ -1,3 +1,4 @@
+import { BLOCKS_INFO } from "../../domain/blocks";
 import { FRONT_OF_MIND_INFO } from "../../domain/frontOfMind";
 import { ASSETS_INFO } from "../../domain/assets";
 import React from "react";
@@ -14,6 +15,7 @@ export const PAGE_PURPOSE_CORE_VIEWS = [
 export const SPECIALIST_PAGE_PURPOSES: Partial<Record<View, string>> = {
   sort: "One minute a day: set up faded tasks one card at a time. Light Action, Place and First step; skip anything you're unsure about.",
   ideas: FRONT_OF_MIND_INFO,
+  blocks: BLOCKS_INFO,
   review: "Quick maintenance for work due a Still right? check or with no home yet. Weekly reset is the separate full decision process.",
   waiting: "Track work waiting on a person or dependency, and decide when to return to it.",
   progress: "Look back at completed work and recent movement; this is history, not the active backlog.",

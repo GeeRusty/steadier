@@ -1,4 +1,5 @@
 import type { ProjectTemplate } from "./projectTemplates";
+import type { BlocksStore } from "./blocks";
 import type { ItemLink } from "./links";
 import type { PlanningSettings, ProjectSchedule, TaskSchedule } from "./time";
 import type { Imperative, ProjectCompass, TaskCompass } from "./compass";
@@ -63,7 +64,8 @@ export type View =
   | "invoices"
   | "sort"
   | "ideas"
-  | "linkcheck";
+  | "linkcheck"
+  | "blocks";
 export type LifeRole = "direction" | "support";
 export type LifePattern = "timely" | "sustained";
 export type LabelSource = "unclassified" | "suggested" | "confirmed";
@@ -419,6 +421,8 @@ export interface Workspace {
   invoices?: InvoiceRecord[];
   /** Saved project templates (29 Nov 2026); absent until the first one. */
   projectTemplates?: ProjectTemplate[];
+  /** Time blocks, their day changes, "where I was" notes and cue events (2026-12-24); absent until the first block. */
+  blocks?: BlocksStore;
 }
 
 export interface SiteCard {

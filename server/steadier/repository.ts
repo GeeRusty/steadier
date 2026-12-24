@@ -439,38 +439,40 @@ export class DrizzleSteadierRepository
           JSON.parse(current.workspaceJson)
         );
 
-        await transaction.insert(steadierWorkspaceBackups).values({
-          ownerId: current.ownerId,
-          sourceRevision: current.revision,
-          workspaceJson: current.workspaceJson,
-          timeZone: STEADIER_TIME_ZONE,
-          actor: input.backup.actor,
-          reason: input.backup.reason.slice(0, 500),
-          taskCount: currentWorkspace.tasks.length,
-          projectCount: currentWorkspace.projects.length,
-          createdAt: input.updatedAt,
-        });
-        const keep = await transaction
-          .select({ id: steadierWorkspaceBackups.id })
-          .from(steadierWorkspaceBackups)
-          .where(eq(steadierWorkspaceBackups.ownerId, input.userId))
-          .orderBy(desc(steadierWorkspaceBackups.id))
-          .limit(BACKUP_LIMIT);
-        const all = await transaction
-          .select({ id: steadierWorkspaceBackups.id })
-          .from(steadierWorkspaceBackups)
-          .where(eq(steadierWorkspaceBackups.ownerId, input.userId));
-        const keepIds = new Set(keep.map(row => row.id));
-        const prune = all.map(row => row.id).filter(id => !keepIds.has(id));
-        if (prune.length > 0) {
-          await transaction
-            .delete(steadierWorkspaceBackups)
-            .where(
-              and(
-                eq(steadierWorkspaceBackups.ownerId, input.userId),
-                inArray(steadierWorkspaceBackups.id, prune)
-              )
-            );
+        if (!input.skipBackup) {
+          await transaction.insert(steadierWorkspaceBackups).values({
+            ownerId: current.ownerId,
+            sourceRevision: current.revision,
+            workspaceJson: current.workspaceJson,
+            timeZone: STEADIER_TIME_ZONE,
+            actor: input.backup.actor,
+            reason: input.backup.reason.slice(0, 500),
+            taskCount: currentWorkspace.tasks.length,
+            projectCount: currentWorkspace.projects.length,
+            createdAt: input.updatedAt,
+          });
+          const keep = await transaction
+            .select({ id: steadierWorkspaceBackups.id })
+            .from(steadierWorkspaceBackups)
+            .where(eq(steadierWorkspaceBackups.ownerId, input.userId))
+            .orderBy(desc(steadierWorkspaceBackups.id))
+            .limit(BACKUP_LIMIT);
+          const all = await transaction
+            .select({ id: steadierWorkspaceBackups.id })
+            .from(steadierWorkspaceBackups)
+            .where(eq(steadierWorkspaceBackups.ownerId, input.userId));
+          const keepIds = new Set(keep.map(row => row.id));
+          const prune = all.map(row => row.id).filter(id => !keepIds.has(id));
+          if (prune.length > 0) {
+            await transaction
+              .delete(steadierWorkspaceBackups)
+              .where(
+                and(
+                  eq(steadierWorkspaceBackups.ownerId, input.userId),
+                  inArray(steadierWorkspaceBackups.id, prune)
+                )
+              );
+          }
         }
 
         if (input.pendingDelete) {

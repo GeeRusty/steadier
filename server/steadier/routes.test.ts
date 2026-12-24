@@ -560,6 +560,21 @@ describe("Home screen widget key", () => {
     expect((await fetch(`${baseUrl}/api/widget/places`, { headers: mic })).status).toBe(401);
     expect((await fetch(`${baseUrl}/api/compass/context`, { headers: mic })).status).toBe(401);
 
+    // Blocks: the read key reads the cues; only the mic's key may send notes back, and junk is refused.
+    const blocks = await fetch(`${baseUrl}/api/widget/blocks`, { headers: bearer });
+    expect(blocks.status).toBe(200);
+    expect(blocks.headers.get("cache-control")).toContain("no-store");
+    const blocksBody = await blocks.json();
+    expect(blocksBody.version).toBe(1);
+    expect(Array.isArray(blocksBody.cues)).toBe(true);
+    expect((await fetch(`${baseUrl}/api/widget/blocks`)).status).toBe(401);
+    expect((await fetch(`${baseUrl}/api/widget/blocks`, { headers: mic })).status).toBe(401);
+    const json = { "content-type": "application/json" };
+    expect((await fetch(`${baseUrl}/api/widget/blocks/sync`, { method: "POST", headers: { ...bearer, ...json }, body: "{}" })).status).toBe(401);
+    expect(
+      (await fetch(`${baseUrl}/api/widget/blocks/sync`, { method: "POST", headers: { ...mic, ...json }, body: JSON.stringify({ notes: [{ id: "x" }] }) })).status
+    ).toBe(400);
+
     // Not a connector key: Compass context and MCP refuse it.
     expect((await fetch(`${baseUrl}/api/compass/context`, { headers: bearer })).status).toBe(401);
     // Not listed among connector keys.

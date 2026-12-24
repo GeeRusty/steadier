@@ -1,4 +1,5 @@
 import { slippedAgainUntouched } from "../../domain/todayPlan";
+import { blocksOf, weekCueWords, weekNotes } from "../../domain/blocks";
 import { upkeepDue } from "../../domain/assets";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -656,6 +657,7 @@ export default function WeeklyReviewFlow({
             </ul>
           </section>
         )}
+        <BlockNotesLine workspace={workspace} today={clock.date} />
       </>
     );
   } else if (step === "No home yet") {
@@ -934,5 +936,27 @@ export default function WeeklyReviewFlow({
         )}
       </div>
     </section>
+  );
+}
+
+/** Blocks: one folded line of this week's notes. Notes and answered cues only; no score, streak or misses. */
+function BlockNotesLine({ workspace, today }: { workspace: Workspace; today: string }) {
+  const store = blocksOf(workspace);
+  const notes = weekNotes(store, today);
+  if (!notes.length) return null;
+  const cues = weekCueWords(store, today);
+  return (
+    <details className="bk-more">
+      <summary>Block notes this week</summary>
+      <ul className="bk-notes">
+        {notes.map((n, i) => (
+          <li key={i}>
+            <span className="bk-muted">{n.block} · {n.date.slice(8)}/{n.date.slice(5, 7)}</span>
+            <span>{n.text}</span>
+          </li>
+        ))}
+      </ul>
+      {cues && <p className="small muted">{cues}</p>}
+    </details>
   );
 }

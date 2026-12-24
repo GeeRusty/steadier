@@ -7,7 +7,7 @@ export const PAGE_NAVIGATION_SECTIONS: readonly {
 }[] = [
   {
     title: "Start here",
-    ids: ["attention", "all", "sort", "ideas", "calendar", "review", "weekly"],
+    ids: ["attention", "all", "sort", "ideas", "blocks", "calendar", "review", "weekly"],
   },
   {
     title: "Imperatives",

@@ -6,6 +6,7 @@ import { actNowCount, tidyUpCount } from "../../client/src/domain/todayTop";
 import { reviewStatus } from "../../client/src/domain/review";
 import { readWeather, roundPoint, type WeatherReader } from "./weather";
 import { widgetSnapshot } from "../../client/src/domain/widget";
+import { applyPhoneSync, blocksSnapshot, parsePhoneSync, type PhoneSync } from "../../client/src/domain/blocks";
 import { placesSnapshot } from "../../client/src/domain/places";
 import { notificationSettings, placeRemindersOn } from "../../client/src/domain/notifications";
 import { adelaideClock } from "../../client/src/domain/time";
@@ -522,6 +523,63 @@ export function registerSteadierRoutes(
       response
         .status(200)
         .json(placesSnapshot(workspace, notificationSettings(workspace).quietHours, placeRemindersOn(workspace)));
+    })
+  );
+
+  // ---- Blocks (2026-12-24): the Android app turns these into alarms ----
+  const widgetUser = async (request: Request, accept: "widget" | "widget-voice"): Promise<number> => {
+    try {
+      return (await authenticateCompassToken(repository, request.get("authorization"), new Date(), accept)).userId;
+    } catch (error) {
+      if (error instanceof Error && error.name === "CompassAuthenticationError")
+        throw new HttpError(401, { code: "UNAUTHORIZED", message: "Reconnect the widget in Steadier: Backups & trial." });
+      throw error;
+    }
+  };
+
+  /** Blocks and their cues for the next 48 hours. Widget key only; reads, never writes. */
+  app.get(
+    "/api/widget/blocks",
+    asyncRoute(async (request, response) => {
+      response.set("Cache-Control", "private, no-store");
+      const userId = await widgetUser(request, "widget");
+      const record = await cloudRecordForUser(repository, userId);
+      response.status(200).json(blocksSnapshot(record.workspace, new Date()));
+    })
+  );
+
+  /**
+   * What the phone saved: "where I was" notes, cue responses, Slide/10 more/
+   * Stop now taps and whether its cues are on. The mic's key only (the
+   * owner's own voice), and each note lands once however often it's sent.
+   * No server snapshot: these are the owner's own small additions.
+   */
+  app.post(
+    "/api/widget/blocks/sync",
+    asyncRoute(async (request, response) => {
+      response.set("Cache-Control", "private, no-store");
+      const userId = await widgetUser(request, "widget-voice");
+      let sync: PhoneSync;
+      try {
+        sync = parsePhoneSync(request.body);
+      } catch (error) {
+        throw new HttpError(400, { code: "INVALID_REQUEST", message: error instanceof Error ? error.message : "Not valid." });
+      }
+      const now = new Date();
+      const today = adelaideDate(now);
+      const applied = await applyGuardedChange(
+        requireChanges(),
+        userId,
+        "owner",
+        current => {
+          const result = applyPhoneSync(current, sync, now, today);
+          return { workspace: result.workspace, summary: `Blocks: ${result.notes} note${result.notes === 1 ? "" : "s"} from the phone`, result: result.notes };
+        },
+        () => now,
+        { skipBackup: true }
+      );
+      const record = await cloudRecordForUser(repository, userId);
+      response.status(200).json({ ok: true, notes: applied.result, snapshot: blocksSnapshot(record.workspace, now) });
     })
   );
 

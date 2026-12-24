@@ -120,6 +120,7 @@ import {
   CircleDot,
   ListTodo,
   Lightbulb,
+  Timer,
   Link2,
   Shuffle,
   RefreshCw,
@@ -265,6 +266,7 @@ import PageNavigation from "../components/steadier/PageNavigation";
 import TaskCard, { type CardChange } from "../components/steadier/TaskCard";
 import { DatedTodayCard, SortView } from "../components/steadier/SetupViews";
 import FrontOfMindView from "../components/steadier/FrontOfMindView";
+import BlocksView from "../components/steadier/BlocksView";
 import { addFrontOfMind, FRONT_OF_MIND_INFO_MORE, FRONT_OF_MIND_PROMISE, markBecameTask, newFrontOfMindId } from "../domain/frontOfMind";
 import type { FrontOfMindItem } from "../domain/types";
 import {
@@ -278,6 +280,7 @@ const nav: { id: View; title: string; Icon: typeof CircleDot }[] = [
   { id: "all", title: "All work", Icon: ListTodo },
   { id: "sort", title: "Not set up", Icon: Shuffle },
   { id: "ideas", title: "Front of Mind", Icon: Lightbulb },
+  { id: "blocks", title: "Blocks", Icon: Timer },
   { id: "calendar", title: "Calendar", Icon: CalendarDays },
   { id: "review", title: "Still right? · No home yet", Icon: RefreshCw },
   { id: "near", title: "Near me", Icon: MapPin },
@@ -517,12 +520,14 @@ export default function Home() {
     setSharePhoto(null);
     setPendingShare(null);
   };
+  // Block cues and the "Blocks" shortcut open /?open=blocks.
+  const [openBlocks] = useState(() => new URLSearchParams(window.location.search).get("open") === "blocks");
   const [view, setView] = useState<View>(
-    openBoard ? "calendar" : linkNoteId ? "journal" : linkNearPlace !== null ? "near" : "attention"
+    openBoard ? "calendar" : openBlocks ? "blocks" : linkNoteId ? "journal" : linkNearPlace !== null ? "near" : "attention"
   );
   useEffect(() => {
     const open = new URLSearchParams(window.location.search).get("open");
-    if (!openBoard && !widgetTaskId && open !== "note" && open !== "near") return;
+    if (!openBoard && !openBlocks && !widgetTaskId && open !== "note" && open !== "near") return;
     const url = new URL(window.location.href);
     url.searchParams.delete("open");
     url.searchParams.delete("id");
@@ -576,6 +581,7 @@ export default function Home() {
   } | null>(null);
   const assetsReadRef = useRef<(() => string) | null>(null);
   const fomReadRef = useRef<(() => string) | null>(null);
+  const blocksReadRef = useRef<(() => string) | null>(null);
   /** The Front of Mind item a task draft came from; it leaves the list once the task is saved. */
   const [captureFomSource, setCaptureFomSource] = useState<string | null>(null);
   const [assetFocus, setAssetFocus] = useState<AssetFocus | null>(null);
@@ -651,8 +657,8 @@ export default function Home() {
     setEditing(null);
     setTaskPanelMode("view");
   };
-  const v2Screen = view === "calendar" || view === "attention" || view === "all" || view === "projects" || view === "review" || view === "weekly" || view === "shopping" || view === "assets" || view === "work" || view === "ideas" || view === "imperatives" || view === "linkcheck" || view === "compass-directory";
-  const v2Page = view === "calendar" ? "calendar" : view === "all" || view === "projects" ? "all" : view === "review" || view === "weekly" || view === "shopping" || view === "assets" || view === "work" || view === "ideas" || view === "imperatives" || view === "linkcheck" || view === "compass-directory" ? "plain" : "today";
+  const v2Screen = view === "calendar" || view === "attention" || view === "all" || view === "projects" || view === "review" || view === "weekly" || view === "shopping" || view === "assets" || view === "work" || view === "ideas" || view === "imperatives" || view === "linkcheck" || view === "compass-directory" || view === "blocks";
+  const v2Page = view === "calendar" ? "calendar" : view === "all" || view === "projects" ? "all" : view === "review" || view === "weekly" || view === "shopping" || view === "assets" || view === "work" || view === "ideas" || view === "imperatives" || view === "linkcheck" || view === "compass-directory" || view === "blocks" ? "plain" : "today";
   const changeAppearance = (next: Appearance) => {
     setAppearance(next);
     persistAppearance(next);
@@ -2299,6 +2305,11 @@ export default function Home() {
       else weeklyReadRef.current?.();
       return;
     }
+    if (view === "blocks") {
+      const text = blocksReadRef.current?.();
+      if (text) readOutLoud(text);
+      return;
+    }
     if (view === "ideas") {
       const text = fomReadRef.current?.();
       if (text) readOutLoud(text);
@@ -2616,7 +2627,7 @@ export default function Home() {
                     />
                     <div className="v2-topbar-center" aria-live="polite">
                       <strong className="v2-page-title">
-                        {view === "calendar" ? "Calendar" : view === "all" ? "All work" : view === "projects" ? "Projects" : view === "review" ? "Still right? · No home yet" : view === "weekly" ? "Weekly reset" : view === "shopping" ? "Lists" : view === "assets" ? "Assets & Upkeep" : view === "work" ? "Work" : view === "ideas" ? "Front of Mind" : view === "imperatives" ? "Imperatives" : view === "linkcheck" ? "Not linked up" : view === "compass-directory" ? "Pillars & Goals" : "Today"}
+                        {view === "calendar" ? "Calendar" : view === "all" ? "All work" : view === "projects" ? "Projects" : view === "review" ? "Still right? · No home yet" : view === "weekly" ? "Weekly reset" : view === "shopping" ? "Lists" : view === "assets" ? "Assets & Upkeep" : view === "work" ? "Work" : view === "ideas" ? "Front of Mind" : view === "imperatives" ? "Imperatives" : view === "linkcheck" ? "Not linked up" : view === "compass-directory" ? "Pillars & Goals" : view === "blocks" ? "Blocks" : "Today"}
                       </strong>
                       <span className={`v2-sync-status ${topbarConnectionTone}`}>
                         <span>{topbarDate}</span><span aria-hidden="true"> · </span><i aria-hidden="true" />
@@ -3292,6 +3303,19 @@ export default function Home() {
                     readOnly={store.readOnly}
                     onMutate={store.mutate}
                     onOpenProject={openProjectById}
+                  />
+                ) : view === "blocks" ? (
+                  <BlocksView
+                    workspace={store.workspace}
+                    tasks={tasks}
+                    readOnly={store.readOnly}
+                    onMutate={update => {
+                      if (!allowed()) return false;
+                      const accepted = store.mutate(update);
+                      if (!accepted) toast.error("That was not saved. Check sync and try again.");
+                      return accepted;
+                    }}
+                    readRef={blocksReadRef}
                   />
                 ) : view === "ideas" ? (
                   <FrontOfMindView

@@ -33,6 +33,7 @@ import {
 } from "./people";
 import { credentialRenewalsField } from "./credentialRenewals";
 import { validateProjectTemplates, type ProjectTemplate } from "./projectTemplates";
+import { pruneBlockLinks, validateBlocks, type BlocksStore } from "./blocks";
 import {
   invoiceSettingsField,
   invoicesField,
@@ -1670,6 +1671,7 @@ function validateV2Workspace(value: JsonRecord): Workspace {
     "invoices",
     "nextThing",
     "projectTemplates",
+    "blocks",
   ] as const;
   const allowedKeys = new Set<string>([...WORKSPACE_KEYS, ...optionalKeys]);
   const hasKey = (key: string) =>
@@ -1798,6 +1800,14 @@ function validateV2Workspace(value: JsonRecord): Workspace {
       fail(error instanceof Error ? error.message : "projectTemplates is not valid.");
     }
   }
+  let blocks: BlocksStore | undefined;
+  if (hasKey("blocks")) {
+    try {
+      blocks = validateBlocks(value.blocks);
+    } catch (error) {
+      fail(error instanceof Error ? error.message : "blocks is not valid.");
+    }
+  }
   validateInvoiceSequence(invoiceSettings, invoices);
   assertUniqueAndAcyclic(tasks, []);
 
@@ -1815,7 +1825,7 @@ function validateV2Workspace(value: JsonRecord): Workspace {
   }
 
   // Front of Mind replaced the Ideas shelf (2026-11-14): ideas move over once.
-  return pruneFrontOfMindLinks(moveIdeasToFrontOfMind(pruneListLinks(pruneAssetLinks(
+  return pruneBlockLinks(pruneFrontOfMindLinks(moveIdeasToFrontOfMind(pruneListLinks(pruneAssetLinks(
     prunePlaceLinks(
       pruneGoalLinks(
         pruneImperativeLinks({
@@ -1859,10 +1869,11 @@ function validateV2Workspace(value: JsonRecord): Workspace {
           ...(hasInvoiceSettings ? { invoiceSettings } : {}),
           ...(hasInvoices ? { invoices } : {}),
           ...(projectTemplates ? { projectTemplates } : {}),
+          ...(blocks ? { blocks } : {}),
         })
       )
     )
-  ))));
+  )))));
 }
 
 /**

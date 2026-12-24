@@ -1,3 +1,4 @@
+import { blocksForAI } from "../../client/src/domain/blocks";
 import type { CloudRecord } from "../../shared/cloud";
 import { frontOfMindForContext } from "../../client/src/domain/frontOfMind";
 import { placeWhenOf, ringsOn } from "../../client/src/domain/places";
@@ -109,6 +110,10 @@ export function presentWorkspace(workspace: Workspace): Workspace {
   delete connectorSafeWorkspace.invoices;
   delete connectorSafeWorkspace.keepPhotoLocation;
   delete connectorSafeWorkspace.notifications;
+  // Blocks: names and times only; "where I was" notes stay private unless shared.
+  const blocks = blocksForAI(workspace.blocks);
+  if (blocks) connectorSafeWorkspace.blocks = blocks;
+  else delete connectorSafeWorkspace.blocks;
   return {
     ...connectorSafeWorkspace,
     tasks: workspace.tasks.map(task => presentTask(task, workspace.places)),

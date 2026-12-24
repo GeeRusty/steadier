@@ -295,6 +295,8 @@ final class WidgetRenderer {
         List<String> glance = new ArrayList<>();
         long age = nowMs - store.fetchedAt();
         if (age > STALE_NOTE_MS) glance.add("As of " + clock(minuteOfDay(store.fetchedAt())));
+        String blockLine = blockLine(snap, minuteOfDay(nowMs));
+        if (blockLine != null) glance.add(blockLine);
         JSONObject g = snap.optJSONObject("glance");
         String tidy = null;
         if (g != null) {
@@ -319,6 +321,23 @@ final class WidgetRenderer {
         }
         views.setTextViewText(R.id.glance, row);
         return views;
+    }
+
+    /** Blocks: "Work till 12pm" while one is on (the one that started last), else "Next: Rest 12pm". */
+    static String blockLine(JSONObject snap, int minute) {
+        JSONArray list = snap.optJSONArray("timeBlocks");
+        if (list == null || list.length() == 0) return null;
+        JSONObject current = null, next = null;
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject b = list.optJSONObject(i);
+            if (b == null) continue;
+            int start = b.optInt("start"), end = b.optInt("end");
+            if (start <= minute && minute < end && (current == null || start >= current.optInt("start"))) current = b;
+            if (start > minute && (next == null || start < next.optInt("start"))) next = b;
+        }
+        if (current != null) return current.optString("name") + " till " + clock(current.optInt("end") % 1440);
+        if (next != null) return "Next: " + next.optString("name") + " " + clock(next.optInt("start"));
+        return null;
     }
 
     static int clampCentre(List<Entry> list, int index) {

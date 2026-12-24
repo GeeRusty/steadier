@@ -32,6 +32,8 @@ public class PairActivity extends Activity {
                 new WidgetStore(this).saveKeys(key, voiceKey);
                 DayWidgetProvider.redraw(getApplicationContext(), System.currentTimeMillis());
                 DayWidgetProvider.fetchSoon(getApplicationContext(), 1_000L);
+                // Blocks: start picking up cues with this key.
+                com.geerusty.steadier.blocks.CueReceiver.refreshAsync(getApplicationContext());
                 Toast.makeText(this, "Widget connected", Toast.LENGTH_SHORT).show();
                 finish();
             })

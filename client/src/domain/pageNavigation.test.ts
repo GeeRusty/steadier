@@ -40,7 +40,8 @@ describe("full page navigation groups", () => {
   it("puts daily, work and weekly-review routes first", () => {
     expect(PAGE_NAVIGATION_SECTIONS[0]).toEqual({
       title: "Start here",
-      ids: ["attention", "all", "sort", "ideas", "calendar", "review", "weekly"],
+      ids: ["attention", "all", "sort", "ideas",
+        "blocks", "calendar", "review", "weekly"],
     });
     expect(PAGE_NAVIGATION_SECTIONS[1].title).toBe("Imperatives");
   });

@@ -29,6 +29,9 @@ const BUILT_LABELS = new Set([
   "+ Area", // "+ {Area|Room}" on a place
   "All clients (n)", // "All clients ({count})" on Work
   "Client places are in Work (n) ›", // "… ({count}) ›" on Assets & Upkeep
+  "30 min", // "{by} min" on Blocks' Slide the rest
+  "Notes (n)", // "Notes ({count})" in a block's sheet
+  "Skip today", // "Skip {today|this day}" in a block's sheet
 ]);
 
 function appSource(): string {

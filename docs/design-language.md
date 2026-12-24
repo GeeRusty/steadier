@@ -173,6 +173,12 @@ No other colours carry meaning.
 
 - Only a task's own reminders and leave by; never Needs attention, Upkeep or reviews (17 Nov). Each kind has its own switch; quiet hours drop, never hold. Settings in ⋮ › Notifications on every page. Encrypted web push; the in-app chime takes a reminder when Steadier is on screen.
 
+## Blocks (24 Dec 2026)
+- Job: time, with cues that work with Steadier closed, and the "where I was" note carried to the next start. Opens on its own page; adds nothing to Today.
+- A block is coming up, on now, or past. No done, slipped, overdue, missed, score, streak or count of misses, anywhere (the weekly line shows notes and which cues got an answer, as words).
+- Block colours are name labels only: six muted tints with no green or red, so the three meaning colours stay free. Booked tasks are thin grey outlines beside the blocks; the now line is red.
+- Only blocks slide; booked tasks stay and a clash is named. Undo is offered. Notes stay private from AI unless the owner switches sharing on.
+
 ## Retired pages
 
 - Evidence Feed and Site Cards are off the menu since 17 Nov (`RETIRED_VIEWS` in `domain/pageNavigation.ts`). Their screens, code and data are kept; taking an id out of that list brings the page back.

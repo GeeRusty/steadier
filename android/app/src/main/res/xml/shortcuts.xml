@@ -13,4 +13,16 @@
             android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
             android:data="https://steadier.31-97-110-46.sslip.io/voice" />
     </shortcut>
+    <shortcut
+        android:shortcutId="blocks"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/blocks_short"
+        android:shortcutLongLabel="@string/blocks_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.geerusty.steadier"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:data="https://steadier.31-97-110-46.sslip.io/?open=blocks" />
+    </shortcut>
 </shortcuts>
