@@ -62,6 +62,14 @@ final class CueScheduler {
 
     /** Cancels every cue set before and sets the current ones. Returns the next cue time, or 0. */
     static long reschedule(Context context) {
+        try {
+            return setAlarms(context);
+        } finally {
+            DayCard.update(context);
+        }
+    }
+
+    private static long setAlarms(Context context) {
         BlockStore store = new BlockStore(context);
         AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (alarms == null) return 0;

@@ -34,6 +34,8 @@ final class CueNotify {
     static final String CH_ALT = "blocks_alt";
     static final String CH_QUIET = "blocks_quiet";
     static final String CH_TOUGH = "blocks_tough";
+    static final String CH_DAY = "blocks_day";
+    static final String CH_DONE = "blocks_done";
     static final String KEY_TYPED = "typed";
 
     static final String ACT_OK = "com.geerusty.steadier.blocks.OK";
@@ -45,6 +47,7 @@ final class CueNotify {
     static final String ACT_STOPNOW = "com.geerusty.steadier.blocks.STOPNOW";
     static final String ACT_REPLAY = "com.geerusty.steadier.blocks.REPLAY";
     static final String ACT_UNDO_SLIDE = "com.geerusty.steadier.blocks.UNDO_SLIDE";
+    static final String ACT_DONE = "com.geerusty.steadier.blocks.DONE";
 
     static int blockId(String blockId) { return ("block:" + blockId).hashCode(); }
     static int sideId(String blockId) { return ("side:" + blockId).hashCode(); }
@@ -60,7 +63,17 @@ final class CueNotify {
     static void ensureChannels(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        if (nm == null || nm.getNotificationChannel(CH_TOUGH) != null) return;
+        if (nm == null) return;
+        if (nm.getNotificationChannel(CH_DAY) == null) {
+            // Default importance so it shows on the lock screen, but no sound and no buzz.
+            nm.createNotificationChannel(channel(CH_DAY, "Block day card", "Now, next and the rest of today on the lock screen. Silent.", NotificationManager.IMPORTANCE_DEFAULT, null, null, null));
+        }
+        if (nm.getNotificationChannel(CH_DONE) == null) {
+            Uri chime = Uri.parse("android.resource://" + c.getPackageName() + "/" + R.raw.done_chime);
+            AudioAttributes event = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+            nm.createNotificationChannel(channel(CH_DONE, "Block done", "The chime and your reward when you tap Done.", NotificationManager.IMPORTANCE_HIGH, chime, event, new long[] {0, 60, 90, 60}));
+        }
+        if (nm.getNotificationChannel(CH_TOUGH) != null) return;
         Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
         AudioAttributes attrs = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
         nm.createNotificationChannel(channel(CH_START, "Block start", "Starting a block, with the note from last time.", NotificationManager.IMPORTANCE_HIGH, sound, attrs, new long[] {0, 400, 150, 400}));
@@ -108,6 +121,7 @@ final class CueNotify {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, channel) : new Notification.Builder(c);
         if (Build.VERSION.SDK_INT < 26) {
             if (CH_QUIET.equals(channel)) b.setPriority(Notification.PRIORITY_LOW);
+            else if (CH_DAY.equals(channel)) b.setPriority(Notification.PRIORITY_DEFAULT);
             else b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
         }
         return b.setSmallIcon(R.drawable.ic_block).setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PUBLIC);
@@ -135,7 +149,7 @@ final class CueNotify {
         return PendingIntent.getActivity(c, CueScheduler.code(cls.getSimpleName() + mode + "|" + cue.optString("id")), i, flags);
     }
 
-    private static Notification.Action act(String label, PendingIntent pi) {
+    static Notification.Action act(String label, PendingIntent pi) {
         return new Notification.Action.Builder(null, label, pi).build();
     }
 
@@ -144,7 +158,7 @@ final class CueNotify {
         return joined.isEmpty() ? text : text + " Also now: " + joined + ".";
     }
 
-    /** Start: an ongoing notification with the countdown to the block's end (the lock-screen countdown). */
+    /** Start: the cue, with last time's note. Gone at the block's end. */
     static Notification start(Context c, JSONObject cue, String text, boolean alert) {
         String name = cue.optString("title");
         long end = cue.optLong("endAt");
@@ -152,17 +166,13 @@ final class CueNotify {
             .setContentTitle(name + " · till " + BlockStore.clock(end))
             .setContentText(withJoined(cue, text))
             .setStyle(new Notification.BigTextStyle().bigText(withJoined(cue, text)))
-            .setOngoing(true)
             .setOnlyAlertOnce(!alert)
             .setContentIntent(openBlocks(c))
             .addAction(act("Play again", action(c, ACT_REPLAY, cue)))
             .addAction(act("Slide the rest", activity(c, SlideActivity.class, "slide", cue)))
             .addAction(act("Stop now", action(c, ACT_STOPNOW, cue)));
-        if (end > System.currentTimeMillis()) {
-            b.setWhen(end).setShowWhen(true).setUsesChronometer(true);
-            if (Build.VERSION.SDK_INT >= 24) b.setChronometerCountDown(true);
-            if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(Math.max(60_000L, end - System.currentTimeMillis() + 60_000L));
-        }
+        // The day card carries the countdown; this card is the cue and last time's note.
+        if (end > System.currentTimeMillis() && Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(Math.max(60_000L, end - System.currentTimeMillis() + 60_000L));
         return b.build();
     }
 
@@ -190,14 +200,18 @@ final class CueNotify {
     }
 
     /** Stop and think: Say it (one tap), Type it (right in the notification), Skip (asks nothing further). */
-    static Notification stop(Context c, JSONObject cue, boolean again, boolean alert) {
+    static Notification.Action typeIt(Context c, JSONObject cue) {
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
         Intent typed = new Intent(c, CueReceiver.class).setAction(ACT_TYPED)
             .putExtra("cue", cue.optString("id")).putExtra("block", cue.optString("blockId")).putExtra("date", cue.optString("date"));
         PendingIntent typedPi = PendingIntent.getBroadcast(c, CueScheduler.code("typed|" + cue.optString("id")), typed, flags);
-        Notification.Action typeIt = new Notification.Action.Builder(null, "Type it", typedPi)
+        return new Notification.Action.Builder(null, "Type it", typedPi)
             .addRemoteInput(new RemoteInput.Builder(KEY_TYPED).setLabel("Where are you up to?").build())
             .build();
+    }
+
+    /** Stop and think: Done (chime and reward, then the note), Say it (one tap), Skip (asks nothing further). Type it is on the Done card and the Say it screen. */
+    static Notification stop(Context c, JSONObject cue, boolean again, boolean alert) {
         String text = withJoined(cue, cue.optString("text"));
         Notification.Builder b = builder(c, alert ? channelFor(cue, "stop") : CH_QUIET)
             .setContentTitle(again ? cue.optString("title") + " · still there?" : cue.optString("title"))
@@ -206,8 +220,8 @@ final class CueNotify {
             .setAutoCancel(false)
             .setOnlyAlertOnce(!alert)
             .setContentIntent(activity(c, NoteActivity.class, "say", cue))
+            .addAction(act("Done ✓", action(c, ACT_DONE, cue)))
             .addAction(act("Say it", activity(c, NoteActivity.class, "say", cue)))
-            .addAction(typeIt)
             .addAction(act("Skip", action(c, ACT_SKIP, cue)));
         if ("tough".equals(cue.optString("strength")) && alert) addFullScreen(c, b, cue, "stop");
         return b.build();
@@ -224,7 +238,26 @@ final class CueNotify {
             .setContentIntent(openBlocks(c))
             .addAction(act("Slide the rest", activity(c, SlideActivity.class, "slide", cue)))
             .addAction(act("Keep going", action(c, ACT_KEEP, cue)))
-            .addAction(act("Finished", action(c, ACT_FINISHED, cue)))
+            .addAction(act("Done ✓", action(c, ACT_DONE, cue)))
+            .build();
+    }
+
+    /** Done: the chime, what you did, your reward; then where you're up to. */
+    static Notification done(Context c, JSONObject cue, String name, int minutes, String reward) {
+        String time = BlockStore.doneText(name, minutes, null).replace(name + " done. ", "");
+        StringBuilder big = new StringBuilder(time);
+        if (reward != null) big.append("\nYour reward: ").append(reward);
+        big.append("\nWhere are you up to?");
+        return builder(c, CH_DONE)
+            .setContentTitle("✓ " + name + " done")
+            .setContentText(reward != null ? "Your reward: " + reward : time)
+            .setStyle(new Notification.BigTextStyle().bigText(big.toString()))
+            .setAutoCancel(false)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(activity(c, NoteActivity.class, "say", cue))
+            .addAction(act("Say it", activity(c, NoteActivity.class, "say", cue)))
+            .addAction(typeIt(c, cue))
+            .addAction(act("Skip", action(c, ACT_SKIP, cue)))
             .build();
     }
 

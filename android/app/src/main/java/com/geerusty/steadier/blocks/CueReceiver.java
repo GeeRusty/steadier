@@ -104,6 +104,12 @@ public class CueReceiver extends BroadcastReceiver {
                 CueNotify.plain(app, CueNotify.blockId(blockId), "Saved for next time", text, null);
                 return;
             }
+            case CueNotify.ACT_DONE:
+                CueService.start(app, CueService.JOB_DONE, cueId, blockId, date);
+                return;
+            case DayCard.ACTION_TICK:
+                DayCard.update(app);
+                return;
             case CueNotify.ACT_UNDO_SLIDE: {
                 int shift = intent.getIntExtra("shift", 0);
                 if (shift == 0) return;

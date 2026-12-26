@@ -13314,6 +13314,14 @@ a.nav-item { text-decoration: none; }
 .bk-now-left { font-size: 15px; font-variant-numeric: tabular-nums; }
 .bk-progress { height: 6px; border-radius: 3px; background: rgba(0,0,0,.08); overflow: hidden; }
 .bk-progress span { display: block; height: 100%; background: var(--bk-edge); }
+.bk-done { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; color: var(--tp-strong); animation: bk-done-in .35s ease-out; }
+.bk-done p { margin: 0; }
+.bk-done-top { display: flex; align-items: center; gap: 10px; width: 100%; }
+.bk-done-name { font-size: 18px; font-weight: 600; flex: 1 1 auto; }
+.bk-reward { font-size: 16px; font-weight: 600; }
+.bk-done-mark { font-weight: 600; align-self: center; }
+@keyframes bk-done-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bk-done { animation: none; } }
 .bk-lasttime { margin: 0; font-size: 15px; }
 .bk-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .bk-steps label { display: flex; gap: 10px; align-items: center; min-height: 36px; font-size: 15px; }

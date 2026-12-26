@@ -66,6 +66,8 @@ export interface TimeBlock {
   cues: BlockCueSettings;
   /** Optional steps inside the block (at most 8), ticked per day. */
   steps: string[];
+  /** What you get when you tap Done, e.g. "coffee". Shown and said at Done. */
+  reward?: string;
   createdAt: string;
   updatedAt: string;
   /** Deleting a block that has notes retires it, so the notes survive. */
@@ -81,6 +83,8 @@ export interface BlockDay {
   skipped?: boolean;
   /** Steps ticked today (indexes into the block's steps). */
   ticks?: number[];
+  /** When you tapped Done today. Only ever set by you; nothing is shown when it isn't. */
+  done?: string;
 }
 
 export interface BlockNote {
@@ -139,6 +143,7 @@ export const DEFAULT_CUES: BlockCueSettings = {
 export const BLOCK_NAME_LIMIT = 60;
 export const BLOCK_NOTE_LIMIT = 300;
 export const BLOCK_STEP_LIMIT = 8;
+export const BLOCK_REWARD_LIMIT = 60;
 export const CUE_EVENT_DAYS = 90;
 /** Back-to-back: Start follows the note, or this long after Stop. */
 export const BACK_TO_BACK_WAIT_MINUTES = 2;
@@ -236,6 +241,7 @@ function blockField(v: unknown): TimeBlock {
     linkedProjectId: v.linkedProjectId === null ? null : id(v, "linkedProjectId"),
     cues: cuesField(v.cues),
     steps: (v.steps as string[]).map(s => s.trim()),
+    ...(v.reward === undefined || v.reward === null || v.reward === "" ? {} : { reward: str(v, "reward", BLOCK_REWARD_LIMIT).trim() }),
     createdAt: stamp(v, "createdAt"),
     updatedAt: stamp(v, "updatedAt"),
     retiredAt: optStamp(v, "retiredAt"),
@@ -259,6 +265,7 @@ function dayField(v: unknown): BlockDay {
       bad("ticks are not valid.");
     out.ticks = [...new Set(v.ticks as number[])].sort();
   }
+  if (v.done !== undefined) out.done = stamp(v, "done");
   return out;
 }
 
@@ -363,6 +370,8 @@ export interface DayBlock {
   /** Moved, stretched or shortened today only. */
   changedToday: boolean;
   ticks: number[];
+  /** You tapped Done today. */
+  done: boolean;
 }
 
 export type BlockPhase = "coming" | "on" | "past";
@@ -395,6 +404,7 @@ export function dayBlocks(store: BlocksStore, day: string): DayBlock[] {
       end: start + minutes,
       changedToday: Boolean(change && (change.start || change.minutes)),
       ticks: change?.ticks ?? [],
+      done: Boolean(change?.done),
     });
   }
   return out.sort((a, b) => a.start - b.start || a.block.name.localeCompare(b.block.name));
@@ -482,6 +492,13 @@ export interface BlockDraft {
   linkedProjectId?: string | null;
   cues?: Partial<BlockCueSettings>;
   steps?: string[];
+  /** Empty or null clears it. */
+  reward?: string | null;
+}
+
+function cleanReward(reward: string | null | undefined): string | undefined {
+  const r = (reward ?? "").trim().slice(0, BLOCK_REWARD_LIMIT);
+  return r || undefined;
 }
 
 function cleanSteps(steps: string[] | undefined): string[] {
@@ -513,6 +530,7 @@ export function addBlock(workspace: Workspace, draft: BlockDraft, newId: string,
     linkedProjectId: draft.linkedProjectId ?? null,
     cues: { ...DEFAULT_CUES, ...(draft.cues ?? {}) },
     steps: cleanSteps(draft.steps),
+    ...(cleanReward(draft.reward) ? { reward: cleanReward(draft.reward) } : {}),
     createdAt: at,
     updatedAt: at,
     retiredAt: null,
@@ -560,12 +578,17 @@ export function updateBlock(
     ...(draft.steps !== undefined ? { steps: cleanSteps(draft.steps) } : {}),
     updatedAt: at,
   };
+  if (draft.reward !== undefined) {
+    const reward = cleanReward(draft.reward);
+    if (reward) next.reward = reward;
+    else delete next.reward;
+  }
   const timeChanged = draft.start !== undefined || draft.minutes !== undefined;
   const days = timeChanged
     ? store.days.flatMap(d => {
         if (d.blockId !== blockId || d.date !== day) return [d];
-        const kept: BlockDay = { blockId, date: day, ...(d.skipped ? { skipped: true } : {}), ...(d.ticks ? { ticks: d.ticks } : {}) };
-        return kept.skipped || kept.ticks ? [kept] : [];
+        const kept: BlockDay = { blockId, date: day, ...(d.skipped ? { skipped: true } : {}), ...(d.ticks ? { ticks: d.ticks } : {}), ...(d.done ? { done: d.done } : {}) };
+        return kept.skipped || kept.ticks || kept.done ? [kept] : [];
       })
     : store.days;
   return withStore(workspace, { ...store, blocks: store.blocks.map(b => (b.id === blockId ? next : b)), days });
@@ -578,7 +601,7 @@ export function skipToday(workspace: Workspace, blockId: string, day: string, sk
   const change: BlockDay = { ...(old ?? {}), blockId, date: day, skipped };
   if (!skipped) delete change.skipped;
   const others = store.days.filter(d => !(d.blockId === blockId && d.date === day));
-  const empty = !change.skipped && !change.start && !change.minutes && !change.ticks?.length;
+  const empty = !change.skipped && !change.start && !change.minutes && !change.ticks?.length && !change.done;
   return withStore(workspace, { ...store, days: empty ? others : [...others, change] });
 }
 
@@ -615,7 +638,7 @@ export function tickStep(workspace: Workspace, blockId: string, day: string, ind
   const change: BlockDay = { ...(old ?? {}), blockId, date: day, ticks: [...ticks].sort() };
   if (!change.ticks!.length) delete change.ticks;
   const others = store.days.filter(d => !(d.blockId === blockId && d.date === day));
-  const empty = !change.skipped && !change.start && !change.minutes && !change.ticks;
+  const empty = !change.skipped && !change.start && !change.minutes && !change.ticks && !change.done;
   return withStore(workspace, { ...store, days: empty ? others : [...others, change] });
 }
 
@@ -683,6 +706,50 @@ export function endNow(workspace: Workspace, blockId: string, day: string, minut
   const b = dayBlocks(store, day).find(x => x.block.id === blockId);
   if (!b || minute >= b.end) return workspace;
   return updateBlock(workspace, blockId, { minutes: Math.max(1, minute - b.start) }, "today", day, "");
+}
+
+/**
+ * Done: only ever tapped by you. A block still running ends now. Tapping
+ * again (Undo) takes the mark away; a block you never tap shows nothing.
+ */
+export function markDone(workspace: Workspace, blockId: string, day: string, minute: number, at: string, done = true): Workspace {
+  let next = workspace;
+  if (done) next = endNow(next, blockId, day, minute);
+  const store = blocksOf(next);
+  if (!dayBlocks(store, day).some(b => b.block.id === blockId) && done) return workspace;
+  const old = dayChange(store, blockId, day);
+  if (done && old?.done) return next;
+  const change: BlockDay = { ...(old ?? {}), blockId, date: day };
+  if (done) change.done = at;
+  else delete change.done;
+  const others = store.days.filter(d => !(d.blockId === blockId && d.date === day));
+  const empty = !change.skipped && !change.start && !change.minutes && !change.ticks?.length && !change.done;
+  return withStore(next, { ...store, days: empty ? others : [...others, change] });
+}
+
+/** "65 minutes on it." From the start to when you tapped Done (or the end, if sooner). */
+export function doneMinutes(b: DayBlock, minute: number): number {
+  return Math.max(1, Math.min(b.end, minute) - b.start);
+}
+
+export function doneText(name: string, minutes: number, reward: string | undefined): string {
+  const time = minutes >= 60 && minutes % 60 === 0 ? `${minutes / 60} hour${minutes === 60 ? "" : "s"}` : `${minutes} minutes`;
+  return `${name} done. ${time} on it.${reward ? ` Your reward: ${reward}.` : ""}`;
+}
+
+/** The Weekly reset: what you marked done this week, as words. Nothing about what wasn't. */
+export function weekDoneWords(store: BlocksStore, today: string): string | null {
+  const from = shiftDays(today, -6);
+  const names = new Map(store.blocks.map(b => [b.id, b.name]));
+  const byName = new Map<string, string[]>();
+  for (const d of [...store.days].sort((a, b) => a.date.localeCompare(b.date))) {
+    if (!d.done || d.date < from || d.date > today) continue;
+    const name = names.get(d.blockId) ?? "Block";
+    const day = new Intl.DateTimeFormat("en-AU", { weekday: "short", timeZone: "UTC" }).format(new Date(`${d.date}T12:00:00Z`));
+    byName.set(name, [...(byName.get(name) ?? []), day]);
+  }
+  if (!byName.size) return null;
+  return `Done: ${[...byName].map(([name, days]) => `${name} (${days.join(", ")})`).join(", ")}.`;
 }
 
 // ---------------------------------------------------------------------------
@@ -952,7 +1019,7 @@ export function blocksSnapshot(workspace: Workspace, now: Date, extras: { focusR
     if (n) lastNotes[b.id] = { text: n.text, createdAt: n.createdAt };
   }
   const days = [today, shiftDays(today, 1)].flatMap(day =>
-    dayBlocks(store, day).map(b => ({ blockId: b.block.id, name: b.block.name, colour: b.block.colour, date: day, startAt: instant(day, b.start), endAt: instant(day, b.end) }))
+    dayBlocks(store, day).map(b => ({ blockId: b.block.id, name: b.block.name, colour: b.block.colour, date: day, startAt: instant(day, b.start), endAt: instant(day, b.end), done: b.done }))
   );
   const booked = bookedOutlines(workspace, today).map(t => ({ title: t.title, startAt: instant(today, t.start), endAt: instant(today, t.end) }));
   return {
@@ -960,7 +1027,7 @@ export function blocksSnapshot(workspace: Workspace, now: Date, extras: { focusR
     generatedAt: now.toISOString(),
     quietHours: { on: settings.quietHours.on, from: settings.quietHours.from, to: settings.quietHours.to },
     focusRunning: extras.focusRunning ?? Boolean(workspace.focus?.running),
-    blocks: store.blocks.filter(b => !b.retiredAt).map(b => ({ id: b.id, name: b.name, colour: b.colour, spoken: b.cues.spoken, strength: b.cues.strength })),
+    blocks: store.blocks.filter(b => !b.retiredAt).map(b => ({ id: b.id, name: b.name, colour: b.colour, spoken: b.cues.spoken, strength: b.cues.strength, reward: b.reward ?? null })),
     lastNotes,
     days,
     booked,
@@ -969,7 +1036,7 @@ export function blocksSnapshot(workspace: Workspace, now: Date, extras: { focusR
 }
 
 export interface PhoneAction {
-  kind: "slide" | "extend" | "end" | "skip";
+  kind: "slide" | "extend" | "end" | "skip" | "done";
   date: string;
   blockId?: string;
   /** slide: minutes (0 = "start from now", negative = undo); extend: extra minutes. */
@@ -1001,6 +1068,7 @@ export function applyPhoneSync(workspace: Workspace, sync: PhoneSync, now: Date,
     else if (a.kind === "extend" && a.blockId) next = extendToday(next, a.blockId, a.date, Math.max(1, Math.min(120, a.minutes ?? 10)));
     else if (a.kind === "end" && a.blockId) next = endNow(next, a.blockId, a.date, a.minute);
     else if (a.kind === "skip" && a.blockId) next = skipToday(next, a.blockId, a.date);
+    else if (a.kind === "done" && a.blockId) next = markDone(next, a.blockId, a.date, a.minute, stampOf(now));
   }
   const store = blocksOf(next);
   const known = new Map(store.cueEvents.map(e => [e.id, e]));
@@ -1070,7 +1138,7 @@ export function parsePhoneSync(value: unknown): PhoneSync {
   const events = list("events", 1000).map(cueEventField);
   const actions = list("actions", 100).map(a => {
     if (!isRecord(a)) bad("an action is not valid.");
-    if (a.kind !== "slide" && a.kind !== "extend" && a.kind !== "end" && a.kind !== "skip") bad("an action kind is not valid.");
+    if (a.kind !== "slide" && a.kind !== "extend" && a.kind !== "end" && a.kind !== "skip" && a.kind !== "done") bad("an action kind is not valid.");
     const out: PhoneAction = { kind: a.kind, date: date(a, "date"), minute: minutesField(a.minute, 0, 24 * 60, "minute") };
     if (a.blockId !== undefined) out.blockId = id(a, "blockId");
     // slide: 0 = "start from now", negative = Undo of a slide made on the lock screen.

@@ -58,6 +58,36 @@ final class BlockStore {
         return "Block";
     }
 
+    /** The block's reward ("coffee"), or null. */
+    static String blockReward(JSONObject snap, String blockId) {
+        JSONArray blocks = snap == null ? null : snap.optJSONArray("blocks");
+        if (blocks != null)
+            for (int i = 0; i < blocks.length(); i++) {
+                JSONObject b = blocks.optJSONObject(i);
+                if (b != null && blockId.equals(b.optString("id"))) {
+                    String r = b.isNull("reward") ? "" : b.optString("reward", "").trim();
+                    return r.isEmpty() ? null : r;
+                }
+            }
+        return null;
+    }
+
+    static boolean blockSpoken(JSONObject snap, String blockId) {
+        JSONArray blocks = snap == null ? null : snap.optJSONArray("blocks");
+        if (blocks != null)
+            for (int i = 0; i < blocks.length(); i++) {
+                JSONObject b = blocks.optJSONObject(i);
+                if (b != null && blockId.equals(b.optString("id"))) return b.optBoolean("spoken", true);
+            }
+        return true;
+    }
+
+    /** "Drive done. 65 minutes on it. Your reward: coffee." Same words as on the web. */
+    static String doneText(String name, int minutes, String reward) {
+        String time = minutes >= 60 && minutes % 60 == 0 ? (minutes / 60) + (minutes == 60 ? " hour" : " hours") : minutes + " minutes";
+        return name + " done. " + time + " on it." + (reward == null ? "" : " Your reward: " + reward + ".");
+    }
+
     // ---- the outbox: sent with the mic's key, removed once Steadier has it ----
     JSONArray list(String key) {
         try {

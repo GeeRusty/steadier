@@ -31,6 +31,7 @@ public class CueService extends Service {
     static final String JOB_REPEAT = "repeat";
     static final String JOB_WAYBACK = "wayback";
     static final String JOB_STOPNOW = "stopnow";
+    static final String JOB_DONE = "done";
     private static final long LATE_LIMIT_MS = 10 * 60_000L;
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -69,6 +70,7 @@ public class CueService extends Service {
             if (out != null) CueNotify.notify(this, out.id, out.notification);
         }
         if (out == null || out.speech == null) {
+            if (out != null && out.pushAfter) CueReceiver.pushAsync(getApplicationContext());
             finishOne(out == null, out == null ? 0 : out.id);
             return START_NOT_STICKY;
         }
@@ -156,17 +158,21 @@ public class CueService extends Service {
         String cueId;
         long cueAt;
         boolean checkMoved;
+        /** Nothing to say, but something to send (Done). */
+        boolean pushAfter;
     }
 
     private static void runSilently(Context c, String job, String cueId, String blockId, String date) {
         Outcome out = decide(c, job, cueId, blockId, date, System.currentTimeMillis());
         if (out != null) CueNotify.notify(c, out.id, out.notification);
+        if (out != null && out.pushAfter) CueReceiver.pushAsync(c);
     }
 
     static Outcome decide(Context c, String job, String cueId, String blockId, String date, long now) {
         BlockStore store = new BlockStore(c);
         JSONObject snap = store.snapshot();
         if (JOB_STOPNOW.equals(job)) return stopNow(c, store, snap, blockId, date, now);
+        if (JOB_DONE.equals(job)) return done(c, store, snap, blockId, date, now);
         if (cueId == null) return null;
         JSONObject cue = BlockStore.findCue(snap, cueId);
         if (cue == null && (JOB_REPEAT.equals(job) || JOB_WAYBACK.equals(job))) cue = store.awaitingCue(BlockStore.blockOfCue(cueId));
@@ -272,6 +278,53 @@ public class CueService extends Service {
             CueScheduler.cancel(c, CueScheduler.ACTION_WAYBACK, waiting);
             CueNotify.cancel(c, CueNotify.blockId(bid));
         }
+    }
+
+    /**
+     * Done, tapped by you (Stop, way back or the day card): a running block
+     * ends now, any waiting Stop is answered, and you hear the chime, what you
+     * did and your reward. Then it asks where you're up to.
+     */
+    private static Outcome done(Context c, BlockStore store, JSONObject snap, String blockId, String date, long now) {
+        if (blockId == null || date == null) return null;
+        String key = "done:" + blockId + ":" + date;
+        if (store.firedAlready(key)) return null;
+        store.markFired(key);
+        DayCard.Slot slot = null;
+        for (DayCard.Slot s : DayCard.today(snap, now)) if (blockId.equals(s.blockId) && date.equals(s.date)) slot = s;
+        int minutes = slot == null ? 1 : (int) Math.max(1, Math.round((Math.min(now, slot.end) - slot.start) / 60_000.0));
+        store.action("done", date, blockId, null, BlockStore.adelaideMinute(now));
+        if (slot != null && now < slot.end) CueScheduler.endLocal(c, blockId, date, now);
+        String waitingId = store.awaitingStop(blockId);
+        JSONObject waiting = store.awaitingCue(blockId);
+        store.setAwaitingStop(blockId, null, null);
+        if (waitingId != null) {
+            CueScheduler.cancel(c, CueScheduler.ACTION_REPEAT, waitingId);
+            CueScheduler.cancel(c, CueScheduler.ACTION_WAYBACK, waitingId);
+        }
+        if (waiting != null) store.cueEvent(waiting, "stop", 0, "answered");
+        CueNotify.cancel(c, CueNotify.sideId(blockId));
+        CueScheduler.reschedule(c);
+
+        String name = BlockStore.blockName(snap, blockId);
+        String reward = BlockStore.blockReward(snap, blockId);
+        JSONObject cue;
+        try {
+            JSONObject stop = BlockStore.findCue(snap, blockId + ":" + date + ":stop");
+            cue = waiting != null ? new JSONObject(waiting.toString()) : stop != null ? new JSONObject(stop.toString()) : new JSONObject()
+                .put("id", blockId + ":" + date + ":stop").put("blockId", blockId).put("date", date).put("kind", "stop")
+                .put("title", name + " · finished").put("strength", "normal").put("spoken", true).put("joined", JSONObject.NULL);
+        } catch (Exception e) {
+            return null;
+        }
+        Outcome o = new Outcome();
+        o.cueId = null;
+        o.id = CueNotify.blockId(blockId);
+        o.notification = CueNotify.done(c, cue, name, minutes, reward);
+        o.speech = BlockStore.blockSpoken(snap, blockId) ? BlockStore.doneText(name, minutes, reward) : null;
+        o.tough = false;
+        o.pushAfter = true;
+        return o;
     }
 
     /** Stop now on the lock screen: the block ends now and the same think prompt shows. */

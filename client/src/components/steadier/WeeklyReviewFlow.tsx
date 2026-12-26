@@ -1,5 +1,5 @@
 import { slippedAgainUntouched } from "../../domain/todayPlan";
-import { blocksOf, weekCueWords, weekNotes } from "../../domain/blocks";
+import { blocksOf, weekCueWords, weekDoneWords, weekNotes } from "../../domain/blocks";
 import { upkeepDue } from "../../domain/assets";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -939,15 +939,17 @@ export default function WeeklyReviewFlow({
   );
 }
 
-/** Blocks: one folded line of this week's notes. Notes and answered cues only; no score, streak or misses. */
+/** Blocks: one folded line of this week's notes and what you marked done, in words. No score, streak or misses. */
 function BlockNotesLine({ workspace, today }: { workspace: Workspace; today: string }) {
   const store = blocksOf(workspace);
   const notes = weekNotes(store, today);
-  if (!notes.length) return null;
+  const done = weekDoneWords(store, today);
+  if (!notes.length && !done) return null;
   const cues = weekCueWords(store, today);
   return (
     <details className="bk-more">
-      <summary>Block notes this week</summary>
+      <summary>{notes.length ? "Block notes this week" : "Blocks this week"}</summary>
+      {done && <p className="small">{done}</p>}
       <ul className="bk-notes">
         {notes.map((n, i) => (
           <li key={i}>

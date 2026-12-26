@@ -12,7 +12,10 @@ import {
   currentBlock,
   dayBlocks,
   deleteBlock,
+  doneMinutes,
+  doneText,
   endNow,
+  markDone,
   extendToday,
   headsUpShift,
   lastNote,
@@ -27,6 +30,7 @@ import {
   tickStep,
   updateBlock,
   validateBlocks,
+  weekDoneWords,
   weekNotes,
   type BlockNote,
 } from "./blocks";
@@ -75,7 +79,7 @@ describe("blocks: a day", () => {
     expect(dayBlocks(blocksOf(w), "2026-12-26")).toEqual([]); // Saturday
   });
 
-  it("a block is coming, on or past: never done, missed or overdue", () => {
+  it("a block is coming, on or past: never missed or overdue, and never done unless you tap it", () => {
     const [work] = dayBlocks(blocksOf(threeBlocks()), TODAY);
     expect(phaseOf(work, mins(8))).toBe("coming");
     expect(phaseOf(work, mins(10))).toBe("on");
@@ -293,5 +297,41 @@ describe("blocks: lock-screen slide undo", () => {
     w = applyPhoneSync(w, parsePhoneSync({ actions: [{ kind: "slide", date: TODAY, minutes: -15, minute: mins(10, 1) }] }), now, TODAY).workspace;
     expect(dayBlocks(blocksOf(w), TODAY).map(b => b.start)).toEqual([mins(9), mins(12), mins(15)]);
     expect(() => parsePhoneSync({ actions: [{ kind: "extend", blockId: "b", date: TODAY, minutes: -5, minute: 1 }] })).toThrow();
+  });
+});
+
+describe("blocks: done and reward", () => {
+  it("Done ends a running block, keeps its reward, and says it plainly", () => {
+    let w = updateBlock(threeBlocks(), "b-work", { reward: "  coffee  " }, "every", TODAY, AT);
+    expect(blocksOf(w).blocks[0].reward).toBe("coffee");
+    w = markDone(w, "b-work", TODAY, mins(10, 5), AT);
+    const work = dayBlocks(blocksOf(w), TODAY)[0];
+    expect(work.done).toBe(true);
+    expect(work.end).toBe(mins(10, 5));
+    expect(doneText("Work", doneMinutes(work, mins(10, 5)), "coffee")).toBe("Work done. 65 minutes on it. Your reward: coffee.");
+    expect(doneText("Rest", 60, undefined)).toBe("Rest done. 1 hour on it.");
+    // Tapped twice: once. Not done takes it back and leaves the time alone.
+    expect(markDone(w, "b-work", TODAY, mins(10, 6), AT)).toBe(w);
+    const undone = markDone(w, "b-work", TODAY, mins(10, 6), AT, false);
+    expect(dayBlocks(blocksOf(undone), TODAY)[0].done).toBe(false);
+    expect(dayBlocks(blocksOf(undone), TODAY)[0].end).toBe(mins(10, 5));
+    // Clearing the reward removes it.
+    expect(blocksOf(updateBlock(w, "b-work", { reward: "" }, "every", TODAY, AT)).blocks[0].reward).toBeUndefined();
+  });
+
+  it("done survives moving the block, a backup and the phone; untapped blocks show nothing", () => {
+    let w = markDone(threeBlocks(), "b-rest", TODAY, mins(13), AT);
+    w = updateBlock(w, "b-rest", { start: "12:30", minutes: 60 }, "every", TODAY, AT);
+    expect(dayBlocks(blocksOf(w), TODAY).find(b => b.block.id === "b-rest")?.done).toBe(true);
+    const restored = parseBackup(exportBackup(w));
+    expect(dayBlocks(blocksOf(restored), TODAY).find(b => b.block.id === "b-rest")?.done).toBe(true);
+    expect(weekDoneWords(blocksOf(w), TODAY)).toBe("Done: Rest (Thu).");
+    expect(weekDoneWords(blocksOf(threeBlocks()), TODAY)).toBeNull();
+
+    const sync = parsePhoneSync({ actions: [{ kind: "done", blockId: "b-work", date: TODAY, minute: mins(11) }] });
+    const phone = applyPhoneSync(threeBlocks(), sync, new Date("2026-12-24T00:30:00Z"), TODAY).workspace;
+    const work = dayBlocks(blocksOf(phone), TODAY)[0];
+    expect([work.done, work.end]).toEqual([true, mins(11)]);
+    expect(() => validateBlocks({ ...blocksOf(w), blocks: [{ ...blocksOf(w).blocks[0], reward: "x".repeat(61) }] })).toThrow();
   });
 });

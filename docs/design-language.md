@@ -175,7 +175,8 @@ No other colours carry meaning.
 
 ## Blocks (24 Dec 2026)
 - Job: time, with cues that work with Steadier closed, and the "where I was" note carried to the next start. Opens on its own page; adds nothing to Today.
-- A block is coming up, on now, or past. No done, slipped, overdue, missed, score, streak or count of misses, anywhere (the weekly line shows notes and which cues got an answer, as words).
+- A block is coming up, on now, or past. No slipped, overdue, missed, score, streak or count of misses, anywhere (the weekly line shows notes, which cues got an answer, and what you marked done, as words).
+- Done and reward (26 Dec, owner's yes): the loop is prompt, on track, done, reward. Done is only ever tapped by you (Now card, block sheet, the phone's Stop, way back and day card); it ends a running block, plays a short warm chime, and shows and says "Drive done. 65 minutes on it. Your reward: coffee." The reward is optional, one line per block. A block you don't tap shows nothing: no ✗, no "not done".
 - Block colours are name labels only: six muted tints with no green or red, so the three meaning colours stay free. Booked tasks are thin grey outlines beside the blocks; the now line is red.
 - Only blocks slide; booked tasks stay and a clash is named. Undo is offered. Notes stay private from AI unless the owner switches sharing on.
 

@@ -8,6 +8,7 @@ import {
   BLOCK_COLOURS,
   BLOCK_ICONS,
   BLOCK_NOTE_LIMIT,
+  BLOCK_REWARD_LIMIT,
   BLOCK_STEP_LIMIT,
   blocksOf,
   bookedOutlines,
@@ -16,7 +17,10 @@ import {
   currentBlock,
   dayBlocks,
   deleteBlock,
+  doneMinutes,
+  doneText,
   endNow,
+  markDone,
   extendToday,
   lastNote,
   nextBlock,
@@ -58,6 +62,32 @@ const WEEKDAYS = [
 ];
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** A short, warm two-note chime for Done. Quiet, and only when you tap it. */
+export function playDoneChime(): void {
+  try {
+    const AC = (window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext }).AudioContext
+      ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return;
+    const ctx = new AC();
+    [523.25, 783.99].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const t = ctx.currentTime + i * 0.16;
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.95);
+    });
+    window.setTimeout(() => void ctx.close(), 1500);
+  } catch {
+    // No sound: the card still says it.
+  }
+}
 
 function newId(prefix: string): string {
   const random = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -146,6 +176,7 @@ export default function BlocksView({ workspace, tasks, readOnly, onMutate, readR
   const [pendingTime, setPendingTime] = useState<PendingTime>(null);
   const [slideOpen, setSlideOpen] = useState(false);
   const [undo, setUndo] = useState<{ text: string; before: Workspace["blocks"] } | null>(null);
+  const [doneCard, setDoneCard] = useState<{ blockId: string; name: string; minutes: number; reward?: string } | null>(null);
   const store = blocksOf(workspace);
   const list = useMemo(() => dayBlocks(store, day), [store, day]);
   const booked = useMemo(() => bookedOutlines(workspace, day, tasks), [workspace, day, tasks]);
@@ -207,6 +238,14 @@ export default function BlocksView({ workspace, tasks, readOnly, onMutate, readR
     else applyTime(block.id, start, minutes, "every");
   }
 
+  function done(b: DayBlock) {
+    const minutes = doneMinutes(b, minute);
+    withUndo(`Marked ${b.block.name} done.`, w => markDone(w, b.block.id, today, minute, adelaideTimestamp()));
+    if (readOnly) return;
+    playDoneChime();
+    setDoneCard({ blockId: b.block.id, name: b.block.name, minutes, reward: b.block.reward });
+  }
+
   function slide(by: SlideBy) {
     const before = workspace.blocks;
     let text = "";
@@ -234,12 +273,35 @@ export default function BlocksView({ workspace, tasks, readOnly, onMutate, readR
           note={lastNote(store, current.block.id)?.text ?? null}
           readOnly={readOnly}
           onTick={i => change(w => tickStep(w, current.block.id, today, i))}
+          onDone={() => done(current)}
           onMore={() => withUndo(`${current.block.name} runs 10 more minutes.`, w => extendToday(w, current.block.id, today, 10))}
           onStop={() => {
             withUndo(`${current.block.name} stopped at ${formatTime(minutesToTime(minute))}.`, w => endNow(w, current.block.id, today, minute));
             setSheet({ mode: "edit", blockId: current.block.id });
           }}
         />
+      )}
+      {doneCard && (
+        <div className="bk-done" role="status">
+          <div className="bk-done-top">
+            <span className="bk-done-name">✓ {doneCard.name} done</span>
+            <button type="button" className="bk-x" aria-label="Dismiss" onClick={() => setDoneCard(null)}>
+              ×
+            </button>
+          </div>
+          <p>{doneText(doneCard.name, doneCard.minutes, undefined).replace(`${doneCard.name} done. `, "")}</p>
+          {doneCard.reward && <p className="bk-reward">Your reward: {doneCard.reward}</p>}
+          <button
+            type="button"
+            className="tp-btn"
+            onClick={() => {
+              setSheet({ mode: "edit", blockId: doneCard.blockId });
+              setDoneCard(null);
+            }}
+          >
+            Where are you up to?
+          </button>
+        </div>
       )}
       {isToday && !current && upNext && (
         <p className="bk-next">
@@ -376,6 +438,7 @@ function NowCard({
   note,
   readOnly,
   onTick,
+  onDone,
   onMore,
   onStop,
 }: {
@@ -384,6 +447,7 @@ function NowCard({
   note: string | null;
   readOnly: boolean;
   onTick: (i: number) => void;
+  onDone: () => void;
   onMore: () => void;
   onStop: () => void;
 }) {
@@ -417,6 +481,9 @@ function NowCard({
       )}
       {!readOnly && (
         <div className="bk-row">
+          <button type="button" className="tp-btn tp-btn-primary" onClick={onDone}>
+            Done ✓
+          </button>
           <button type="button" className="tp-btn" onClick={onMore}>
             10 more
           </button>
@@ -554,6 +621,7 @@ function Timeline({
               <span className="bk-block-time">
                 {rangeText(start, end)}
                 {b.changedToday ? " · today only" : ""}
+                {b.done ? " · ✓ done" : ""}
                 {isCurrent && nowMinute !== null ? ` · ${timeLeftText(b.end - nowMinute)}` : ""}
               </span>
               {!readOnly && <span className="bk-resize" aria-hidden="true" onPointerDown={e => down(e, b, "resize")} />}
@@ -609,6 +677,7 @@ function BlockSheet({
   const [taskId, setTaskId] = useState<string>(block?.linkedTaskId ?? "");
   const [projectId, setProjectId] = useState<string>(block?.linkedProjectId ?? "");
   const [steps, setSteps] = useState((block?.steps ?? []).join("\n"));
+  const [reward, setReward] = useState(block?.reward ?? "");
   const [noteText, setNoteText] = useState("");
   const [askScope, setAskScope] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -633,6 +702,7 @@ function BlockSheet({
     linkedTaskId: taskId || null,
     linkedProjectId: projectId || null,
     steps: stepList,
+    reward: reward.trim() || null,
   });
 
   function save(scope?: "today" | "every") {
@@ -694,6 +764,27 @@ function BlockSheet({
               <button type="button" className="tp-btn" disabled={readOnly || !noteText.trim()} onClick={saveNote}>
                 Save note
               </button>
+            </div>
+            <div className="bk-row">
+              {todays.done ? (
+                <>
+                  <span className="bk-done-mark">✓ Done{block.reward ? ` · Your reward: ${block.reward}` : ""}</span>
+                  <button type="button" className="tp-btn" disabled={readOnly} onClick={() => change(w => markDone(w, block.id, today, adelaideClock().minutes, adelaideTimestamp(), false))}>
+                    Not done
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="tp-btn"
+                  disabled={readOnly}
+                  onClick={() => {
+                    if (change(w => markDone(w, block.id, today, adelaideClock().minutes, adelaideTimestamp()))) playDoneChime();
+                  }}
+                >
+                  Done ✓
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -814,6 +905,9 @@ function BlockSheet({
             </label>
           </fieldset>
           <div className="bk-field">
+            <label htmlFor="bk-reward">Reward when done (optional)</label>
+            <input id="bk-reward" value={reward} maxLength={BLOCK_REWARD_LIMIT} placeholder="e.g. coffee, 10 min on my phone" onChange={x => setReward(x.target.value)} disabled={readOnly} />
+            <p className="bk-muted">Shown and said when you tap Done.</p>
             <label htmlFor="bk-steps">Steps inside the block (one a line, up to {BLOCK_STEP_LIMIT})</label>
             <textarea id="bk-steps" rows={3} value={steps} onChange={x => setSteps(x.target.value)} disabled={readOnly} />
           </div>
