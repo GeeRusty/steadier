@@ -180,6 +180,11 @@ No other colours carry meaning.
 - Block colours are name labels only: six muted tints with no green or red, so the three meaning colours stay free. Booked tasks are thin grey outlines beside the blocks; the now line is red.
 - Only blocks slide; booked tasks stay and a clash is named. Undo is offered. Notes stay private from AI unless the owner switches sharing on.
 
+## Zones (27 Dec 2026)
+- Zones are Blocks seen from the Calendar: no second model. Bands are barely there (35% of the block's muted tint, a faint left bar), Day and 3d only, and can be turned off. They never take attention colour.
+- A task joins a zone from its sheet (Zone). The tray is the zone's tasks with no time; Place puts one in the first free spot; Back to tray is Not now (pass-over count, then Still on / Dropped). Booked and repeating tasks never go in a tray.
+- Reasons are optional and one tap: Moved, Blocked, Not today, Done early. No "missed". The Weekly reset says only what happened, per zone: "Admin: 3 done. Back to tray mostly: Blocked." Never planned against done.
+
 ## Retired pages
 
 - Evidence Feed and Site Cards are off the menu since 17 Nov (`RETIRED_VIEWS` in `domain/pageNavigation.ts`). Their screens, code and data are kept; taking an id out of that list brings the page back.

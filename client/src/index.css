@@ -13072,7 +13072,7 @@ a.nav-item { text-decoration: none; }
 .ts-step-suggest { display: flex; gap: 8px; font-size: 13px; }
 .ts-add, .ts-add-input { min-height: 44px; border: 0; border-top: 1px solid var(--tp-line); background: none; text-align: left; padding-left: 34px; font: inherit; font-size: 15px; color: #6b6a64; }
 .ts-add-input { color: var(--tp-strong); outline: none; }
-.ts-bar { border-top: 1px solid var(--tp-line); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 4px 6px calc(8px + env(safe-area-inset-bottom)); flex: none; }
+.ts-bar { border-top: 1px solid var(--tp-line); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 4px 6px calc(8px + env(safe-area-inset-bottom)); flex: none; }
 .ts-tool { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 56px; padding-top: 6px; border: 0; border-radius: 10px; background: none; color: var(--tp-chip-ink); font-size: 12px; min-width: 0; }
 .ts-tool.on { background: var(--tp-chip-bg); color: var(--tp-strong); }
 .ts-tool:disabled { opacity: 0.45; }
@@ -13378,3 +13378,23 @@ a.nav-item { text-decoration: none; }
 .bk-notes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .bk-notes li { display: flex; flex-direction: column; gap: 2px; }
 .bk-notes li.bk-cleared > span:last-of-type { color: var(--muted-foreground); text-decoration: line-through; }
+
+/* Zones (2026-12-27): your blocks behind the Calendar day, barely there. */
+.zone-band { position: absolute; left: 0; right: 0; z-index: 0; pointer-events: none; border-left: 3px solid color-mix(in srgb, var(--bk-edge) 55%, transparent); background: color-mix(in srgb, var(--bk-fill) 35%, transparent); }
+.zone-band-label { position: absolute; top: 2px; right: 6px; font-size: 11px; font-weight: 600; color: var(--muted-foreground); opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%; }
+.zone-toggle { font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted-foreground); }
+.zone-toggle.on { color: var(--tp-strong); border-color: var(--tp-strong); }
+.zone-tray { margin-top: 8px; border: 1px solid var(--border); border-left: 4px solid var(--bk-edge); border-radius: 12px; background: var(--card); color: var(--tp-strong); }
+.zone-tray-bar { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 14px; background: transparent; border: 0; color: inherit; font-size: 16px; text-align: left; }
+.zone-tray-grip { width: 28px; height: 4px; border-radius: 2px; background: var(--border); flex: none; }
+.zone-tray-title { font-weight: 600; flex: 1 1 auto; }
+.zone-tray-free { font-size: 14px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.zone-tray-body { padding: 0 14px 12px; max-height: 40vh; overflow-y: auto; }
+.zone-tray-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.zone-tray-list li { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.zone-tray-task { flex: 1 1 auto; text-align: left; background: transparent; border: 0; padding: 6px 0; color: inherit; font-size: 16px; }
+.zone-tray-head { margin: 10px 0 4px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted-foreground); }
+.zone-tray-why { padding: 0 14px 10px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.zone-tray-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.zone-tray-chips .tp-chip { border: 1px solid transparent; min-height: 36px; padding: 6px 12px; font-size: 15px; }
+.zone-tray-chips .tp-chip.on { border-color: var(--tp-strong); color: var(--tp-strong); font-weight: 600; }

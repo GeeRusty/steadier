@@ -11,6 +11,7 @@ import {
   MoreVertical,
   Paperclip,
   Repeat,
+  Timer,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "../ui/sheet";
 import LinkRow from "./LinkRow";
@@ -22,6 +23,8 @@ import { effectiveTaskRole } from "../../domain/linkCheck";
 import { placeChoices, placeLabel, setCardTitle, setFirstStep, setPlace, type CardPlace } from "../../domain/taskCard";
 import { placesOf, placeWhenOf, setTaskPlace, setTaskPlaceWhen, type PlaceWhen } from "../../domain/places";
 import { describeRepeat } from "../../domain/time";
+import { blocksOf } from "../../domain/blocks";
+import { setTaskZone, zoneChoices } from "../../domain/zones";
 import { repeatRuleOf } from "../../domain/engine";
 import {
   REMINDER_CHOICES,
@@ -41,7 +44,7 @@ import {
 import { adelaideTimestamp } from "../../../../shared/time";
 import type { CardChange } from "./TaskCard";
 
-type Tool = "reminder" | "place" | "photo" | "compass" | "home";
+type Tool = "reminder" | "place" | "zone" | "photo" | "compass" | "home";
 
 export interface TaskSheetProps {
   task: Task;
@@ -357,17 +360,22 @@ export default function TaskSheet(p: TaskSheetProps) {
     setTool(null);
   };
 
-  const toolValue: Record<"reminder" | "place" | "photo" | "compass", string> = {
+  const zones = zoneChoices(blocksOf(workspace));
+  const zoneName = task.zoneId ? blocksOf(workspace).blocks.find(b => b.id === task.zoneId)?.name ?? "" : "";
+  const toolValue: Record<"reminder" | "place" | "zone" | "photo" | "compass", string> = {
     reminder: reminderSummary(task),
     place: place?.name ?? "",
+    zone: zoneName,
     photo: photoCount ? `${photoCount} photo${photoCount === 1 ? "" : "s"}` : "",
     compass: linkedImperatives.length === 1
       ? workspace.imperatives.find(i => i.id === linkedImperatives[0])?.title ?? ""
       : linkedImperatives.length > 1 ? `${linkedImperatives.length} Imperatives` : "",
   };
-  const tools: { key: "reminder" | "place" | "photo" | "compass"; label: string; icon: ReactNode }[] = [
+  const tools: { key: "reminder" | "place" | "zone" | "photo" | "compass"; label: string; icon: ReactNode }[] = [
     { key: "reminder", label: "Reminder", icon: <Bell size={20} aria-hidden="true" /> },
     { key: "place", label: "Place", icon: <MapPin size={20} aria-hidden="true" /> },
+    // Zone only once there are blocks to belong to (2026-12-27).
+    ...(zones.length || task.zoneId ? [{ key: "zone" as const, label: "Zone", icon: <Timer size={20} aria-hidden="true" /> }] : []),
     { key: "photo", label: "Photo", icon: <Paperclip size={20} aria-hidden="true" /> },
     { key: "compass", label: "Compass", icon: <Compass size={20} aria-hidden="true" /> },
   ];
@@ -708,6 +716,20 @@ export default function TaskSheet(p: TaskSheetProps) {
                   </div>
                 )}
                 <p className="ts-quiet">A new place, or a Remind me line: ⋮ › All settings.</p>
+              </>
+            )}
+            {tool === "zone" && (
+              <>
+                <select
+                  aria-label="Zone"
+                  value={task.zoneId ?? ""}
+                  disabled={locked}
+                  onChange={e => apply(x => setTaskZone(x, e.target.value || null, stamp()))}
+                >
+                  <option value="">No zone</option>
+                  {zones.map(z => <option key={z.id} value={z.id}>{z.name}</option>)}
+                </select>
+                <p className="ts-quiet">The block it belongs in. Until it has a time, it waits in that block's tray on the Calendar's Day view.</p>
               </>
             )}
             {tool === "photo" && (p.photos ?? <p className="ts-quiet">Photos need sync to be on.</p>)}

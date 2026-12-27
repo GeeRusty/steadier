@@ -1,5 +1,6 @@
 import { slippedAgainUntouched } from "../../domain/todayPlan";
 import { blocksOf, weekCueWords, weekDoneWords, weekNotes } from "../../domain/blocks";
+import { zoneWeekLines } from "../../domain/zones";
 import { upkeepDue } from "../../domain/assets";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -658,6 +659,7 @@ export default function WeeklyReviewFlow({
           </section>
         )}
         <BlockNotesLine workspace={workspace} today={clock.date} />
+        <ZoneLines workspace={workspace} today={clock.date} />
       </>
     );
   } else if (step === "No home yet") {
@@ -936,6 +938,21 @@ export default function WeeklyReviewFlow({
         )}
       </div>
     </section>
+  );
+}
+
+/** Zones: one quiet line per block, only what happened ("Admin: 3 done. Back to tray mostly: Blocked."). */
+function ZoneLines({ workspace, today }: { workspace: Workspace; today: string }) {
+  const lines = zoneWeekLines(workspace, today);
+  if (!lines.length) return null;
+  return (
+    <div className="zone-week" aria-label="Zones this week">
+      {lines.map(line => (
+        <p key={line} className="small muted">
+          {line}
+        </p>
+      ))}
+    </div>
   );
 }
 

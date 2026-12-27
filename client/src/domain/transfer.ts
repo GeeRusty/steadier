@@ -831,6 +831,8 @@ function validateTask(value: unknown, label: string, requireV2 = false): Task {
   delete shapeRecord.link;
   const hasPlaceWhen = Object.prototype.hasOwnProperty.call(value, "placeWhen");
   delete shapeRecord.placeWhen;
+  const hasZone = Object.prototype.hasOwnProperty.call(value, "zoneId");
+  delete shapeRecord.zoneId;
   if (hasPlaceWhen && value.placeWhen !== "leave" && value.placeWhen !== "both")
     fail(`${label} placeWhen must be "leave" or "both" when present.`);
   const hasPlaceRemind = Object.prototype.hasOwnProperty.call(value, "placeRemind");
@@ -969,6 +971,8 @@ function validateTask(value: unknown, label: string, requireV2 = false): Task {
         }
       : {}),
     ...(hasPhotos ? { photos: validatePhotos(value.photos, label, fail) } : {}),
+    // Zone (2026-12-27): only present when set.
+    ...(hasZone ? { zoneId: stringField(value, "zoneId", 128, { nonEmpty: true, id: true }) } : {}),
     ...(hasLink ? { link: validateLink(value.link, label, fail) } : {}),
     // Leaving reminder (2026-11-29): kept only alongside a place.
     ...(hasPlaceWhen && (baseShape === 5 || baseShape === 6)

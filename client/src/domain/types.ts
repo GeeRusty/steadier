@@ -294,6 +294,11 @@ export interface Task {
    */
   placeId?: string;
   /**
+   * Zone (2026-12-27): the block this task belongs in, e.g. Admin. Only
+   * present when set. The task waits in that block's tray until placed.
+   */
+  zoneId?: string;
+  /**
    * When the place reminder rings (2026-11-29): absent = on arrival,
    * "leave" = as you leave, "both" = arriving and leaving (2026-11-30).
    * Only present on tasks with a place.

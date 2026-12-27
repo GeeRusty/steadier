@@ -120,11 +120,27 @@ export interface BlockPhoneStatus {
   reportedAt: string;
 }
 
+/** Why a task went back to its zone's tray. Always optional; there is no "missed". */
+export type TrayReason = "moved" | "blocked" | "not-today" | "done-early";
+export const TRAY_REASONS: readonly TrayReason[] = ["moved", "blocked", "not-today", "done-early"];
+
+/** A task sent back to its zone's tray. Kept 90 days; read as words, never a score. */
+export interface TrayEvent {
+  id: string;
+  taskId: string;
+  blockId: string;
+  date: string;
+  reason: TrayReason | null;
+  at: string;
+}
+
 export interface BlocksStore {
   blocks: TimeBlock[];
   days: BlockDay[];
   notes: BlockNote[];
   cueEvents: CueEvent[];
+  /** Back to tray (2026-12-27). Absent until the first one. */
+  trayEvents?: TrayEvent[];
   /** Notes stay private from Claude and other AIs unless this is true. */
   shareNotesWithAI?: boolean;
   phone?: BlockPhoneStatus;
@@ -299,9 +315,22 @@ function cueEventField(v: unknown): CueEvent {
   };
 }
 
+function trayEventField(v: unknown): TrayEvent {
+  if (!isRecord(v)) bad("a tray event is not valid.");
+  if (v.reason !== null && !TRAY_REASONS.includes(v.reason as TrayReason)) bad("a tray reason is not valid.");
+  return {
+    id: id(v, "id"),
+    taskId: id(v, "taskId"),
+    blockId: id(v, "blockId"),
+    date: date(v, "date"),
+    reason: v.reason as TrayReason | null,
+    at: stamp(v, "at"),
+  };
+}
+
 export function validateBlocks(value: unknown): BlocksStore {
   if (!isRecord(value)) bad("must be an object.");
-  const allowed = new Set(["blocks", "days", "notes", "cueEvents", "shareNotesWithAI", "phone"]);
+  const allowed = new Set(["blocks", "days", "notes", "cueEvents", "shareNotesWithAI", "phone", "trayEvents"]);
   if (Object.keys(value).some(k => !allowed.has(k))) bad("has unknown fields.");
   for (const key of ["blocks", "days", "notes", "cueEvents"]) if (!Array.isArray(value[key])) bad(`${key} must be a list.`);
   const blocks = (value.blocks as unknown[]).map(blockField);
@@ -325,6 +354,10 @@ export function validateBlocks(value: unknown): BlocksStore {
   }
   const cueEvents = (value.cueEvents as unknown[]).map(cueEventField).filter(e => ids.has(e.blockId));
   const out: BlocksStore = { blocks, days, notes, cueEvents };
+  if (value.trayEvents !== undefined) {
+    if (!Array.isArray(value.trayEvents) || value.trayEvents.length > 2000) bad("trayEvents must be a list.");
+    out.trayEvents = (value.trayEvents as unknown[]).map(trayEventField).filter(e => ids.has(e.blockId));
+  }
   if (value.shareNotesWithAI !== undefined) {
     if (typeof value.shareNotesWithAI !== "boolean") bad("shareNotesWithAI must be true or false.");
     out.shareNotesWithAI = value.shareNotesWithAI;
@@ -343,8 +376,16 @@ export function validateBlocks(value: unknown): BlocksStore {
 }
 
 /** Links are one-way: a deleted task or project just clears the link. */
+const withoutZone = (t: Task): Task => {
+  const { zoneId: _gone, ...rest } = t;
+  return rest;
+};
+
 export function pruneBlockLinks(workspace: Workspace): Workspace {
-  if (!workspace.blocks) return workspace;
+  if (!workspace.blocks) {
+    if (!workspace.tasks.some(t => t.zoneId)) return workspace;
+    return { ...workspace, tasks: workspace.tasks.map(t => (t.zoneId ? withoutZone(t) : t)) };
+  }
   const taskIds = new Set(workspace.tasks.map(t => t.id));
   const projectIds = new Set(workspace.projects.map(p => p.id));
   let changed = false;
@@ -355,7 +396,13 @@ export function pruneBlockLinks(workspace: Workspace): Workspace {
     changed = true;
     return { ...b, linkedTaskId: task, linkedProjectId: project };
   });
-  return changed ? { ...workspace, blocks: { ...workspace.blocks, blocks } } : workspace;
+  const blockIds = new Set(workspace.blocks.blocks.map(b => b.id));
+  const strays = workspace.tasks.some(t => t.zoneId && !blockIds.has(t.zoneId));
+  const tasks = strays
+    ? workspace.tasks.map(t => (t.zoneId && !blockIds.has(t.zoneId) ? withoutZone(t) : t))
+    : workspace.tasks;
+  if (!changed && !strays) return workspace;
+  return { ...workspace, tasks, blocks: changed ? { ...workspace.blocks, blocks } : workspace.blocks };
 }
 
 // ---------------------------------------------------------------------------
@@ -618,13 +665,15 @@ export function deleteBlock(workspace: Workspace, blockId: string, at: string): 
       }),
     };
   }
+  const tasks = workspace.tasks.some(t => t.zoneId === blockId) ? workspace.tasks.map(t => (t.zoneId === blockId ? withoutZone(t) : t)) : workspace.tasks;
   return {
     retired: false,
-    workspace: withStore(workspace, {
+    workspace: withStore({ ...workspace, tasks }, {
       ...store,
       blocks: store.blocks.filter(b => b.id !== blockId),
       days: store.days.filter(d => d.blockId !== blockId),
       cueEvents: store.cueEvents.filter(e => e.blockId !== blockId),
+      ...(store.trayEvents ? { trayEvents: store.trayEvents.filter(e => e.blockId !== blockId) } : {}),
     }),
   };
 }

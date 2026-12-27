@@ -69,6 +69,31 @@ import {
   hourLabel,
 } from "../../domain/calendarTouch";
 import ThumbStrip, { pageScroller } from "./ThumbStrip";
+import ZoneTray from "./ZoneTray";
+import { blocksOf, type TrayReason } from "../../domain/blocks";
+import {
+  backToTray,
+  placeFromTray,
+  placedIn,
+  setTrayReason,
+  trayFor,
+  trayZone,
+  zoneBands,
+  type TimedSpan,
+} from "../../domain/zones";
+
+const ZONES_KEY = "steadier.calendar.zones";
+function readShowZones(): boolean {
+  try {
+    return window.localStorage.getItem(ZONES_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+function zoneEventId(): string {
+  const random = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return `tray-${random}`;
+}
 
 /** Board view: time · title · status, like a departure board. */
 function BoardView({ rows, onOpen }: { rows: BoardRow[]; onOpen: (taskId: string | null) => void }) {
@@ -282,6 +307,18 @@ export default function CalendarView({
   };
   const gridRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Zones (2026-12-27): your blocks as faint bands, and the Day view's tray.
+  const [showZones, setShowZonesState] = useState(readShowZones);
+  const setShowZones = (on: boolean) => {
+    setShowZonesState(on);
+    try {
+      window.localStorage.setItem(ZONES_KEY, on ? "on" : "off");
+    } catch {
+      // Not remembered on this device.
+    }
+  };
+  const [trayOpen, setTrayOpen] = useState(false);
+  const [lastBack, setLastBack] = useState<{ eventId: string; title: string; reason: TrayReason | null; before: Task } | null>(null);
   useEffect(() => {
     if (initialMode) setMode(initialMode);
   }, [initialMode]);
@@ -399,6 +436,76 @@ export default function CalendarView({
   }
 
   const allTimed = days.flatMap(d => d.timed);
+
+  // Zones: faint bands in Day and 3d; the tray in Day.
+  const blockStore = blocksOf(workspace);
+  const zonesOn = (mode === "day" || mode === "3day") && blockStore.blocks.length > 0;
+  const spansOf = (date: string): TimedSpan[] =>
+    (days.find(d => d.date === date)?.timed ?? [])
+      .filter(i => i.kind !== "deadline" && i.start != null && i.minutes != null)
+      .map(i => ({ start: i.start!, minutes: i.minutes! }));
+  const anchorBands = mode === "day" && blockStore.blocks.length ? zoneBands(blockStore, anchor, spansOf(anchor)) : [];
+  const trayBand = trayZone(anchorBands, anchor === today ? clock.minutes : null);
+  const trayTasks = trayBand ? trayFor(tasks, trayBand.block.block.id, anchor) : [];
+  const trayPlaced = trayBand ? placedIn(tasks, trayBand.block, anchor) : [];
+
+  function placeTask(task: Task) {
+    if (!trayBand) return;
+    const from = anchor === today ? clock.minutes : trayBand.block.start;
+    const at = adelaideTimestamp();
+    const name = trayBand.block.block.name;
+    const next = placeFromTray(workspace, task.id, trayBand.block, anchor, spansOf(anchor), from, at);
+    if (!next) {
+      setNote(`No free spot left in ${name} for ${task.title}. Drag something, or place it another day.`);
+      return;
+    }
+    const before = task;
+    const placed = next.tasks.find(t => t.id === task.id)!;
+    const ok = onMutate(w => ({ ...w, tasks: w.tasks.map(t => (t.id === task.id ? placed : t)) }));
+    if (ok === false) {
+      setNote("Not saved. Check sync and try again.");
+      return;
+    }
+    toast(`${task.title}: ${formatTime(placed.schedule.time!)} in ${name}`, {
+      duration: 8000,
+      action: {
+        label: "Undo",
+        onClick: () => {
+          onMutate(w => ({ ...w, tasks: w.tasks.map(t => (t.id === before.id ? before : t)) }));
+        },
+      },
+    });
+  }
+
+  function sendBack(task: Task) {
+    const eventId = zoneEventId();
+    const ok = onMutate(w => backToTray(w, task.id, anchor, adelaideTimestamp(), eventId));
+    if (ok === false) {
+      setNote("Not saved. Check sync and try again.");
+      return;
+    }
+    setLastBack({ eventId, title: task.title, reason: null, before: task });
+  }
+
+  function chooseReason(reason: TrayReason) {
+    if (!lastBack) return;
+    if (onMutate(w => setTrayReason(w, lastBack.eventId, reason)) !== false)
+      setLastBack({ ...lastBack, reason: lastBack.reason === reason ? null : reason });
+  }
+
+  function undoBack() {
+    if (!lastBack) return;
+    const { before, eventId } = lastBack;
+    onMutate(w => {
+      const store = blocksOf(w);
+      return {
+        ...w,
+        tasks: w.tasks.map(t => (t.id === before.id ? before : t)),
+        blocks: { ...store, trayEvents: (store.trayEvents ?? []).filter(e => e.id !== eventId) },
+      };
+    });
+    setLastBack(null);
+  }
   const dayStartHour = Math.floor(timeToMinutes(planning.dayStart) / 60);
   // Day runs midnight to midnight; the thumb strip reaches every hour (2026-11-30).
   const startHour = mode === "day"
@@ -441,7 +548,8 @@ export default function CalendarView({
       const bar = document.querySelector<HTMLElement>(".mobile-bottom");
       const barTop = bar && bar.offsetHeight > 0 ? bar.getBoundingClientRect().top : window.innerHeight;
       const top = el.getBoundingClientRect().top + (document.scrollingElement?.scrollTop ?? 0);
-      const room = Math.floor(barTop - top - 12);
+      const tray = document.querySelector<HTMLElement>(".zone-tray");
+      const room = Math.floor(barTop - top - 12 - (tray ? tray.offsetHeight + 8 : 0));
       el.style.height = room >= 220 ? `${room}px` : "";
       el.style.maxHeight = room >= 220 ? "none" : "";
     };
@@ -457,7 +565,7 @@ export default function CalendarView({
         el.style.maxHeight = "";
       }
     };
-  }, [mode, dates[0]]);
+  }, [mode, dates[0], trayOpen, lastBack?.eventId]);
 
   function step(direction: -1 | 1) {
     if (mode === "day" || mode === "board") setAnchor(shiftDays(anchor, direction));
@@ -1327,6 +1435,17 @@ export default function CalendarView({
               </button>
             ))}
         </div>
+        {zonesOn && (
+          <button
+            type="button"
+            className={`zone-toggle${showZones ? " on" : ""}`}
+            aria-pressed={showZones}
+            onClick={() => setShowZones(!showZones)}
+            title="Show your blocks behind the day"
+          >
+            Blocks
+          </button>
+        )}
       </div>
       {mode !== "month" && mode !== "board" && dueTasks.length > 0 && (
         <div className="v2-calendar-due-row" aria-label="Hard deadlines">
@@ -1689,6 +1808,25 @@ export default function CalendarView({
                     onDrop={e => onDrop(day.date, e, true)}
                     aria-label={`${friendlyDate(day.date, today)} timeline`}
                   >
+                    {zonesOn && showZones && zoneBands(blockStore, day.date, spansOf(day.date)).map(band => {
+                      const from = Math.max(band.block.start, startHour * 60);
+                      const top = (from - startHour * 60) * pxPerMinute;
+                      const h = (Math.min(band.block.end, endHour * 60) - from) * pxPerMinute;
+                      if (h <= 0) return null;
+                      return (
+                        <div
+                          key={band.block.block.id}
+                          className={`zone-band bk-c-${band.block.block.colour}`}
+                          style={{ top, height: h }}
+                          aria-hidden="true"
+                        >
+                          <span className="zone-band-label">
+                            {band.block.block.name}
+                            {mode === "day" ? ` · ${formatCompactDuration(band.freeMinutes)} free` : ""}
+                          </span>
+                        </div>
+                      );
+                    })}
                     {hours.map(h => (
                       <span
                         key={h}
@@ -1844,6 +1982,22 @@ export default function CalendarView({
             onShownChange={setGridStrip}
           />
           </div>
+          {mode === "day" && trayBand && (
+            <ZoneTray
+              band={trayBand}
+              toPlace={trayTasks}
+              placed={trayPlaced}
+              open={trayOpen}
+              readOnly={Boolean(readOnly)}
+              lastBack={lastBack}
+              onToggle={() => setTrayOpen(o => !o)}
+              onPlace={placeTask}
+              onBack={sendBack}
+              onReason={chooseReason}
+              onUndoBack={undoBack}
+              onOpenTask={onOpenTask}
+            />
+          )}
         </div>
       )}
 
