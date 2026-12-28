@@ -1,12 +1,11 @@
 /**
- * The task card: three dots (Action, Place, First step) decide whether a task
- * is set up ("ready", solid card) or not yet ("inbox", faded card). When is
- * shown on the card but has no dot: a task can be ready without a date.
- *
- * Tasks made before the card existed have no `actionConfirmed` field. They
- * keep the old rule (ready once they have a next action), so existing ready
- * tasks are not faded overnight. A task becomes a "card task" the first time
- * the owner uses the card on it, or when it is captured through the card.
+ * Set up (owner decision 2026-12-28): a task is set up when it has a Why (a
+ * home: project, Imperative, Life Admin or Erosion Guard) and a First step.
+ * Being set up never blocks anything: a task with a title and a When shows on
+ * Today and the Calendar, can be booked and started. A task that is not set up
+ * only carries a quiet "Not set up: Why, First step" note. There are no dots
+ * and no fading. The old Action dot is gone; `actionConfirmed` is still stored
+ * (it marks a "card task") but no longer decides anything.
  *
  * Ideas reuse the existing "someday" state. "Let go" reuses the existing
  * Dropped decision, so an idea is never deleted and can be brought back.
@@ -17,7 +16,6 @@ import { CATCH_ALL_LABEL, isUnplaced, type CatchAll } from "./compass";
 import type { Project, Task, Workspace } from "./types";
 
 export interface CardDots {
-  action: boolean;
   place: boolean;
   step: boolean;
 }
@@ -25,8 +23,7 @@ export interface CardDots {
 export type CardDot = keyof CardDots;
 
 export const DOT_LABEL: Record<CardDot, string> = {
-  action: "Action",
-  place: "Place",
+  place: "Why",
   step: "First step",
 };
 
@@ -42,7 +39,6 @@ export function isPlaced(task: Task, all?: Task[]): boolean {
 
 export function cardDots(task: Task, all?: Task[]): CardDots {
   return {
-    action: task.actionConfirmed !== false,
     place: isPlaced(task, all),
     step: task.nextAction.trim().length > 0,
   };
@@ -69,10 +65,10 @@ export function isOpenTask(task: Task): boolean {
 export function isSetUp(task: Task, all?: Task[]): boolean {
   if (!isCardTask(task)) return task.state !== "inbox";
   const dots = cardDots(task, all);
-  return dots.action && dots.place && dots.step;
+  return dots.place && dots.step;
 }
 
-/** A faded card: open and not set up yet. These make up "Not ready" and Sort. */
+/** Open and not set up yet (the quiet note). These make up "Not set up" and Sort. */
 export function isFaded(task: Task, all?: Task[]): boolean {
   return isOpenTask(task) && !isSetUp(task, all);
 }
@@ -87,15 +83,11 @@ export function ideas(tasks: Task[]): Task[] {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-/** A short, honest reason for a faded card, e.g. "Needs Place and First step." */
+/** The quiet note for a task that is not set up, e.g. "Not set up: Why, First step". */
 export function setUpReason(task: Task, all?: Task[]): string {
   const missing = missingDots(task, all).map(dot => DOT_LABEL[dot]);
-  if (!missing.length) return "Set up.";
-  const list =
-    missing.length === 1
-      ? missing[0]
-      : `${missing.slice(0, -1).join(", ")} and ${missing[missing.length - 1]}`;
-  return `Needs ${list}.`;
+  if (!missing.length) return "Set up";
+  return `Not set up: ${missing.join(", ")}`;
 }
 
 /**

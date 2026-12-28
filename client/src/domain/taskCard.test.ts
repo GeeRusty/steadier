@@ -28,21 +28,20 @@ function cardTask(title = "Ring the bank"): Task {
 }
 
 describe("task card dots", () => {
-  it("starts faded with no dots lit, and says what is missing", () => {
+  it("starts not set up, with a quiet note saying what is missing", () => {
     const task = cardTask();
-    expect(cardDots(task)).toEqual({ action: false, place: false, step: false });
+    expect(cardDots(task)).toEqual({ place: false, step: false });
     expect(isSetUp(task)).toBe(false);
     expect(isFaded(task)).toBe(true);
-    expect(setUpReason(task)).toBe("Needs Action, Place and First step.");
+    expect(setUpReason(task)).toBe("Not set up: Why, First step");
   });
 
-  it("turns ready only when Action, Place and First step are all lit", () => {
+  it("is set up once it has a Why and a First step; the Action mark no longer matters", () => {
     let task = cardTask();
-    task = setActionConfirmed(task, true, STAMP);
-    expect(task.state).toBe("inbox");
+    task = setActionConfirmed(task, false, STAMP);
     task = setPlace(task, { kind: "catch-all", catchAll: "life-admin" }, STAMP);
     expect(task.state).toBe("inbox");
-    expect(setUpReason(task)).toBe("Needs First step.");
+    expect(setUpReason(task)).toBe("Not set up: First step");
     task = setFirstStep(task, "Find the account number", STAMP);
     expect(task.state).toBe("ready");
     expect(isFaded(task)).toBe(false);
@@ -82,9 +81,10 @@ describe("task card dots", () => {
     expect(cardDots(task).place).toBe(false);
   });
 
-  it("derived state follows the dots even when the stored state says ready", () => {
-    const task = { ...cardTask(), state: "ready" as const, nextAction: "Do it" };
-    expect(derivedState(task, [task])).toBe("inbox");
+  it("not being set up never holds a task up: it can still be started", () => {
+    const task = { ...cardTask(), state: "inbox" as const };
+    expect(isSetUp(task)).toBe(false);
+    expect(derivedState(task, [task])).toBe("ready");
   });
 
   it("keeps older tasks (no actionConfirmed) on the old rule", () => {

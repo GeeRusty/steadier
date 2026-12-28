@@ -1,14 +1,12 @@
 import React, { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Check, Mic, MicOff, Pencil } from "lucide-react";
+import { Mic, MicOff, Pencil } from "lucide-react";
 import { CATCH_ALL_LABEL } from "../../domain/compass";
 import { friendlyDate } from "../../domain/quickParse";
 import {
   cardDots,
   isSetUp,
-  looksLikeAction,
   placeChoices,
   placeLabel,
-  setActionConfirmed,
   setCardTitle,
   setFirstStep,
   setPlace,
@@ -20,7 +18,6 @@ import {
 import type { Task, Workspace } from "../../domain/types";
 import type { VoiceControls } from "../../hooks/useVoice";
 import { adelaideTimestamp } from "../../../../shared/time";
-import CardDotsMark from "./CardDotsMark";
 
 export type CardChange = (task: Task, all: Task[]) => Task;
 
@@ -40,8 +37,8 @@ interface Props {
 }
 
 /**
- * The one task card, used in Sort, the task view and anywhere a task is set
- * up. Action, Place and First step each have a dot; When is optional.
+ * The Sort card: title, Why and First step, When optional. No dots and no
+ * fading (2026-12-28); a task not set up shows one quiet note.
  */
 export default function TaskCard({ task, workspace, today, readOnly = false, voice, onApply, sortMode = false, more, moreOpen = false }: Props) {
   const all = workspace.tasks;
@@ -94,20 +91,19 @@ export default function TaskCard({ task, workspace, today, readOnly = false, voi
   const saveStep = () => {
     if (apply((t, tasks) => setFirstStep(t, stepDraft, stamp(), tasks)) && stepDraft.trim()) setEditingStep(false);
   };
-  const actionHint = looksLikeAction(task.title);
 
   return (
-    <article className={`task-card${ready ? " is-solid" : " is-faded"}${sortMode ? " task-card--sort" : ""}`} aria-label={`Task card: ${task.title}`}>
-      <header className="task-card-head">
-        <CardDotsMark task={task} tasks={all} showLabels />
-        <span className={`task-card-status${ready ? " is-ready" : ""}`}>{ready ? "Ready" : `Not ready · ${setUpReason(task, all)}`}</span>
-      </header>
+    <article className={`task-card is-solid${sortMode ? " task-card--sort" : ""}`} aria-label={`Task card: ${task.title}`}>
+      {!ready && (
+        <header className="task-card-head">
+          <span className="task-card-status">{setUpReason(task, all)}</span>
+        </header>
+      )}
 
-      {/* Action */}
-      <section className="task-card-row" aria-label="Action">
-        <span className={`card-dot${dots.action ? " is-lit" : ""}`} aria-hidden="true" />
+      {/* Title */}
+      <section className="task-card-row" aria-label="Title">
         <div className="task-card-row-body">
-          <span className="task-card-label">Action</span>
+          <span className="task-card-label">Task</span>
           {editingTitle ? (
             <form
               className="task-card-inline"
@@ -124,26 +120,13 @@ export default function TaskCard({ task, workspace, today, readOnly = false, voi
               <strong>{task.title}</strong> <Pencil size={14} aria-hidden="true" />
             </button>
           )}
-          {!dots.action ? (
-            <div className="task-card-actions">
-              <button type="button" className="card-btn card-btn--main" disabled={readOnly} onClick={() => apply((t, tasks) => setActionConfirmed(t, true, stamp(), tasks))}>
-                <Check size={18} aria-hidden="true" /> It's an action
-              </button>
-              <span className="task-card-hint">{actionHint ? "Reads like an action." : "Tip: start with a doing word, like “Call…” or “Book…”."}</span>
-            </div>
-          ) : !editingTitle && (
-            <button type="button" className="text-button task-card-undo" disabled={readOnly} onClick={() => apply((t, tasks) => setActionConfirmed(t, false, stamp(), tasks))}>
-              Not an action yet
-            </button>
-          )}
         </div>
       </section>
 
-      {/* Place */}
-      <section className="task-card-row" aria-label="Place">
-        <span className={`card-dot${dots.place ? " is-lit" : ""}`} aria-hidden="true" />
+      {/* Why */}
+      <section className="task-card-row" aria-label="Why">
         <div className="task-card-row-body">
-          <span className="task-card-label">Place</span>
+          <span className="task-card-label">Why</span>
           {dots.place && !choosingPlace && (
             <div className="task-card-value">
               <span>{place ?? "Placed"}</span>
@@ -154,7 +137,7 @@ export default function TaskCard({ task, workspace, today, readOnly = false, voi
             <p className="task-card-hint">Suggested: {projects.find(p => p.id === task.projectId)?.title}. Tap it below to confirm.</p>
           )}
           {showPlaceChoices && (
-            <div className="task-card-choices" role="group" aria-label="Choose a place">
+            <div className="task-card-choices" role="group" aria-label="Choose a Why">
               {choices.projects.map(project => (
                 <button key={project.id} type="button" className={`card-btn${task.projectId === project.id ? " is-picked" : ""}`} disabled={readOnly} onClick={() => choosePlace({ kind: "project", projectId: project.id })}>
                   {project.title}
@@ -189,7 +172,6 @@ export default function TaskCard({ task, workspace, today, readOnly = false, voi
 
       {/* First step */}
       <section className="task-card-row" aria-label="First step">
-        <span className={`card-dot${dots.step ? " is-lit" : ""}`} aria-hidden="true" />
         <div className="task-card-row-body">
           <span className="task-card-label">First step</span>
           {!editingStep && dots.step ? (
@@ -242,9 +224,8 @@ export default function TaskCard({ task, workspace, today, readOnly = false, voi
         </div>
       </section>
 
-      {/* When (optional, no dot) */}
+      {/* When (optional) */}
       <section className="task-card-row task-card-row--when" aria-label="When">
-        <span className="card-dot card-dot--none" aria-hidden="true" />
         <div className="task-card-row-body">
           <span className="task-card-label">When <span className="task-card-optional">optional</span></span>
           {editingWhen ? (

@@ -1726,7 +1726,7 @@ describe("Task card and Ideas connector rules", () => {
 
     const setup = await client.callTool({ name: "read_my_life_task_setup", arguments: {} });
     const rows = (setup.structuredContent as { tasks: { taskId: string; ready: boolean; missing: string[] }[] }).tasks;
-    expect(rows.find(r => r.taskId === task.id)).toMatchObject({ ready: false, missing: ["Action", "Place"] });
+    expect(rows.find(r => r.taskId === task.id)).toMatchObject({ ready: false, missing: ["Why"] });
   });
 
   it("Front of Mind: Claude adds (labelled), changes wording (History kept) and only suggests Let go, each with a backup first", async () => {

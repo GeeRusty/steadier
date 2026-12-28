@@ -77,7 +77,7 @@ const ACTION_NOTE =
 
 const STEPS = [
   "Start",
-  "No home yet",
+  "No Why yet",
   "Front of Mind",
   "Not linked up",
   "Money",
@@ -431,7 +431,7 @@ export default function WeeklyReviewFlow({
     body = (
       <>
         <p className="review-lead">
-          Turn this week's reality into what you will faithfully do. No home yet,
+          Turn this week's reality into what you will faithfully do. No Why yet,
           Front of Mind and Not linked up first, then Floor Check (money, action,
           capacity), Imperatives and the map. You decide everything; Steadier
           only writes it down.
@@ -662,7 +662,7 @@ export default function WeeklyReviewFlow({
         <ZoneLines workspace={workspace} today={clock.date} />
       </>
     );
-  } else if (step === "No home yet") {
+  } else if (step === "No Why yet") {
     spokenStep = unplacedSpokenText(orphanReport(workspace.tasks), true);
     body = (
       <UnplacedPanel
@@ -889,7 +889,7 @@ export default function WeeklyReviewFlow({
           </li>
           <li>Capacity: {draft.floor.capacity.answer ?? "not answered"}</li>
           <li>
-            No home yet: {draft.unplacedBefore} at start →{" "}
+            No Why yet: {draft.unplacedBefore} at start →{" "}
             {unplacedTasks(workspace.tasks).length} now
           </li>
           <li>

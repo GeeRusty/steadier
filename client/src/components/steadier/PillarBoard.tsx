@@ -1,7 +1,7 @@
 /**
  * Pillars & Goals board (owner, 10 Dec 2026). Replaces the Pillars & Goals
  * cards and the Compass map. Phone: one Pillar at a time, ‹ › and swipe.
- * Wide screens: a column per Pillar, then Undeveloped and No home yet.
+ * Wide screens: a column per Pillar, then Undeveloped and No Why yet.
  * Codes are small and faint; each "+ Add" sits on its own level's header
  * line; indents stop at two steps. Nothing is ranked; nothing moves by itself.
  */
@@ -392,7 +392,7 @@ export default function PillarBoard({ workspace, onOpenGoal, onOpenProject, onOp
           ))}
           {suggestions.map(s => (
             <div key={s.id} className="pb-suggest">
-              <span className="pb-code">Suggested · from No home yet</span>
+              <span className="pb-code">Suggested · from No Why yet</span>
               <span>“{s.title}” serves this Pillar's Imperative.</span>
               {!hasOutcome && <span className="pb-quiet">Add a Value Goal and a Goal Outcome here first, then give it a home.</span>}
               <span className="pb-menu">
@@ -440,8 +440,8 @@ export default function PillarBoard({ workspace, onOpenGoal, onOpenProject, onOp
   );
 
   const noHomeList = board.noHome.length > 0 && (
-    <section className="pb-side pb-nohome" aria-label="No home yet">
-      <span className="pb-side-title">No home yet · {board.noHome.length}</span>
+    <section className="pb-side pb-nohome" aria-label="No Why yet">
+      <span className="pb-side-title">No Why yet · {board.noHome.length}</span>
       <span className="pb-quiet">Projects under no Goal Outcome. {wide ? "Drag one onto an Outcome" : "Hold one, then tap an Outcome"}, or use ⋯ › Move….</span>
       {board.noHome.map(projectCard)}
     </section>

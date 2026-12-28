@@ -416,7 +416,7 @@ export function traceOf(workspace: Workspace, task: Task, board: PillarBoard, ca
 export function traceStopText(stop: TraceStop): string {
   switch (stop.kind) {
     case "no-project":
-      return stop.inside ? `In ${stop.inside}, not a project: the trace stops here` : "No home yet: the trace stops here";
+      return stop.inside ? `In ${stop.inside}, not a project: the trace stops here` : "No Why yet: the trace stops here";
     case "no-outcome":
       return "The project has no Goal Outcome yet: the trace stops here";
     case "no-value-goal":

@@ -1,5 +1,4 @@
 import { emptyTaskCompass } from "./compass";
-import { isCardTask, isSetUp, setUpReason } from "./taskCard";
 import type {
   AttentionItem,
   AttentionResult,
@@ -126,7 +125,7 @@ function actionReason(task: Task, now: string): string {
     ? `${deadlineLabel(task, now)}. `
     : "";
   const planned = plannedReason(task, now);
-  return `${planned}${preparation}${timing}Next: ${next}`;
+  return `${planned}${preparation}${timing}${next ? `Next: ${next}` : "No first step yet: start anywhere."}`.trim();
 }
 
 function plannedReason(task: Task, now: string): string {
@@ -242,11 +241,10 @@ export function derivedState(
   now?: string
 ): DerivedState {
   const base = baseDerivedState(task, tasks, now);
-  // Card tasks are ready only when all three dots are lit (see taskCard.ts).
-  if ((base === "ready" || base === "inbox") && isCardTask(task)) {
-    return isSetUp(task, tasks) ? "ready" : "inbox";
-  }
-  return base;
+  // Nothing optional holds a task up (owner decision 2026-12-28): a task
+  // without a Why or a First step can still be started, booked and seen.
+  // Only real holds remain: prerequisites, waiting, Not before, a later date.
+  return base === "inbox" ? "ready" : base;
 }
 
 function baseDerivedState(
@@ -430,21 +428,6 @@ export function attention(
           reviewDays: review,
         };
       }
-    } else if (state === "inbox") {
-      const clarifyText = isCardTask(task)
-        ? `${setUpReason(task, tasks)} Tap Set up.`
-        : "Choose the next physical action.";
-      item = {
-        task,
-        kind: "clarify",
-        reason:
-          review !== null && review <= 0
-            ? `${relativeReviewReason(review)} ${clarifyText}`
-            : clarifyText,
-        estimateForFilter: 5,
-        deadlineDays: deadline,
-        reviewDays: review,
-      };
     } else if (state === "ready") {
       if (
         review !== null &&
@@ -460,7 +443,8 @@ export function attention(
           deadlineDays: deadline,
           reviewDays: review,
         };
-      } else if (task.nextAction.trim()) {
+      } else {
+        // No first step is fine: the task is still offered as something to do.
         item = {
           task,
           kind: "action",
@@ -565,8 +549,8 @@ export function createTask(
     pinned: input.pinned ?? false,
     deadline: input.deadline ?? null,
     startDate: input.startDate ?? null,
-    reviewDate:
-      input.reviewDate === undefined ? addDays(day, 7) : input.reviewDate,
+    // No automatic review (owner decision 2026-12-28): only one the owner sets.
+    reviewDate: input.reviewDate ?? null,
     deferredUntil: input.deferredUntil ?? null,
     estimate: input.estimate ?? 15,
     context: input.context ?? "anywhere",

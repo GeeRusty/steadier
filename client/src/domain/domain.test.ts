@@ -30,7 +30,7 @@ describe('local calendar engine', () => {
   it('creates an inbox item without a next action and labels absent deadlines calmly', () => {
     const task = createTask({ title: 'Collect thoughts' }, DAY);
     expect(task.state).toBe('inbox');
-    expect(task.reviewDate).toBe('2026-03-17');
+    expect(task.reviewDate).toBeNull();
     expect(deadlineLabel(task, DAY)).toBe('No deadline');
   });
 

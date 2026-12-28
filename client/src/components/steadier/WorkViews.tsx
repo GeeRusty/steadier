@@ -237,7 +237,7 @@ export default function WorkViews(p: Props) {
     return (
       <article
         key={task.id}
-        className={`wr${row.depth ? " is-subtask" : ""}${green ? " wr-green" : ""}${suggested ? " wr-suggested" : ""}${faded ? " wr-faded" : ""}${done ? " wr-done" : ""}`}
+        className={`wr${row.depth ? " is-subtask" : ""}${green ? " wr-green" : ""}${suggested ? " wr-suggested" : ""}${done ? " wr-done" : ""}`}
         style={row.depth ? { marginLeft: `${Math.min(row.depth, 4) * 1.25}rem` } : undefined}
       >
         <button

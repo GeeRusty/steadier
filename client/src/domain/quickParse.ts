@@ -555,12 +555,9 @@ export function parseQuickAdd(
       anchor: "deadline",
     }));
   }
-  if (
-    /\b(appointment|appt|meeting|doctor|dentist|interview|flight)\b/i.test(
-      input
-    ) &&
-    result.time
-  ) {
+  // A time means booked (owner decision 2026-12-28): "tomorrow 3pm" goes on
+  // the Calendar at 3pm. A date on its own stays on that day's list.
+  if (result.time && result.date && !result.flexibleWindow) {
     result.fixed = true;
   }
 
@@ -572,7 +569,10 @@ export function parseQuickAdd(
     .replace(/^\s*[-–—,;:]+\s*/, "")
     .replace(/\s*[-–—,;:]+\s*$/, "")
     .trim();
-  if (!result.title) result.title = input.trim();
+  // Timing words never become the title (owner decision 2026-12-28): text that
+  // was only a time ("tomorrow at 5pm") leaves the title empty, and an empty
+  // title is never saved.
+  if (!result.title) result.title = result.date || result.time || result.minutes || result.repeat || result.flexibleWindow || result.deadline || result.reminders.length ? "" : input.trim();
   result.understood = describeParse(result, today);
   return result;
 }
@@ -708,7 +708,7 @@ function describeParse(r: QuickParse, today: string): string[] {
   if (r.repeat) out.push(repeatChip(r.repeat));
   for (const reminder of r.reminders)
     out.push(friendlyReminder(reminder.minutesBefore));
-  if (r.fixed) out.push("Fixed appointment");
+  if (r.fixed) out.push("Booked");
   return out;
 }
 

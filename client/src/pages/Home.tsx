@@ -282,7 +282,7 @@ const nav: { id: View; title: string; Icon: typeof CircleDot }[] = [
   { id: "ideas", title: "Front of Mind", Icon: Lightbulb },
   { id: "blocks", title: "Blocks", Icon: Timer },
   { id: "calendar", title: "Calendar", Icon: CalendarDays },
-  { id: "review", title: "Still right? · No home yet", Icon: RefreshCw },
+  { id: "review", title: "Still right? · No Why yet", Icon: RefreshCw },
   { id: "near", title: "Near me", Icon: MapPin },
   { id: "imperatives", title: "Imperatives", Icon: Compass },
   { id: "linkcheck", title: "Not linked up", Icon: Link2 },
@@ -2440,7 +2440,7 @@ export default function Home() {
         onOpen: () => navigate("weekly"),
       },
       { key: "sort", label: "Not set up", sub: "Tasks missing an action, a home or a first step", count: counts.sort, onOpen: () => navigate("sort") },
-      { key: "unplaced", label: "No home yet", sub: "Tasks without a project, Imperative, Life Admin or Erosion Guard", count: counts.unplaced, onOpen: () => setOrphanOpen(true) },
+      { key: "unplaced", label: "No Why yet", sub: "Tasks without a project, Imperative, Life Admin or Erosion Guard", count: counts.unplaced, onOpen: () => setOrphanOpen(true) },
       {
         key: "claude",
         label: "Waiting for your OK",
@@ -2627,7 +2627,7 @@ export default function Home() {
                     />
                     <div className="v2-topbar-center" aria-live="polite">
                       <strong className="v2-page-title">
-                        {view === "calendar" ? "Calendar" : view === "all" ? "All work" : view === "projects" ? "Projects" : view === "review" ? "Still right? · No home yet" : view === "weekly" ? "Weekly reset" : view === "shopping" ? "Lists" : view === "assets" ? "Assets & Upkeep" : view === "work" ? "Work" : view === "ideas" ? "Front of Mind" : view === "imperatives" ? "Imperatives" : view === "linkcheck" ? "Not linked up" : view === "compass-directory" ? "Pillars & Goals" : view === "blocks" ? "Blocks" : "Today"}
+                        {view === "calendar" ? "Calendar" : view === "all" ? "All work" : view === "projects" ? "Projects" : view === "review" ? "Still right? · No Why yet" : view === "weekly" ? "Weekly reset" : view === "shopping" ? "Lists" : view === "assets" ? "Assets & Upkeep" : view === "work" ? "Work" : view === "ideas" ? "Front of Mind" : view === "imperatives" ? "Imperatives" : view === "linkcheck" ? "Not linked up" : view === "compass-directory" ? "Pillars & Goals" : view === "blocks" ? "Blocks" : "Today"}
                       </strong>
                       <span className={`v2-sync-status ${topbarConnectionTone}`}>
                         <span>{topbarDate}</span><span aria-hidden="true"> · </span><i aria-hidden="true" />
@@ -2828,7 +2828,7 @@ export default function Home() {
                   </p>
                 )}
                 {view === "review" && (
-                  <h1 className="sr-only">Still right? · No home yet</h1>
+                  <h1 className="sr-only">Still right? · No Why yet</h1>
                 )}
                 {view !== "attention" && view !== "weekly" && (
                   <PagePurposeNote

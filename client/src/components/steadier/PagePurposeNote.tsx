@@ -13,7 +13,7 @@ export const PAGE_PURPOSE_CORE_VIEWS = [
 ] as const satisfies readonly View[];
 
 export const SPECIALIST_PAGE_PURPOSES: Partial<Record<View, string>> = {
-  sort: "One minute a day: set up faded tasks one card at a time. Light Action, Place and First step; skip anything you're unsure about.",
+  sort: "One minute a day: give tasks a Why and a First step, one card at a time. Skip anything you're unsure about.",
   ideas: FRONT_OF_MIND_INFO,
   blocks: BLOCKS_INFO,
   review: "Quick maintenance for work due a Still right? check or with no home yet. Weekly reset is the separate full decision process.",

@@ -167,10 +167,10 @@ describe("Pillars board on a phone", () => {
     expect(html).toContain("waiting on Brendon");
   });
 
-  it("folds Finance into Undeveloped and lists No home yet", () => {
+  it("folds Finance into Undeveloped and lists No Why yet", () => {
     expect(html).toContain("Undeveloped · folded");
     expect(html).toContain("3 Finance");
-    expect(html).toContain("No home yet · 2");
+    expect(html).toContain("No Why yet · 2");
   });
 
   it("has no colours of its own beyond the Imperative edge", () => {
@@ -211,7 +211,7 @@ describe("Trace on the task sheet", () => {
     const trace = traceOf(w, loose, pillarBoard(w, today));
     expect(trace).toMatchObject({ rungs: [], stop: { kind: "no-project", inside: null }, imperatives: [] });
     const html = renderToStaticMarkup(<TraceList title="Cricket all day" trace={trace} onFix={() => {}} />);
-    expect(html).toContain("◇ No home yet: the trace stops here");
+    expect(html).toContain("◇ No Why yet: the trace stops here");
     expect(html).toContain("Give it a home");
     expect(traceStopText({ kind: "no-project", inside: "Household" })).toBe("In Household, not a project: the trace stops here");
   });

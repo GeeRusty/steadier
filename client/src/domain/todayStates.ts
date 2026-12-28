@@ -80,8 +80,6 @@ export function heldReason(task: Task, tasks: Task[]): string | null {
       return "Blocked";
     case "scheduled":
       return "Starts later";
-    case "inbox":
-      return "No next action";
     default:
       return null;
   }

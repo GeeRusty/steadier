@@ -587,7 +587,7 @@ function ProjectTaskRow({
   const when = done ? null : whenChip(task, adelaideClock().date);
   const faded = isFaded(task, workspace.tasks);
   return (
-    <article className={`wr${effectiveTaskRole(task, workspace) === "direction" ? " wr-green" : ""}${faded ? " wr-faded" : ""}${done ? " wr-done" : ""}`}>
+    <article className={`wr${effectiveTaskRole(task, workspace) === "direction" ? " wr-green" : ""}${done ? " wr-done" : ""}`}>
       <button
         type="button"
         className="wr-tick"

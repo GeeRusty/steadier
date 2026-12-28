@@ -273,7 +273,7 @@ export default function TaskSheet(p: TaskSheetProps) {
   const places = useMemo(() => placesOf(workspace), [workspace]);
   const place = task.placeId ? places.find(pl => pl.id === task.placeId) : undefined;
   const green = effectiveTaskRole(task, workspace) === "direction";
-  const home = placeLabel(task, workspace.projects) ?? "No home yet";
+  const home = placeLabel(task, workspace.projects) ?? "No Why yet";
   const when = whenLine(task, today);
   const clash = overdueClash(workspace, task, today, minute);
   const rule = repeatRuleOf(task);
@@ -373,7 +373,7 @@ export default function TaskSheet(p: TaskSheetProps) {
   };
   const tools: { key: "reminder" | "place" | "zone" | "photo" | "compass"; label: string; icon: ReactNode }[] = [
     { key: "reminder", label: "Reminder", icon: <Bell size={20} aria-hidden="true" /> },
-    { key: "place", label: "Place", icon: <MapPin size={20} aria-hidden="true" /> },
+    { key: "place", label: "Where", icon: <MapPin size={20} aria-hidden="true" /> },
     // Zone only once there are blocks to belong to (2026-12-27).
     ...(zones.length || task.zoneId ? [{ key: "zone" as const, label: "Zone", icon: <Timer size={20} aria-hidden="true" /> }] : []),
     { key: "photo", label: "Photo", icon: <Paperclip size={20} aria-hidden="true" /> },
@@ -396,7 +396,7 @@ export default function TaskSheet(p: TaskSheetProps) {
             className="ts-home"
             disabled={locked}
             aria-expanded={tool === "home"}
-            aria-label={`Home: ${home}. Tap to move`}
+            aria-label={`Why: ${home}. Tap to change`}
             onClick={() => pickTool("home")}
           >
             <FolderClosed size={16} aria-hidden="true" />
@@ -441,7 +441,7 @@ export default function TaskSheet(p: TaskSheetProps) {
         </div>
 
         {tool === "home" && (
-          <div className="ts-pane" aria-label="Move to">
+          <div className="ts-pane" aria-label="Why">
             <div className="ts-chips">
               {choices.projects.map(pr => (
                 <button key={pr.id} type="button" className={`ts-chip${task.projectId === pr.id ? " on" : ""}`} aria-pressed={task.projectId === pr.id} onClick={() => moveHome({ kind: "project", projectId: pr.id })}>
@@ -453,7 +453,7 @@ export default function TaskSheet(p: TaskSheetProps) {
                   {CATCH_ALL_LABEL[c]}
                 </button>
               ))}
-              <button type="button" className="ts-chip" onClick={() => moveHome({ kind: "none" })}>No home yet</button>
+              <button type="button" className="ts-chip" onClick={() => moveHome({ kind: "none" })}>No Why yet</button>
             </div>
           </div>
         )}
@@ -692,13 +692,13 @@ export default function TaskSheet(p: TaskSheetProps) {
                   ))}
                 </div>
               ) : (
-                <p className="ts-quiet">Give it a time on the When line first, then choose when to be reminded.{place ? " It also reminds you at its place (see Place)." : ""}</p>
+                <p className="ts-quiet">Give it a time on the When line first, then choose when to be reminded.{place ? " It also reminds you at its place (see Where)." : ""}</p>
               )
             )}
             {tool === "place" && (
               <>
                 <select
-                  aria-label="Place"
+                  aria-label="Where"
                   value={task.placeId ?? ""}
                   disabled={locked}
                   onChange={e => apply(x => setTaskPlace(x, e.target.value || null, places, stamp()))}

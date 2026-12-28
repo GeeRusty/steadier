@@ -8,7 +8,7 @@ import CardDotsMark from "./CardDotsMark";
 import TaskCard, { type CardChange } from "./TaskCard";
 
 // ---------------------------------------------------------------------------
-// Sort: one faded card at a time.
+// Sort: one not-set-up card at a time.
 
 export function SortView({
   workspace,
@@ -55,7 +55,7 @@ export function SortView({
         <h1 id="sort-title" className="page-purpose-heading">Not set up</h1>
         <span className="sort-count">{position} of {queue.length}</span>
       </div>
-      <p className="small muted">Light the three dots: Action, Place and First step. A date is optional. Skip anything you're not sure about.</p>
+      <p className="small muted">Give each one a Why and a First step if you can. Skip anything you're not sure about. Nothing here stops a task being done.</p>
       <TaskCard
         key={current.id}
         task={current}
@@ -109,15 +109,13 @@ export function DatedTodayCard({
         {dated.map(task => {
           const faded = isFaded(task, tasks);
           return (
-            <li key={task.id} className={`dated-row${faded ? " is-faded" : ""}`}>
+            <li key={task.id} className="dated-row">
               <button type="button" className="dated-main" onClick={() => onOpen(task)}>
                 <strong>{task.title}</strong>
                 <span className="small muted">{when(task)}</span>
               </button>
               {faded ? (
-                <button type="button" className="card-btn card-btn--main" onClick={() => onOpen(task)}>
-                  Set up <CardDotsMark task={task} tasks={tasks} />
-                </button>
+                <CardDotsMark task={task} tasks={tasks} />
               ) : null}
             </li>
           );

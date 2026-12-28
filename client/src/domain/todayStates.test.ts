@@ -126,7 +126,7 @@ describe("four task states (first match wins)", () => {
     const all = [someday, waiting, inbox];
     expect(heldReason(someday, all)).toBe("Someday");
     expect(heldReason(waiting, all)).toBe("Waiting");
-    expect(heldReason(inbox, all)).toBe("No next action");
+    expect(heldReason(inbox, all)).toBeNull();
   });
 });
 

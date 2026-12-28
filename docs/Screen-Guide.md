@@ -11,7 +11,7 @@ Job: the parts that are on every page.
 - Page name and date (top middle): shows where you are. Not a button.
 - **⋮** (top right) opens This page: **Read aloud** (reads the page out), **Undo** (undoes your last change), **Theme** (light, dark or automatic) and, on some pages, extras such as **Export costs (CSV)** on Assets & Upkeep. Tap **Close** to shut it. Stays here.
 - ⋮ › **Notifications** opens the phone notifications panel (Sheet: Notifications).
-- **App options** (bottom of the ☰ menu) opens App: **Flag** (the No home yet list), **Connection**, and on Today **Say intention**, **Re-anchor** and **Backups**. Elsewhere it has **Speak** instead.
+- **App options** (bottom of the ☰ menu) opens App: **Flag** (the No Why yet list), **Connection**, and on Today **Say intention**, **Re-anchor** and **Backups**. Elsewhere it has **Speak** instead.
 - The **i** (right side, under the header) opens "What this page is for", the page's explanation. Tap it again to fold it. Stays here.
 - Bottom bar, left to right: **Today**, **Calendar**, **Projects**. Leads to: that screen. (Overview is part of Today; All work is folded at the bottom of Today.)
 - **+** (bottom right, in the bar): tap to capture by typing, hold to talk to the voice assistant. Leads to: Sheet: Capture.
@@ -29,7 +29,7 @@ Get there: bottom bar › **Today** (1st). Or ☰ › **My life today**.
   - Today · things to act on now (n): due today, overdue, a booking that slipped, upkeep due, and tasks at the place you're at, each with its reason. Each line opens its task (upkeep opens Assets & Upkeep). A slipped booking has **Keep going** (stretches today's block to its likely finish, stays here), **Move** (leads to Sheet: Task, with the When choices open) and **Drop** (off today, kept in All work) under it. At zero: one quiet line.
   - Upkeep comes in through the day's upkeep time (45 min unless you change it on Assets & Upkeep): due jobs in date order until the next one doesn't fit. A quiet line shows the time used, and **Next:** names the first that didn't fit (opens Assets & Upkeep). A place's jobs only show on days you're there or have a booking there.
   - A client job ready to offer shows as one line per person, such as "Contact Di", with **Called · book it** (records the call, then **Book** opens a task draft for that job; leads to Sheet: Capture), **No answer** (back in two days) and **Check back…** (pick a date; the job's last done date and cycle don't change). Stays here.
-  - Tidy-up: rows above zero, each with a one-line subtitle: **Still right?** (Screen: Still right?), **Not linked up** (Screen: Not linked up), **Weekly reset** (Screen: Weekly reset), **Not set up** (Screen: Not set up), **No home yet** (opens the No home yet list) and **Waiting for your OK** (delete requests from Claude or Grok, just below).
+  - Tidy-up: rows above zero, each with a one-line subtitle: **Still right?** (Screen: Still right?), **Not linked up** (Screen: Not linked up), **Weekly reset** (Screen: Weekly reset), **Not set up** (Screen: Not set up), **No Why yet** (opens the No Why yet list) and **Waiting for your OK** (delete requests from Claude or Grok, just below).
 - Now (only while something is running): the booked block in progress, and your focus timer if it's on a different task (both show, each labelled). Buttons: **Done** (ticks it off, stays here), **Finished early** on a booking, **Return to focus** on the focus card. Nothing running = no Now.
 - Next thing · your choice: the one you chose, with **Start** (starts the focus timer, stays here) and **Change**. None chosen: up to three suggestions with a reason each and **Make it my Next thing**; **Choose another…** opens the full list. Stays here.
 - **Pool** (folded under Next thing): the rest of what's ready, never a task already shown above. Tap a task to choose it as your Next thing. Each task shows only the tags that apply. Stays here.
@@ -95,7 +95,7 @@ Get there: Projects › tap a project.
 ## Sheet: Task
 
 Job: see and change one task in one place. Every tap on a task, from every screen, opens this sheet over the page (the page stays dimmed behind). What you see is what you edit: it saves as you go, and **Saved** shows quietly at the top. There's no Edit or Save button.
-- Top: the task's home (a project, Life Admin, Erosion Guard or **No home yet**); tap it to move the task. ⋮ (right): **Read aloud**, **Undo**, **All settings** (Sheet: Task editor) and **Delete…** (asks first; its subtasks stay, as tasks of their own).
+- Top: the task's home (a project, Life Admin, Erosion Guard or **No Why yet**); tap it to move the task. ⋮ (right): **Read aloud**, **Undo**, **All settings** (Sheet: Task editor) and **Delete…** (asks first; its subtasks stay, as tasks of their own).
 - The When line: the day and time ("Today · 2 pm – 3:30 pm", or **No date**). Tap it for **Today**, **Tomorrow**, **Next week**, **No date**, a **Day** and a **Time**. A time books it. "overdue" shows, in red, only when it's past its time and doing it now would run into something fixed, with what it runs into under it.
 - The round tick marks it done. The green bar beside the title marks Imperative work.
 - The title, **Next action** and **Notes**: tap and type.
@@ -193,13 +193,13 @@ Get there: ☰ › **Blocks**, a block cue on the phone, or the Blocks shortcut 
 ## Screen: Still right?
 
 Job: quick checks that tasks are still right, and tasks with no home yet.
-Get there: Today › Tidy-up › **Still right?** or **No home yet**, or ☰ › **Still right? · No home yet**.
+Get there: Today › Tidy-up › **Still right?** or **No Why yet**, or ☰ › **Still right? · No Why yet**.
 - The review card at the top starts the Weekly reset when it's due. Leads to: Screen: Weekly reset.
 - Tap a row to open it. Leads to: Sheet: Task. The tick box completes it.
 
 ## Screen: Weekly reset
 
-Job: turn the week's reality into what you'll do. Ten steps: Start, No home yet, Front of Mind, Not linked up, Money, Action, Capacity, Imperatives, Map, Save.
+Job: turn the week's reality into what you'll do. Ten steps: Start, No Why yet, Front of Mind, Not linked up, Money, Action, Capacity, Imperatives, Map, Save.
 Get there: Today › Tidy-up › **Weekly reset** (when due), Projects › Review › **Weekly reset**, the review card on Still right?, or ☰ › **Weekly reset**.
 - **Step n of 10** (top): opens the list of steps. Tap a step to jump to it.
 - **Begin** (on Start) then **Next** (bottom right): the next step. **Back** (bottom left): the step before.
@@ -212,7 +212,7 @@ Get there: Today › Tidy-up › **Weekly reset** (when due), Projects › Revie
 
 ### Walk: Do the Weekly reset
 - Step 1. Tap **Projects** on the bottom bar, then **Weekly reset** under Review. You should see "Step 1 of 10" and **Begin**.
-- Step 2. Read the Start step, then tap **Begin**. You should see Step 2 of 10, No home yet.
+- Step 2. Read the Start step, then tap **Begin**. You should see Step 2 of 10, No Why yet.
 - Step 3. Answer each step, then tap **Next**. Tap **Back** to change an earlier answer, or tap **Step n of 10** to jump straight to a step.
 - Step 4. On the last step, Save, add any notes, check the summary, then tap **Save review**. You should land on Today. If it says the review was not saved, your answers are kept: check the connection and tap **Save review** again.
 
@@ -290,7 +290,7 @@ Get there: ☰ › **Pillars & Goals**, or Projects › **Pillars & Goals**.
 - Each project: its open steps, **Next ▸** its next step (tap to open it), or what it waits on; ◇ No next step when it has none. Its **⋯** has **Move…**, **Also serves…** and **Open project**.
 - ◇ marks something not filled in yet. **Evidence** (bottom of a Pillar): steps done this month under it, and their photos.
 - Pillars with nothing under them fold into **Undeveloped · folded**; tap one to open it. A Pillar an Imperative points to stays open, and a project with no home that serves that Imperative is suggested in a dashed box: **Give it a home here** or **Not now**.
-- **No home yet · n**: active projects under no Goal Outcome. **Not under anything yet**: Value Goals and Outcomes with nothing above them. **Retired (n)**: retired Pillars.
+- **No Why yet · n**: active projects under no Goal Outcome. **Not under anything yet**: Value Goals and Outcomes with nothing above them. **Retired (n)**: retired Pillars.
 - **+ Pillar** (top) adds a Pillar. Tap any name to open it (Screen: Compass item, or the project).
 
 ### Walk: Add a Pillar with its definition

@@ -67,9 +67,9 @@ describe("TaskSheet: one sheet, view = edit", () => {
 
   it("has the home on top, the When line, and the four tools", () => {
     const html = render(task("A"));
-    expect(html).toContain("No home yet");
+    expect(html).toContain("No Why yet");
     expect(html).toContain("No date");
-    for (const label of ["Reminder", "Place", "Photo", "Compass"]) expect(html).toContain(`<span>${label}</span>`);
+    for (const label of ["Reminder", "Where", "Photo", "Compass"]) expect(html).toContain(`<span>${label}</span>`);
   });
 
   it("shows a step count only when there are steps", () => {

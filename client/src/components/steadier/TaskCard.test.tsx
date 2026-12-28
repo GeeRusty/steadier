@@ -20,26 +20,25 @@ const solid = (): Task => ({
 });
 
 describe("TaskCard", () => {
-  it("shows a faded card with every dot to do and one-tap choices", () => {
+  it("shows a not-set-up card with a quiet note, no dots, and one-tap choices", () => {
     const task = faded();
     const html = renderToStaticMarkup(<TaskCard task={task} workspace={ws([task])} today={TODAY} onApply={() => true} />);
-    expect(html).toContain("is-faded");
-    expect(html).toContain("Not ready · Needs Action, Place and First step.");
-    expect(html).toContain("It&#x27;s an action");
+    expect(html).not.toContain("is-faded");
+    expect(html).not.toContain("card-dot");
+    expect(html).toContain("Not set up: Why, First step");
+    expect(html).not.toContain("It&#x27;s an action");
     expect(html).toContain("Ute repairs");
     expect(html).toContain("Life Admin");
     expect(html).toContain("Erosion Guard");
     expect(html).toContain("Title is the step");
     expect(html).toContain("No date");
-    expect(html).toContain("0 of 3 set");
   });
 
-  it("shows a solid card once all three dots are lit", () => {
+  it("shows no note once it has a Why and a First step", () => {
     const task = solid();
     const html = renderToStaticMarkup(<TaskCard task={task} workspace={ws([task])} today={TODAY} onApply={() => true} more={<p>Notes here</p>} />);
     expect(html).toContain("is-solid");
-    expect(html).toContain(">Ready<");
-    expect(html).toContain("3 of 3 set");
+    expect(html).not.toContain("Not set up");
     expect(html).toContain("<summary>More</summary>");
     expect(html).not.toContain("<details class=\"task-card-more\" open");
   });
@@ -62,13 +61,13 @@ describe("Sort, Ideas and Today", () => {
     expect(html).toContain("Nothing to sort");
   });
 
-  it("dated tasks always show on Today, with Set up on faded ones", () => {
+  it("dated tasks always show on Today, with a quiet note on ones not set up", () => {
     const a = { ...faded(), deadline: TODAY };
     const b = { ...solid(), schedule: { ...solid().schedule, date: "2026-11-10" } };
     const html = renderToStaticMarkup(<DatedTodayCard tasks={[a, b]} today={TODAY} onOpen={() => {}} />);
     expect(html).toContain("Dated for today or overdue (2)");
     expect(html).toContain("Deadline today");
     expect(html).toContain("(overdue)");
-    expect(html.match(/Set up/g)).toHaveLength(1);
+    expect(html.match(/Not set up: /g)).toHaveLength(1);
   });
 });
