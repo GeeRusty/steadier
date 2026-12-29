@@ -13024,6 +13024,8 @@ a.nav-item { text-decoration: none; }
 .ts-confirm p { margin: 0; }
 .ts-confirm div { display: flex; gap: 8px; justify-content: flex-end; }
 .ts-when { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 18px; background: none; border: 0; color: var(--tp-strong); font-size: 14px; text-align: left; flex: none; }
+.ts-when-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding-right: 14px; flex: none; }
+.ts-skip { min-height: 44px; margin-left: auto; border-radius: 22px; flex: none; }
 .ts-when svg { color: #6b6a64; flex: none; }
 .ts-overdue { color: var(--tp-red); font-weight: 600; }
 .ts-clash { margin: -4px 0 4px; padding: 0 18px 0 42px; font-size: 13px; color: var(--tp-red-ink); }

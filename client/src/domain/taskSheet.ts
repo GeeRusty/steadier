@@ -2,7 +2,7 @@
  * The one task sheet (4 Dec 2026): every tap on a task opens the same sheet,
  * and what you see is what you edit. These are its plain rules.
  */
-import { repeatRuleOf } from "./engine";
+import { repeatRuleOf, skipOccurrence } from "./engine";
 import { friendlyDate } from "./quickParse";
 import { formatTime, minutesToTime, shiftDays, slotMinutes, timeToMinutes } from "./time";
 import { todayPlan } from "./todayPlan";
@@ -102,6 +102,31 @@ export function setSheetWhen(task: Task, when: { date: string | null; time?: str
       missedHandled: null,
     },
   };
+}
+
+/** Skip only this occurrence of a repeating task. Null when there is nothing left to skip. */
+export function skipThisOne(task: Task, today: string): { task: Task; message: string } | null {
+  if (!repeatRuleOf(task) || task.state === "done" || task.droppedAt) return null;
+  const s = task.schedule;
+  const shown = s.date ?? s.flexibleWindow?.startDate ?? s.repeatOccurrenceDate ?? task.deadline ?? task.startDate ?? null;
+  // Count on from a date still ahead, so "N days after done" never lands before it.
+  const next = skipOccurrence(task, shown && shown > today ? shown : today);
+  if (!next) return null;
+  const n = next.schedule;
+  // The last one of a series keeps its old occurrence date and loses its day.
+  const ended = n.repeatOccurrenceDate === n.skipped[n.skipped.length - 1];
+  const what = shown ? `Skipped ${friendlyDate(shown, today)}` : "Skipped this one";
+  return {
+    task: next,
+    message: ended || !n.repeatOccurrenceDate ? `${what} · that was the last one` : `${what} · next is ${friendlyDate(n.repeatOccurrenceDate, today)}`,
+  };
+}
+
+/** The button's words: "Not this week" only when it comes round once a week. Null = no button. */
+export function skipLabel(task: Task, today: string): string | null {
+  const rule = repeatRuleOf(task);
+  if (!rule || !skipThisOne(task, today)) return null;
+  return rule.freq === "weekly" && rule.interval <= 1 && rule.weekdays.length <= 1 ? "Not this week" : "Not this time";
 }
 
 /** The quick day choices under the When line. */

@@ -15,6 +15,9 @@ import {
   editAsset,
   editPlan,
   editWorkFields,
+  findAsset,
+  jobEvery,
+  planStatus,
   MAX_SPEC_TEXT,
   JOB_UNITS,
   markSlot,
@@ -50,6 +53,12 @@ import {
 } from "../../domain/areas";
 import type { TaskPhoto } from "../../domain/photos";
 import { EntryPhotoField } from "./AssetPhotos";
+
+/** A job's skip words: "Not this week" only for a weekly job. */
+const jobSkipLabel = (plan: AssetServicePlan) => {
+  const every = jobEvery(plan);
+  return every && ((every.unit === "weeks" && every.n === 1) || (every.unit === "days" && every.n === 7)) ? "Not this week" : "Not this time";
+};
 
 export type Change = (update: (w: Workspace, at: string) => Workspace) => boolean;
 
@@ -289,6 +298,7 @@ export function PlaceAreas({
   readOnly,
   onBook,
   onOpenTask,
+  onSkipped,
   focus,
   rooms = false,
 }: {
@@ -299,6 +309,8 @@ export function PlaceAreas({
   readOnly: boolean;
   onBook: (job: JobView) => void;
   onOpenTask: (taskId: string) => void;
+  /** A job's date was skipped: say so, with Undo. */
+  onSkipped?: (message: string) => void;
   /** Opened from Today or Upkeep due: this job's Done form. */
   focus?: { areaId: string; planId: string } | null;
   /** Work: say "room", show each room's every-visit specification, and leave out the header lines. */
@@ -373,6 +385,7 @@ export function PlaceAreas({
                 onForm={kind => setForm(kind ? ({ kind, areaId: area.id, planId: job.plan.id } as JobForm) : null)}
                 onBook={onBook}
                 onOpenTask={onOpenTask}
+                onSkipped={onSkipped}
               />
             )
           )}
@@ -418,6 +431,7 @@ function JobRow({
   onForm,
   onBook,
   onOpenTask,
+  onSkipped,
 }: {
   job: JobView;
   today: string;
@@ -428,8 +442,21 @@ function JobRow({
   onForm: (kind: "done" | "pause" | "contact" | "edit-job" | null) => void;
   onBook: (job: JobView) => void;
   onOpenTask: (taskId: string) => void;
+  onSkipped?: (message: string) => void;
 }) {
   const { plan, area, status } = job;
+  const skipThis = () => {
+    const slot = status.nextDate!;
+    let next: string | null = null;
+    const ok = change((w, at) => {
+      const saved = markSlot(w, area.id, plan.id, "skipped", slot, today, newAssetLogId(), at);
+      const a = findAsset(saved, area.id);
+      const after = a?.plans.find(x => x.id === plan.id);
+      next = a && after ? planStatus(a, after, today).nextDate : null;
+      return saved;
+    });
+    if (ok) onSkipped?.(`Skipped ${shortDate(slot, today)}${next ? ` · next is ${shortDate(next, today)}` : ""}`);
+  };
   const paused = status.state === "paused";
   const stageText =
     job.stage === "follow-up"
@@ -460,11 +487,11 @@ function JobRow({
                   <button
                     type="button"
                     onClick={() => {
-                      change((w, at) => markSlot(w, area.id, plan.id, "skipped", status.nextDate!, today, newAssetLogId(), at));
+                      skipThis();
                       closeMenu();
                     }}
                   >
-                    Skip this one ({shortDate(status.nextDate, today)})
+                    {jobSkipLabel(plan)} ({shortDate(status.nextDate, today)})
                   </button>
                 )}
                 <button type="button" className="lv-danger" onClick={() => { change((w, at) => removePlan(w, area.id, plan.id, at)); closeMenu(); }}>
@@ -509,6 +536,11 @@ function JobRow({
               <button type="button" className="tp-btn" onClick={() => onForm("done")}>
                 Done
               </button>
+              {status.nextDate && !job.task && job.chip && (
+                <button type="button" className="tp-btn" onClick={skipThis}>
+                  {jobSkipLabel(plan)}
+                </button>
+              )}
             </>
           )}
         </span>

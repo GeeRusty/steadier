@@ -98,6 +98,8 @@ interface Props {
   onFocusHandled?: () => void;
   onCreateTask: (item: UpkeepItem) => void;
   onOpenTask: (taskId: string) => void;
+  /** A job's date was skipped: say so, with Undo. */
+  onSkipped?: (message: string) => void;
   onOpenList: (templateId: string) => void;
   onOpenObligations: () => void;
   /** Client places live in Work (2 Dec 2026). */
@@ -220,6 +222,7 @@ export default function AssetsView(props: Props) {
         onOpen={id => open(id)}
         jobFocus={jobFocus}
         onBook={book}
+        onSkipped={props.onSkipped}
       />
     );
   }
@@ -561,6 +564,7 @@ function AssetDetail(
           readOnly={readOnly}
           onBook={p.onBook}
           onOpenTask={p.onOpenTask}
+          onSkipped={p.onSkipped}
           focus={p.jobFocus}
         />
       )}

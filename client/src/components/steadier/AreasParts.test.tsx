@@ -60,6 +60,7 @@ describe("Areas screens", () => {
     expect(html).toContain("Follow-up");
     expect(html).toContain("Contact Di");
     expect(html).toContain(">Book<");
+    expect(html).toContain(">Not this time</button>");
     expect(html).not.toMatch(/tp-chip--red/);
   });
 

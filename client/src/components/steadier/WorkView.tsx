@@ -73,6 +73,8 @@ interface Props {
   onOpenTask: (taskId: string) => void;
   /** Book a To offer job: an editable task draft. */
   onBook: (job: JobView) => void;
+  /** A job's date was skipped: say so, with Undo. */
+  onSkipped?: (message: string) => void;
   /** A problem found on a visit, as a task draft. */
   onProblemTask: (title: string) => void;
   /** Edit the place's map place and client (Assets & Upkeep's place page). */
@@ -903,7 +905,7 @@ function DidntHappen({
 // ---------------------------------------------------------------------------
 // Rooms, history, settings
 
-function RoomsTab({ workspace, readOnly, site, today, change, onBook, onOpenTask }: Props & { site: Asset; today: string; change: Change }) {
+function RoomsTab({ workspace, readOnly, site, today, change, onBook, onOpenTask, onSkipped }: Props & { site: Asset; today: string; change: Change }) {
   const rooms = areasOf(workspace, site.id).filter(a => a.status === "active");
   const spread = spreadFirstDates(workspace, site, today);
   const [hideSpread, setHideSpread] = useState(false);
@@ -926,7 +928,7 @@ function RoomsTab({ workspace, readOnly, site, today, change, onBook, onOpenTask
           </span>
         </div>
       )}
-      <PlaceAreas workspace={workspace} site={site} today={today} change={change} readOnly={readOnly} onBook={onBook} onOpenTask={onOpenTask} rooms />
+      <PlaceAreas workspace={workspace} site={site} today={today} change={change} readOnly={readOnly} onBook={onBook} onOpenTask={onOpenTask} onSkipped={onSkipped} rooms />
     </>
   );
 }

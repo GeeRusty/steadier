@@ -37,6 +37,7 @@ import {
   reminderSummary,
   setSheetWhen,
   setSteps,
+  skipLabel,
   toggleImperative,
   toggleReminder,
   whenLine,
@@ -70,6 +71,8 @@ export interface TaskSheetProps {
   onUndo: () => void;
   onAllSettings: () => void;
   onDelete: (id: string) => boolean;
+  /** Skip only this occurrence of a repeating task. */
+  onSkipThis?: (id: string) => boolean;
   /** The photos block (shown under Photo). */
   photos?: ReactNode;
   /** The Lists block (attached lists). */
@@ -277,6 +280,7 @@ export default function TaskSheet(p: TaskSheetProps) {
   const when = whenLine(task, today);
   const clash = overdueClash(workspace, task, today, minute);
   const rule = repeatRuleOf(task);
+  const skip = p.onSkipThis && !locked ? skipLabel(task, today) : null;
   const activeImperatives = (workspace.imperatives ?? []).filter(i => i.status === "active");
   const linkedImperatives = task.compass.imperativesSuggested ? [] : task.compass.imperativeIds;
   const photoCount = task.photos?.length ?? 0;
@@ -458,12 +462,19 @@ export default function TaskSheet(p: TaskSheetProps) {
           </div>
         )}
 
+        <div className="ts-when-row">
         <button type="button" className="ts-when" disabled={locked} aria-expanded={whenOpen} onClick={() => setWhenOpen(!whenOpen)}>
           <CalendarDays size={16} aria-hidden="true" />
           <span>{when}</span>
           {rule && <Repeat size={14} aria-label={describeRepeat(rule)} />}
           {clash && <span className="ts-overdue">overdue</span>}
         </button>
+        {skip && (
+          <button type="button" className="ts-chip ts-skip" onClick={() => { flush(); if (p.onSkipThis!(task.id)) p.onClose(); }}>
+            {skip}
+          </button>
+        )}
+        </div>
         {clash && <p className="ts-clash">{clashText(clash)}</p>}
         {whenOpen && (
           <div className="ts-pane" aria-label="Change when">

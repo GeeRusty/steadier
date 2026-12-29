@@ -30,7 +30,7 @@ import { useFocusTimeLog } from "../hooks/useFocusTimeLog";
 import CalendarView from "../components/steadier/CalendarView";
 import TodayVisualTimeline from "../components/steadier/TodayVisualTimeline";
 import TaskSheet from "../components/steadier/TaskSheet";
-import { reorderChildren } from "../domain/taskSheet";
+import { reorderChildren, skipThisOne } from "../domain/taskSheet";
 import { upkeepDayText } from "../domain/calendarWeeks";
 import TodayNextThing from "../components/steadier/TodayNextThing";
 import V2FoldableCard from "../components/steadier/V2FoldableCard";
@@ -1591,6 +1591,37 @@ export default function Home() {
         duration: 10000,
       }
     );
+    return true;
+  };
+  /** "Skipped Sat 3 Jan · next is Sat 10 Jan", with Undo. */
+  const skippedToast = (message: string) =>
+    toast.success(message, {
+      action: {
+        label: "Undo",
+        onClick: () => {
+          // The latest store: this one was made before the skip was saved.
+          if (storeRef.current.undo()) toast("Last change undone.");
+          else toast.error("That could not be undone.");
+        },
+      },
+      duration: 10000,
+    });
+  /** Not this week / Not this time: this occurrence goes, the series stays. */
+  const skipThis = (taskId: string): boolean => {
+    if (!allowed()) return false;
+    let message = "";
+    const accepted = store.mutate(w => {
+      const task = w.tasks.find(t => t.id === taskId);
+      const skipped = task ? skipThisOne(task, today()) : null;
+      if (!skipped) return w;
+      message = skipped.message;
+      return { ...w, tasks: w.tasks.map(t => (t.id === taskId ? skipped.task : t)) };
+    });
+    if (!accepted || !message) {
+      toast.error("That was not saved. Check sync and try again.");
+      return false;
+    }
+    skippedToast(message);
     return true;
   };
   const chooseNextThing = (
@@ -3233,6 +3264,7 @@ export default function Home() {
                       if (t) openTaskView(t);
                     }}
                     onBook={job => openUpkeepTask(jobItem(job))}
+                    onSkipped={skippedToast}
                     onProblemTask={title => openCapture(false, "", title, "Found on a visit.", true)}
                     onEditPlace={siteId => {
                       setAssetFocus({ assetId: siteId });
@@ -3259,6 +3291,7 @@ export default function Home() {
                     focus={assetFocus}
                     onFocusHandled={() => setAssetFocus(null)}
                     onCreateTask={openUpkeepTask}
+                    onSkipped={skippedToast}
                     onOpenTask={id => {
                       const t = store.workspace.tasks.find(x => x.id === id);
                       if (t) openTaskView(t);
@@ -3665,6 +3698,7 @@ export default function Home() {
                 }}
                 onAllSettings={() => openTaskEditor(selectedTask)}
                 onDelete={deleteTask}
+                onSkipThis={skipThis}
                 onOpenBoard={() => { closeTaskPanel(); navigate("compass-directory"); }}
                 photos={
                   store.cloud.active && <TaskPhotos

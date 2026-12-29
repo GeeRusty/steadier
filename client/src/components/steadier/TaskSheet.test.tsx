@@ -72,6 +72,14 @@ describe("TaskSheet: one sheet, view = edit", () => {
     for (const label of ["Reminder", "Where", "Photo", "Compass"]) expect(html).toContain(`<span>${label}</span>`);
   });
 
+  it("offers Not this week on a repeating task only", () => {
+    const over = { onSkipThis: () => true };
+    const weekly = task("Bins", {}, { date: DAY, repeat: { freq: "weekly", interval: 1, weekdays: [], monthDay: null, nthWeekday: null, until: null, count: null } });
+    expect(render(weekly, [weekly], over)).toContain("Not this week");
+    expect(render(task("Once"), undefined, over)).not.toContain("Not this");
+    expect(render(weekly, [weekly], { ...over, readOnly: true })).not.toContain("Not this");
+  });
+
   it("shows a step count only when there are steps", () => {
     expect(render(task("A"))).not.toContain("Steps ·");
     const parent = task("P", { checklist: [{ id: "s1", text: "Measure", done: true }, { id: "s2", text: "Buy", done: false }] });
