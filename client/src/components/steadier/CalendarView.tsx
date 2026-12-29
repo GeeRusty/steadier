@@ -442,7 +442,7 @@ export default function CalendarView({
 
   // Zones: faint bands in Day and 3d; the tray in Day.
   const blockStore = blocksOf(workspace);
-  const zonesOn = (mode === "day" || mode === "3day") && blockStore.blocks.length > 0;
+  const zonesOn = (mode === "day" || mode === "3day" || mode === "week") && blockStore.blocks.length > 0;
   const spansOf = (date: string): TimedSpan[] =>
     (days.find(d => d.date === date)?.timed ?? [])
       .filter(i => i.kind !== "deadline" && i.start != null && i.minutes != null)

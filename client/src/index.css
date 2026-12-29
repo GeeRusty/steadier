@@ -10658,7 +10658,7 @@ button.project-outcome-map-goal:disabled {
 .v2-day-grid-body .hour-labels span { width: 48px; padding-right: 6px; box-sizing: border-box; text-align: right; color: var(--v2-muted); font-family: "JetBrains Mono", monospace; font-size: 9px; }
 .v2-day-scroll { height: calc(100dvh - 245px); min-height: 260px; max-height: 550px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
 .v2-day-scroll .timeline-body { min-height: 550px; }
-.v2-day-column { overflow: hidden; background: var(--v2-card); }
+.v2-day-column { overflow: hidden; overflow: clip; background: var(--v2-card); }
 .v2-day-column .hour-line { border-top-color: color-mix(in srgb, var(--v2-border) 78%, transparent); }
 .v2-day-column .time-block { min-height: 34px; padding: 4px 7px; border-radius: 7px; }
 .v2-day-column .time-block.fixed { color: #E6ECFB; background: #263449; border: 1px solid #4B5C78; border-left: 3px solid #9EB2F5; }
@@ -13371,8 +13371,9 @@ a.nav-item { text-decoration: none; }
 .bk-notes li.bk-cleared > span:last-of-type { color: var(--muted-foreground); text-decoration: line-through; }
 
 /* Zones (2026-12-27): your blocks behind the Calendar day, barely there. */
-.zone-band { position: absolute; left: 0; right: 0; z-index: 0; pointer-events: none; border-left: 3px solid color-mix(in srgb, var(--bk-edge) 55%, transparent); background: color-mix(in srgb, var(--bk-fill) 35%, transparent); }
-.zone-band-label { position: absolute; top: 2px; right: 6px; font-size: 11px; font-weight: 600; color: var(--muted-foreground); opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%; }
+.zone-band { position: absolute; left: 0; right: 0; z-index: 0; pointer-events: none; border-left: 4px solid var(--bk-edge); background: color-mix(in srgb, var(--bk-fill) 80%, transparent); }
+/* Sticky: the name stays in view while the band is scrolled. */
+.zone-band-label { position: sticky; top: 2px; display: block; margin-left: auto; padding: 0 6px; width: fit-content; max-width: 90%; font-size: 12px; font-weight: 700; color: var(--foreground); opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .zone-toggle { font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted-foreground); }
 .zone-toggle.on { color: var(--tp-strong); border-color: var(--tp-strong); }
 .zone-tray { margin-top: 8px; border: 1px solid var(--border); border-left: 4px solid var(--bk-edge); border-radius: 12px; background: var(--card); color: var(--tp-strong); }
