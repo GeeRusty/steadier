@@ -11,7 +11,7 @@ Steadier holds everything you're responsible for, then shows you a manageable fe
 - **Patterns**: every task is either **Timely** (has a moment that matters) or **Sustained** (needs regular attention over time).
 - **Imperatives** are the few focus areas that matter most right now.
 - **Compass** is your bigger picture: **Pillars** (the big parts of your life), **Goals** under them, and **Goal Outcomes** that projects work towards.
-- **The task card** has three dots: **Action** (you've confirmed the title reads as something to do), **Place** (a project, Life Admin or Erosion Guard) and **First step** (one small physical action, or tap **Title is the step**). **When** (a date or deadline) is optional and has no dot. While any dot is unlit the card is **faded** (not ready). When all three are lit it turns **solid** and the task is ready. A missing dot never stops you saving.
+- **When, Where, Why:** **When** is the day and time (a time means it's booked on the Calendar), **Where** is a saved place, and **Why** is its home: a project, Imperative, Life Admin or Erosion Guard. A task with a Why and a **First step** is set up. One without shows a quiet "Not set up: Why, First step" line, and that never stops it being seen, booked or started.
 - **Front of Mind** holds what's on your mind that isn't a task yet: ideas, concerns, things you're weighing. No dates, timers or warnings.
 - **Suggestions** Steadier makes (like a role or a project link) stay marked as suggested until you confirm them.
 
@@ -46,7 +46,7 @@ The **Today** tab is for doing and seeing (Overview was folded into it on 1 Dec 
 - **Blocked by:** a booked task waiting on an unfinished prerequisite offers **Move it** or **Remove prerequisite**.
 - Tap any row to open its sheet: notes, outcome, prerequisites, subtasks. The **i** button explains the signals.
 
-**Signals (everywhere):** a green left bar means it serves an Imperative. Dashed means suggested (tap to confirm). Faded with dots means not set up. Grey chips show only what's off normal: ⏱ +20m / −10m (only at 10 minutes or more), slipped, overdue 2d, moved 3×, quiet 9d, review due. A chip turns red only when it will clash with a fixed booking or deadline. The broken-link icon means a project, or a task in it, is missing its Goal Outcome or Imperative link (also in Not linked up). The old shape-and-colour arrows are gone.
+**Signals (everywhere):** a green left bar means it serves an Imperative. Dashed means suggested (tap to confirm). "Not set up: …" in small grey words means it has no Why or First step yet. Grey chips show only what's off normal: ⏱ +20m / −10m (only at 10 minutes or more), slipped, overdue 2d, moved 3×, quiet 9d, review due. A chip turns red only when it will clash with a fixed booking or deadline. The broken-link icon means a project, or a task in it, is missing its Goal Outcome or Imperative link (also in Not linked up). The old shape-and-colour arrows are gone.
 
 ### Editing a task
 Tap a task anywhere and it opens in one sheet where you change things straight away: the When line, the title, **Next action**, **Notes**, steps (tick, drag to reorder, **+ Add**) and, along the bottom, **Reminder**, **Place**, **Photo** and **Compass**. Changes save as you go and **Saved** shows quietly; **Undo**, **Read aloud**, **All settings** (every other field) and **Delete…** are in ⋮. "overdue" is red only when doing it now would run into something fixed. There's no Edit or Save button.
@@ -67,10 +67,10 @@ Day, 3-day, week, month and **Board** views of your booked anchors (tasks with a
 ### All work
 Every task in one list, for finding things. It sits folded at the bottom of Today (**All work · n open**); the search button at the top opens it too. Search, one filter, and groups by project (tap a group to fold it). Each project's **Outcome** shows once at the top of its group; tap it to read it all. Work with no project is under **No project**: Life Admin · Erosion Guard · Not placed.
 - Rows are the same as Today: a round **Done** circle, the title, a grey date/time chip, at most two chips for anything off normal (blocked, overdue, moved…), the green bar for Imperative work, dashed for suggestions. Normal things show nothing.
-- Tap a row to open its sheet: next action, prerequisites, notes, location and reminders. Choose the **Not ready** filter to see only faded cards.
+- Tap a row to open its sheet: next action, prerequisites, notes, location and reminders. Choose the **Not ready** filter to see only tasks not set up.
 
 ### Not set up
-One minute a day. When you have faded tasks, **Tidy-up** on Today shows **Not set up** with a count. Not set up shows one faded card at a time: tap a big **Place** button (recent projects first, then Life Admin and Erosion Guard), say or type the **First step**, tap **It's an action**, then **Done** or **Skip**. After the last card you go back to Today.
+One minute a day. When some tasks have no Why or First step, **Tidy-up** on Today shows **Not set up** with a count. Not set up shows one card at a time: tap a big **Why** button (recent projects first, then Life Admin and Erosion Guard), say or type the **First step**, then **Done** or **Skip**. After the last card you go back to Today.
 
 ### Front of Mind
 What's on your mind that isn't a task yet: ideas, concerns, things you're weighing. (It replaced the Ideas shelf on 14 Nov 2026; every idea came across with its wording, date and history.) Open it from the menu or Projects › Also here (**Front of Mind**).
@@ -271,7 +271,7 @@ Add it from your home screen's Widgets list (app version 5 or later). To connect
 
 ## Claude connector
 
-Claude can see your Front of Mind and which tasks are set up, and can suggest a Place or First step, but only you can make a task ready. Tasks Claude creates start as faded cards.
+Claude can see your Front of Mind and which tasks are set up, and can suggest a Why or First step. A suggested Why stays dashed until you confirm it.
 
 In any chat you can say "add that as an idea" and Claude (or another connected AI) adds it to Front of Mind, labelled **added by AI** until you Keep it, with a backup saved first. Claude reads Front of Mind before advising. It can change an item's wording (the earlier wording stays in History) and suggest Let go (dashed), but only you can Keep, Let go, make a task or promote.
 
@@ -282,7 +282,7 @@ Claude can read and change your Steadier when you ask it to in a chat. For examp
 ## How do I…
 
 - **Add a task?** Tap **+** on My life today, or tell the voice assistant. After the title, choose **Task** or **Idea** (Task is the default).
-- **Set up a task / make it ready?** Open it, or use **Not set up**, and light the three dots on its card: Action, Place, First step.
+- **Set up a task?** Open it, or use **Not set up**, and give it a Why and a First step. It's optional: a task with a title and a When already shows on Today and the Calendar.
 - **Link a project to an Imperative?** Open **Not linked up**, or open the project and pick under **Serves Imperative**.
 - **Save an idea for later?** Tap **+** and choose **Idea**, or start with "Idea:" and it switches for you. You can also say "Idea: …" to the voice assistant, use Paste anything, or tell Claude "add that as an idea".
 - **Find what Area a task had?** Look in its notes for a line like `Area: Home`.

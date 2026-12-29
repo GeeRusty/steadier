@@ -11902,7 +11902,7 @@ button.today-visual-agenda-item:hover { border-color: #75a08a; background: rgba(
 }
 
 /* Task card (Sort) and the quiet Not set up note */
-.setup-note { font-size: 12px; color: var(--v2-muted); font-weight: 400; }
+.setup-note { font-size: 12px; color: var(--muted-foreground); font-weight: 400; }
 
 .task-card { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px; padding: 14px; color: var(--v2-text); background: var(--v2-card); border: 2px dashed var(--v2-border); border-radius: 14px; }
 .task-card.is-faded { background: color-mix(in srgb, var(--v2-card) 70%, var(--v2-page)); }
@@ -13389,3 +13389,33 @@ a.nav-item { text-decoration: none; }
 .zone-tray-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .zone-tray-chips .tp-chip { border: 1px solid transparent; min-height: 36px; padding: 6px 12px; font-size: 15px; }
 .zone-tray-chips .tp-chip.on { border-color: var(--tp-strong); color: var(--tp-strong); font-weight: 600; }
+
+/* Capture: one line and a chip row (2026-12-28) */
+.cap-dialog { gap: 10px; }
+.cap-box { position: relative; display: flex; align-items: flex-start; border: 2px solid var(--border); border-radius: 14px; background: var(--card); }
+.cap-box:focus-within { border-color: var(--primary); }
+.cap-mirror, .cap-input { box-sizing: border-box; margin: 0; padding: 12px 52px 12px 14px; font: inherit; font-size: 18px; line-height: 1.4; letter-spacing: normal; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; }
+.cap-mirror { position: absolute; inset: 0; overflow: hidden; color: transparent; pointer-events: none; }
+.cap-input { position: relative; flex: 1; width: 100%; min-height: 50px; border: 0; outline: 0; resize: none; background: transparent; color: var(--foreground); overflow-y: auto; }
+.cap-hl { color: transparent; background: color-mix(in srgb, var(--primary) 22%, transparent); border-radius: 4px; }
+.cap-kept { color: transparent; text-decoration: underline dotted var(--muted-foreground); text-underline-offset: 3px; }
+.cap-mic { position: absolute; right: 6px; top: 5px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: var(--muted-foreground); }
+.cap-mic.is-listening { color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, transparent); }
+.cap-status { margin: 0; font-size: 13px; color: var(--muted-foreground); }
+.cap-status.is-problem { color: var(--foreground); }
+.cap-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.cap-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 6px 14px; border: 1.5px solid var(--border); border-radius: 999px; background: transparent; color: var(--muted-foreground); font-size: 15px; font-weight: 600; }
+.cap-chip.is-set { color: var(--foreground); border-color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); }
+.cap-chip.is-suggested, .cap-suggested { border-style: dashed; }
+.cap-chip.is-open { outline: 2px solid var(--primary); outline-offset: 1px; }
+.cap-pane { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+.cap-options { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cap-day { position: relative; overflow: hidden; }
+.cap-day input { position: absolute; inset: 0; opacity: 0; }
+.cap-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cap-fields label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--muted-foreground); }
+.cap-fields input, .cap-fields select { min-height: 40px; font-size: 15px; }
+.cap-more { display: flex; flex-direction: column; gap: 8px; }
+.cap-pane-actions { display: flex; justify-content: space-between; align-items: center; }
+.cap-actions { display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
+.cap-save { min-width: 110px; }

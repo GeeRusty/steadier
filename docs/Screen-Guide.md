@@ -122,17 +122,23 @@ Job: change one task. It saves by itself: the line under the title says **Saving
 
 ## Sheet: Capture
 
-Opens with **+** (tap).
-- **Task** or **Idea** (top): choose what you're adding.
-- Type in the box. With Task, it saves by itself after a pause, or tap **Save & close**. With Idea, tap **Save to Front of Mind**.
+Opens with **+** (tap), by tapping empty time on Calendar › Day or 3 days (When filled in, and the Block if the time is inside one), or by tapping a gap on the day drum.
+- One box with the keyboard open; the microphone is inside it. Words Steadier understands ("tomorrow 3pm", "every Tue", "30 min", "remind 15 min before", "at" a saved place, "#" a project or Imperative) are highlighted. Tap a highlighted word to keep it as plain words; tap it again to let Steadier read it.
+- Under the box, always in this order: **When** · **Where** · **Why** · **More**. Each opens one small picker; **Done** goes back to the row.
+  - **When**: **Today**, **Tomorrow**, **Pick day…**, **Anytime**, then Time, Length, Repeat and Remind. A time means booked.
+  - **Where**: your saved places.
+  - **Why**: a project, Imperative, Life Admin or Erosion Guard. A dashed name ending in "?" is Steadier's suggestion; tap it to use it.
+  - **More**: **Task** or **Idea**, First step, Waiting for, Deadline, Block, Notes, Photo.
+- **Next** walks through When, Where, Why and More in turn; skip any. **Save** works as soon as there's a title. Anything not set is fine.
+- A typed task also saves by itself after a pause. Spoken words wait for **Save**. With Idea, the button says **Save idea**.
 - Pasting several things offers to split them into items, each with a tick box.
 - Hold **+** instead of tapping to talk.
 
 ### Walk: Add an idea
 - Step 1. Tap **+** at the bottom right. You should see the capture box.
-- Step 2. Tap **Idea** at the top. It should look picked.
-- Step 3. Type the idea.
-- Step 4. Tap **Save to Front of Mind**. Closing the box also saves it. You'll find it on Screen: Front of Mind.
+- Step 2. Type the idea, or start with "Idea:".
+- Step 3. Tap **More**, then **Idea**. It should look picked.
+- Step 4. Tap **Save idea**. Closing the box also saves it. You'll find it on Screen: Front of Mind.
 - By voice: hold **+** and say "Idea: …".
 
 ## Sheet: Notifications
@@ -153,9 +159,9 @@ Get there: ⋮ (top right, any page) › **Notifications**.
 
 ## Screen: Not set up
 
-Job: one minute a day to set up faded tasks.
+Job: one minute a day to give tasks a Why and a First step. Not being set up never stops a task being seen, booked or started.
 Get there: Today › Tidy-up › **Not set up**, or ☰ › **Not set up**.
-- One faded card at a time. **Place**: pick a project, Life Admin or Erosion Guard (**Other project…** for more). **First step**: say or type it, or tap **Title is the step**. **It's an action** confirms the title reads as something to do.
+- One card at a time, with a quiet "Not set up: Why, First step" line. **Why**: pick a project, Life Admin or Erosion Guard (**Other project…** for more). **First step**: say or type it, or tap **Title is the step**.
 - **Skip**: next card, nothing changed. **Done**: next card.
 - After the last card you go back to Today.
 

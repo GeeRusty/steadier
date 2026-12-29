@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Mic, Square, ArrowRight, Camera } from "lucide-react";
+import { Mic, Square, ArrowRight, Camera, Bell, Repeat } from "lucide-react";
 import { PhotoPicker } from "./TaskPhotos";
 import { captureHistoryLine, parseCaptureCommand } from "../../domain/captureTo";
 import {
@@ -19,17 +19,38 @@ import {
 import { installCaptureDraftFlush, parseCapture } from "../../domain/capture";
 
 const IDEA_PREFIX = /^\s*(?:an?\s+)?idea\s*[:,.\-–—]?\s+/i;
-import { createTask } from "../../domain/engine";
-import { CATCH_ALL_LABEL, type CatchAll } from "../../domain/compass";
-import { looksLikeAction, settleCardState } from "../../domain/taskCard";
-import CardDotsMark from "./CardDotsMark";
+import { addDays, createTask } from "../../domain/engine";
+import { CATCH_ALL_LABEL, type CatchAll, type Imperative } from "../../domain/compass";
+import { settleCardState } from "../../domain/taskCard";
+import {
+  CAPTURE_REPEATS,
+  CHIP_ORDER,
+  LENGTH_CHOICES,
+  REMIND_CHOICES,
+  applyWhen,
+  applyWhy,
+  cutExtras,
+  nextChip,
+  protect,
+  sameWhy,
+  suggestWhy,
+  toggleAt,
+  understoodSpans,
+  unparsedSpans,
+  whenText,
+  whyLabel,
+  type CaptureChip,
+  type WhenPick,
+  type WhyChoice,
+  type WhyHomes,
+} from "../../domain/captureChips";
 import {
   adelaideClock,
-  describeFlexibleWindow,
-  formatDuration,
+  describeRepeat,
+  presetOf,
   type TaskSchedule,
 } from "../../domain/time";
-import { parseQuickAdd, scheduleFromQuickParse } from "../../domain/quickParse";
+import { friendlyDate, parseQuickAdd, scheduleFromQuickParse } from "../../domain/quickParse";
 import PasteSplitPanel from "./PasteSplitPanel";
 import { looksLikeSeveralThings } from "../../domain/pasteSplit";
 import {
@@ -46,11 +67,10 @@ import {
   type TaskAutosaveCloudState,
   type TaskAutosaveSaveResult,
 } from "../../domain/taskAutosave";
-import { identityLabel } from "../../domain/life";
 import type {
   Workspace,
   Task,
-  TaskState,
+  Place,
   Project,
   LifeRole,
   LifePattern,
@@ -71,6 +91,16 @@ interface Props {
   tasks: Task[];
   autosaveCloud: TaskAutosaveCloudState;
   initialProjectId?: string;
+  /** Saved places, for Where and "at <place>". */
+  places?: Place[];
+  /** Imperatives, for Why. */
+  imperatives?: Imperative[];
+  /** Blocks to file the task under (More). */
+  zones?: { id: string; name: string }[];
+  /** Opened from empty time on the Calendar: When filled in. */
+  initialWhen?: WhenPick;
+  /** Opened inside a Block band: that Block filled in. */
+  initialZoneId?: string;
   onAdd: (
     task: Task,
     baseline: Task | null
@@ -108,6 +138,11 @@ export default function CaptureDialog({
   tasks,
   autosaveCloud,
   initialProjectId = "",
+  places = [],
+  imperatives = [],
+  zones = [],
+  initialWhen,
+  initialZoneId,
   onAdd,
   onAutoSave,
   onClose,
@@ -125,7 +160,6 @@ export default function CaptureDialog({
   const [textSource, setTextSource] = useState<"typed" | "voice">("typed");
   const [voiceOriginated, setVoiceOriginated] = useState(false);
   const [nextAction, setNextAction] = useState("");
-  const [state, setState] = useState<TaskState | "">("");
   const [waitingFor, setWaitingFor] = useState("");
   const [error, setError] = useState("");
   const [autoSaveState, setAutoSaveState] = useState<
@@ -168,35 +202,65 @@ export default function CaptureDialog({
   const captureBlocked = capturePartial || (Boolean(captureCmd) && !captureOne);
   const taskText = captureOne ? captureRest : text;
   const startsAsIdea = IDEA_PREFIX.test(taskText);
-  const quick = useMemo(() => {
+  const homes = useMemo<WhyHomes>(() => ({ projects, imperatives }), [projects, imperatives]);
+  // Words tapped back to plain words stay out of the reading below.
+  const [unparsed, setUnparsed] = useState<string[]>([]);
+  const reading = useMemo(() => {
     const clock = adelaideClock();
-    return parseQuickAdd(taskText.replace(IDEA_PREFIX, ""), clock.date, clock.minutes);
-  }, [taskText]);
+    const kept = protect(taskText.replace(IDEA_PREFIX, ""), unparsed);
+    const extras = cutExtras(kept.text, places, homes);
+    const q = parseQuickAdd(extras.text, clock.date, clock.minutes);
+    return { quick: q, restore: kept.restore, extras };
+  }, [taskText, unparsed, places, homes]);
+  const quick = reading.quick;
   const parsed = useMemo(() => {
     const base = parseCapture(quick.title);
     return {
       ...base,
+      title: reading.restore(base.title),
+      nextAction: base.nextAction ? reading.restore(base.nextAction) : base.nextAction,
       deadline: quick.deadline ?? base.deadline,
       estimate: quick.minutes ?? base.estimate,
     };
-  }, [quick]);
-  const schedule = useMemo<TaskSchedule>(
-    () => scheduleFromQuickParse(quick),
-    [quick]
+  }, [quick, reading]);
+  // When: what was typed or said, with any picker changes laid over it.
+  const [whenPick, setWhenPick] = useState<WhenPick>({});
+  const schedule = useMemo<TaskSchedule>(() => {
+    const clock = adelaideClock();
+    // A time tapped on the Calendar is the fallback; anything typed or said wins.
+    const typedWhen = Boolean(quick.date || quick.time || quick.flexibleWindow);
+    const base = scheduleFromQuickParse(quick, typedWhen ? {} : { fallbackDate: initialWhen?.date ?? null, fallbackTime: initialWhen?.time ?? null });
+    return applyWhen(base, whenPick, clock.date, clock.minutes);
+  }, [quick, whenPick, initialWhen?.date, initialWhen?.time]);
+  const understood = useMemo(() => understoodSpans(text, `${parsed.title} ${unparsed.join(" ")}`), [text, parsed.title, unparsed]);
+  const keptSpans = useMemo(() => unparsedSpans(text, unparsed), [text, unparsed]);
+  // Why: during a session it starts as the session's project (this task only if changed).
+  const startProject = initialProjectId || captureSession?.projectId || "";
+  const [whyPick, setWhyPick] = useState<WhyChoice | null | undefined>(
+    startProject ? { kind: "project", id: startProject } : undefined
   );
-  // During a session, Place starts as the session's project (this task only if changed).
-  const [projectId, setProjectId] = useState(initialProjectId || captureSession?.projectId || "");
-  // Capture asks one thing after the title: Idea or Task (Task by default).
+  const [placePick, setPlacePick] = useState<string | null | undefined>(undefined);
+  const [zoneId, setZoneId] = useState(initialZoneId ?? "");
+  const [deadlinePick, setDeadlinePick] = useState<string | null | undefined>(undefined);
+  const [openChip, setOpenChip] = useState<CaptureChip | null>(null);
+  // Capture asks one thing after the title: Idea or Task (Task by default), under More.
   const [kind, setKind] = useState<"task" | "idea">("task");
   useEffect(() => {
     if (startsAsIdea) setKind("idea");
   }, [startsAsIdea]);
-  const [actionOk, setActionOk] = useState(false);
-  const [catchAll, setCatchAll] = useState<CatchAll | "">("");
-  const [role, setRole] = useState<LifeRole | "">("");
-  const [pattern, setPattern] = useState<LifePattern | "">("");
-  const effectiveProjectId = captureOne?.id ?? projectId;
-  const project = projects.find(p => p.id === effectiveProjectId);
+  const [role] = useState<LifeRole | "">("");
+  const [pattern] = useState<LifePattern | "">("");
+  const why: WhyChoice | null = captureOne
+    ? { kind: "project", id: captureOne.id }
+    : whyPick !== undefined
+      ? whyPick
+      : reading.extras.why;
+  const whySuggestion = useMemo(
+    () => (why || !parsed.title.trim() ? null : suggestWhy(parsed.title, tasks, homes)),
+    [why, parsed.title, tasks, homes]
+  );
+  const placeId = placePick !== undefined ? placePick : reading.extras.placeId;
+  const project = why?.kind === "project" ? projects.find(p => p.id === why.id) : undefined;
   const captureLine = captureOne
     ? captureHistoryLine(captureOne, false)
     : captureSession && project && project.id === captureSession.projectId
@@ -206,18 +270,15 @@ export default function CaptureDialog({
     const capturedNextAction = nextAction.trim() || parsed.nextAction || "";
     const capturedWaitingFor = waitingFor.trim() || parsed.waitingFor || "";
     const requestedState =
-      state || parsed.state || (capturedNextAction ? "ready" : "inbox");
-    // A task title must never be blocked by an incomplete filing detail.
-    const capturedState =
-      requestedState === "waiting" && !capturedWaitingFor
-        ? "inbox"
-        : requestedState;
+      capturedWaitingFor ? "waiting" : parsed.state === "waiting" ? "inbox" : parsed.state || (capturedNextAction ? "ready" : "inbox");
     const task = createTask({
       ...parsed,
+      deadline: deadlinePick !== undefined ? deadlinePick : parsed.deadline,
+      estimate: schedule.minutes ?? parsed.estimate,
       notes,
       schedule,
-      projectId: project?.id || null,
-      purpose: project?.purpose || "",
+      projectId: null,
+      purpose: "",
       role: role || parsed.role || project?.role,
       pattern: pattern || parsed.pattern || project?.pattern,
       labelSource:
@@ -228,7 +289,7 @@ export default function CaptureDialog({
             : undefined,
       waitingFor: capturedWaitingFor,
       nextAction: capturedNextAction,
-      state: capturedState,
+      state: requestedState,
     });
     if (kind === "idea") {
       // An idea: on the shelf, no review date, no placement, no timers.
@@ -242,21 +303,16 @@ export default function CaptureDialog({
         history: identity.history,
       };
     }
-    const placed: Task = catchAll && !project
-      ? {
-          ...task,
-          compass: {
-            ...task.compass,
-            catchAll,
-            catchAllConfirmed: true,
-            catchAllSince: task.createdAt,
-          },
-        }
-      : task;
+    const placed = applyWhy({ ...task, createdAt: identity.createdAt }, why, homes);
+    const where = placeId && places.some(pl => pl.id === placeId) ? { placeId } : {};
+    const zone = zoneId ? { zoneId } : {};
     return settleCardState({
       ...placed,
+      ...where,
+      ...zone,
       ...(initialLink ? { link: { ...initialLink } } : {}),
-      actionConfirmed: actionOk,
+      // Anything captured as a task is an action (the Action mark is gone).
+      actionConfirmed: true,
       id: identity.id,
       createdAt: identity.createdAt,
       history: captureLine
@@ -266,8 +322,7 @@ export default function CaptureDialog({
   }, [
     captureLine,
     initialLink,
-    actionOk,
-    catchAll,
+    deadlinePick,
     kind,
     identity,
     nextAction,
@@ -277,8 +332,12 @@ export default function CaptureDialog({
     project,
     role,
     schedule,
-    state,
     waitingFor,
+    why,
+    homes,
+    placeId,
+    places,
+    zoneId,
   ]);
   useEffect(() => {
     if (voice.transcript) {
@@ -592,99 +651,81 @@ export default function CaptureDialog({
     field.focus();
     field.setSelectionRange(field.value.length, field.value.length);
   };
+  const mirrorRef = useRef<HTMLDivElement>(null);
+  // The box grows with the words (one line to start).
+  useLayoutEffect(() => {
+    const el = captureTextRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+  }, [text]);
+  const boxSegments = useMemo(() => {
+    const marks = [
+      ...understood.map(sp => ({ ...sp, kind: "hl" as const })),
+      ...keptSpans.map(sp => ({ ...sp, kind: "kept" as const })),
+    ].sort((a, b) => a.start - b.start);
+    const out: { kind: "plain" | "hl" | "kept"; text: string }[] = [];
+    let at = 0;
+    for (const m of marks) {
+      if (m.start < at) continue;
+      if (m.start > at) out.push({ kind: "plain", text: text.slice(at, m.start) });
+      out.push({ kind: m.kind, text: text.slice(m.start, m.end) });
+      at = m.end;
+    }
+    if (at < text.length) out.push({ kind: "plain", text: text.slice(at) });
+    return out;
+  }, [text, understood, keptSpans]);
+  const today = adelaideClock().date;
+  const tomorrow = addDays(today, 1);
+  const CHIP_NAME: Record<CaptureChip, string> = { when: "When", where: "Where", why: "Why", more: "More" };
+  const chipLabel = (chip: CaptureChip): { text: string; set: boolean; suggested?: boolean } => {
+    if (chip === "when") {
+      const words = whenText(schedule, (deadlinePick !== undefined ? deadlinePick : parsed.deadline) ?? null, today, friendlyDate);
+      return words ? { text: words, set: true } : { text: "When", set: false };
+    }
+    if (chip === "where") {
+      const name = placeId ? places.find(pl => pl.id === placeId)?.name : null;
+      return name ? { text: name, set: true } : { text: "Where", set: false };
+    }
+    if (chip === "why") {
+      const label = whyLabel(why, homes);
+      if (label) return { text: label, set: true };
+      const hint = whyLabel(whySuggestion, homes);
+      return hint ? { text: `${hint}?`, set: false, suggested: true } : { text: "Why", set: false };
+    }
+    return kind === "idea" ? { text: "Idea", set: true } : { text: "More", set: Boolean(nextAction.trim() || notes.trim() || waitingFor.trim() || zoneId) };
+  };
+  const whyChoices = useMemo(() => {
+    const list: { key: string; label: string; why: WhyChoice }[] = [];
+    for (const p of projects.filter(p => p.status === "active"))
+      list.push({ key: `p:${p.id}`, label: p.title, why: { kind: "project", id: p.id } });
+    for (const i of imperatives.filter(i => i.status === "active"))
+      list.push({ key: `i:${i.id}`, label: i.title, why: { kind: "imperative", id: i.id } });
+    for (const c of ["life-admin", "erosion-guard"] as CatchAll[])
+      list.push({ key: `c:${c}`, label: CATCH_ALL_LABEL[c], why: { kind: "catch-all", catchAll: c } });
+    return list;
+  }, [projects, imperatives]);
+  // Only what needs saying: listening, unfinished speech, a save that didn't happen.
+  const statusLine = voice.listening
+    ? "Listening…"
+    : voiceTranscriptPending
+      ? "Still hearing you. Edit the words or speak again."
+      : unsupportedVoiceCommand
+        ? "No task is focused, so that command wasn't used."
+        : error
+          ? error
+          : autoSaveState === "not-saved" && autoSaveDetail && !voiceOriginated && !manualReviewOnly
+            ? autoSaveDetail
+            : "";
   return (
     <Dialog open onOpenChange={open => !open && close()}>
-      <DialogContent className="capture-dialog">
-        <div className="eyebrow">MAKE A LITTLE ROOM IN YOUR HEAD</div>
-        <DialogTitle className="dialog-heading">
-          Put it down. Pick it up later.
-        </DialogTitle>
-        <DialogDescription>
-          {manualReviewOnly || voiceOriginated
-            ? "Review this proposed task. Nothing is saved or linked until you choose Create task."
-            : "Capture a responsibility in your own words, by typing or speaking."}
+      <DialogContent className="capture-dialog cap-dialog">
+        <DialogTitle className="sr-only">Capture</DialogTitle>
+        <DialogDescription className="sr-only">
+          Type or say it. When, Where, Why and More are optional.
         </DialogDescription>
         {captureSession && (
           <p className="capture-session-line small muted">Capturing to {captureSession.title}</p>
-        )}
-        <div className="voice-control">
-          {voice.supported ? (
-            <button
-              type="button"
-              className={`button ${voice.listening ? "listening" : "secondary"}`}
-              onClick={voice.listening ? voice.stop : startVoice}
-            >
-              {voice.listening ? <Square size={17} /> : <Mic size={17} />}
-              {voice.listening ? "Stop listening" : "Speak a task"}
-            </button>
-          ) : nativeVoiceFallback ? (
-            <button
-              type="button"
-              className="button secondary"
-              onClick={focusNativeVoiceField}
-            >
-              <Mic size={17} /> Focus task for app Voice
-            </button>
-          ) : (
-            <span className="small muted">Voice recognition unavailable</span>
-          )}
-          {onPhoto && (
-            <PhotoPicker
-              disabled={voice.listening}
-              onPick={takePhoto}
-              className="button secondary"
-              label={
-                <>
-                  <Camera size={17} aria-hidden="true" /> Photo
-                </>
-              }
-            />
-          )}
-          <span className="small muted" role="status" aria-live="polite">
-            {voice.listening
-              ? "Listening… your transcript will appear below."
-              : voiceTranscriptPending
-                ? "Speech isn't finalized yet. Edit the words or speak again before closing."
-                : unsupportedVoiceCommand
-                  ? "That spoken command wasn't saved because no task is focused."
-                  : voiceOriginated
-                    ? "Voice draft only. Review and edit it, then choose Create task to save."
-                    : nativeVoiceFallback
-                      ? "Focus the task text, then use the app’s opt-in Voice panel to place a reviewed draft here."
-                      : command
-                        ? "This will act on your focused task only after you confirm."
-                        : manualReviewOnly
-                          ? "Draft only. Review the title, note and any interpreted dates before creating a task."
-                          : "A titled task saves automatically after a short pause; voice drafts still need Create task."}
-          </span>
-        </div>
-        {autoSaveState !== "idle" && (
-          <div
-            className={`task-autosave-status capture-autosave-status is-${autoSaveState}`}
-            role="status"
-            aria-live="polite"
-          >
-            <strong>
-              {autoSaveState === "saving"
-                ? "Saving…"
-                : autoSaveState === "saved"
-                  ? "Saved"
-                  : "Not saved"}
-            </strong>
-            {autoSaveDetail && <span>{autoSaveDetail}</span>}
-          </div>
-        )}
-        {!voice.supported && (
-          <p className="notice small">
-            {nativeVoiceFallback
-              ? "In the Android app, focus this field, open Tools/Voice, start dictation, review/edit the draft, then tap Place in open field. The text remains a draft; choose Create task to save."
-              : "This browser does not expose speech recognition. You can still type here or use a keyboard microphone where supported."}
-          </p>
-        )}
-        {voice.error && (
-          <p className="error" role="alert">
-            {voice.error}
-          </p>
         )}
         <form
           onInputCapture={event => {
@@ -743,15 +784,6 @@ export default function CaptureDialog({
                 return;
               }
               if (
-                (state || parsed.state) === "waiting" &&
-                !(waitingFor.trim() || parsed.waitingFor?.trim())
-              ) {
-                setError(
-                  "Name the person, reply or event you are waiting for."
-                );
-                return;
-              }
-              if (
                 savedDraftRef.current === taskEditFingerprint(draftTask) &&
                 autoSaveState === "saved" &&
                 !pendingServerAutosaveRef.current
@@ -797,21 +829,73 @@ export default function CaptureDialog({
             }
           }}
         >
-          <label className="field">
-            Your task or voice transcript
+          <div className="cap-box">
+            <div className="cap-mirror" aria-hidden="true" ref={mirrorRef}>
+              {boxSegments.map((seg, i) =>
+                seg.kind === "hl" ? (
+                  <mark key={i} className="cap-hl">{seg.text}</mark>
+                ) : seg.kind === "kept" ? (
+                  <span key={i} className="cap-kept">{seg.text}</span>
+                ) : (
+                  <span key={i}>{seg.text}</span>
+                )
+              )}
+              {"​"}
+            </div>
             <textarea
               ref={captureTextRef}
+              className="cap-input"
+              aria-label="Task"
               autoFocus
               value={text}
               onChange={e => {
                 setText(e.target.value);
                 setTextSource("typed");
               }}
-              rows={3}
+              onClick={e => {
+                const el = e.currentTarget;
+                if (el.selectionStart !== el.selectionEnd) return;
+                const next = toggleAt(text, el.selectionStart, understood, unparsed);
+                if (next) setUnparsed(next);
+              }}
+              onScroll={e => {
+                if (mirrorRef.current) mirrorRef.current.scrollTop = e.currentTarget.scrollTop;
+              }}
+              onKeyDown={e => {
+                if (e.key === "Enter" && !e.shiftKey && !severalThings) {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
+              rows={1}
               maxLength={8000}
-              placeholder="Call Sam tomorrow 3pm for 30 min every Tue, remind me 15 min before"
+              placeholder="Call Sam tomorrow 3pm"
             />
-          </label>
+            {voice.supported ? (
+              <button
+                type="button"
+                className={`cap-mic${voice.listening ? " is-listening" : ""}`}
+                aria-label={voice.listening ? "Stop listening" : "Say it"}
+                onClick={voice.listening ? voice.stop : startVoice}
+              >
+                {voice.listening ? <Square size={20} /> : <Mic size={20} />}
+              </button>
+            ) : nativeVoiceFallback ? (
+              <button type="button" className="cap-mic" aria-label="Use the app's voice" onClick={focusNativeVoiceField}>
+                <Mic size={20} />
+              </button>
+            ) : null}
+          </div>
+          {statusLine && (
+            <p className={`cap-status${autoSaveState === "not-saved" || error ? " is-problem" : ""}`} role="status" aria-live="polite">
+              {statusLine}
+            </p>
+          )}
+          {voice.error && (
+            <p className="error" role="alert">
+              {voice.error}
+            </p>
+          )}
           {(captureCmd || capturePartial) && (
             <div className="capture-to" role="status" aria-live="polite">
               {captureEnd ? (
@@ -836,7 +920,7 @@ export default function CaptureDialog({
                   )}
                 </>
               ) : captureOne ? (
-                <span className="small muted">Place: {captureOne.title} · this task only</span>
+                <span className="small muted">Why: {captureOne.title} · this task only</span>
               ) : captureCmd?.kind === "ambiguous" ? (
                 <>
                   <span className="small muted">Which project?</span>
@@ -868,285 +952,226 @@ export default function CaptureDialog({
           {onApplyMany && !command && looksLikeSeveralThings(text) && (
             <PasteSplitPanel text={text} tasks={tasks} onApply={onApplyMany} onSaved={onClose} />
           )}
-          {!command && !unsupportedVoiceCommand && (
-            <div className="capture-kind" role="radiogroup" aria-label="Idea or task">
-              <button
-                type="button"
-                role="radio"
-                aria-checked={kind === "task"}
-                className={`card-btn card-btn--wide${kind === "task" ? " is-picked" : ""}`}
-                onClick={() => setKind("task")}
-              >
-                Task
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={kind === "idea"}
-                className={`card-btn card-btn--wide${kind === "idea" ? " is-picked" : ""}`}
-                onClick={() => setKind("idea")}
-              >
-                Idea
-              </button>
-            </div>
-          )}
-          {manualReviewOnly && (
-            <label className="field">
-              Source text copied into task notes (editable)
-              <textarea
-                value={notes}
-                onChange={event => setNotes(event.target.value)}
-                rows={5}
-                maxLength={10_000}
-              />
-            </label>
-          )}
-          {unsupportedVoiceCommand ? (
-            <div className="capture-preview" role="status">
-              <span className="eyebrow">VOICE COMMAND · NOT SAVED</span>
-              <h3>{parsed.title}</h3>
-              <p className="small">
-                Focus a task to use this command, or type a task title instead.
-              </p>
-            </div>
-          ) : command ? (
-            <div className="capture-preview">
-              <span className="eyebrow">REVIEW VOICE ACTION</span>
-              <h3>
-                {command === "complete"
-                  ? "Complete"
-                  : command === "defer"
-                    ? "Set aside until tomorrow"
-                    : "Read the next action for"}
-                : {focused?.title}
-              </h3>
-              <p className="small">Nothing changes until you confirm below.</p>
-            </div>
-          ) : (
+          {command ? (
+            <p className="cap-status">
+              {command === "complete" ? "Complete" : command === "defer" ? "Set aside until tomorrow" : "Read the next action for"}: {focused?.title}
+            </p>
+          ) : !unsupportedVoiceCommand && !captureBlocked ? (
             <>
-              {text.trim() && (
-                <div className="capture-preview">
-                  <span className="eyebrow">
-                    {voiceTranscriptPending
-                      ? "UNFINISHED SPEECH · NOT SAVED"
-                      : manualReviewOnly || voiceOriginated
-                        ? "PROPOSED TASK · NOT SAVED"
-                        : "DRAFT PREVIEW · RULES, NOT AI"}
-                  </span>
-                  <h3>{parsed.title}</h3>
-                  {quick.understood.length > 0 && (
-                    <ul
-                      className="chip-list when-chips"
-                      aria-label="Understood times"
+              <div className="cap-chips" role="group" aria-label="When, Where, Why, More">
+                {CHIP_ORDER.map(chip => {
+                  const label = chipLabel(chip);
+                  return (
+                    <button
+                      key={chip}
+                      type="button"
+                      className={`cap-chip${label.set ? " is-set" : ""}${label.suggested ? " is-suggested" : ""}${openChip === chip ? " is-open" : ""}`}
+                      aria-expanded={openChip === chip}
+                      onClick={() => setOpenChip(openChip === chip ? null : chip)}
                     >
-                      {quick.understood.map(item => (
-                        <li key={item} className="chip">
-                          {item}
-                        </li>
+                      {label.text}
+                      {chip === "when" && schedule.repeat && <Repeat size={13} aria-label="Repeats" />}
+                      {chip === "when" && schedule.reminders.length > 0 && <Bell size={13} aria-label="Reminder" />}
+                    </button>
+                  );
+                })}
+              </div>
+              {openChip && (
+                <div className="cap-pane" aria-label={CHIP_NAME[openChip]}>
+                  {openChip === "when" && (
+                    <>
+                      <div className="cap-options">
+                        {[
+                          { label: "Today", date: today },
+                          { label: "Tomorrow", date: tomorrow },
+                        ].map(o => (
+                          <button key={o.label} type="button" className={`ts-chip${schedule.date === o.date ? " on" : ""}`} onClick={() => setWhenPick(w => ({ ...w, date: o.date }))}>
+                            {o.label}
+                          </button>
+                        ))}
+                        <label className={`ts-chip cap-day${schedule.date && schedule.date !== today && schedule.date !== tomorrow ? " on" : ""}`}>
+                          {schedule.date && schedule.date !== today && schedule.date !== tomorrow ? friendlyDate(schedule.date, today) : "Pick day…"}
+                          <input type="date" aria-label="Pick day" value={schedule.date ?? ""} onChange={e => setWhenPick(w => ({ ...w, date: e.target.value || null }))} />
+                        </label>
+                        <button type="button" className={`ts-chip${!schedule.date && !schedule.flexibleWindow ? " on" : ""}`} onClick={() => setWhenPick(w => ({ ...w, date: null, time: null }))}>
+                          Anytime
+                        </button>
+                      </div>
+                      <div className="cap-fields">
+                        <label>
+                          Time
+                          <input type="time" value={schedule.time ?? ""} onChange={e => setWhenPick(w => ({ ...w, time: e.target.value || null }))} />
+                        </label>
+                        <label>
+                          Length
+                          <select value={schedule.minutes ?? ""} onChange={e => setWhenPick(w => ({ ...w, minutes: e.target.value ? Number(e.target.value) : null }))}>
+                            <option value="">–</option>
+                            {[...new Set([...LENGTH_CHOICES, ...(schedule.minutes ? [schedule.minutes] : [])])].sort((a, b) => a - b).map(m => (
+                              <option key={m} value={m}>{m < 60 ? `${m} min` : `${m / 60} h`}</option>
+                            ))}
+                          </select>
+                        </label>
+                        <label>
+                          Repeat
+                          <select value={schedule.repeat ? presetOf(schedule.repeat) : "none"} onChange={e => setWhenPick(w => ({ ...w, repeat: e.target.value as WhenPick["repeat"] }))}>
+                            <option value="none">Never</option>
+                            {CAPTURE_REPEATS.map(r => (
+                              <option key={r.id} value={r.id}>{r.label}</option>
+                            ))}
+                            {schedule.repeat && !CAPTURE_REPEATS.some(r => r.id === presetOf(schedule.repeat!)) && (
+                              <option value={presetOf(schedule.repeat)}>{describeRepeat(schedule.repeat)}</option>
+                            )}
+                          </select>
+                        </label>
+                        <label>
+                          Remind
+                          <select
+                            value={schedule.reminders.find(r => r.anchor === "slot")?.minutesBefore ?? ""}
+                            disabled={!schedule.time}
+                            onChange={e => setWhenPick(w => ({ ...w, remind: e.target.value === "" ? null : Number(e.target.value) }))}
+                          >
+                            <option value="">None</option>
+                            {[...new Set([...REMIND_CHOICES, ...schedule.reminders.filter(r => r.anchor === "slot").map(r => r.minutesBefore)])].sort((a, b) => a - b).map(m => (
+                              <option key={m} value={m}>{m === 0 ? "At the time" : `${m} min before`}</option>
+                            ))}
+                          </select>
+                        </label>
+                      </div>
+                    </>
+                  )}
+                  {openChip === "where" && (
+                    <div className="cap-options">
+                      {places.map(pl => (
+                        <button key={pl.id} type="button" className={`ts-chip${placeId === pl.id ? " on" : ""}`} onClick={() => setPlacePick(placeId === pl.id ? null : pl.id)}>
+                          {pl.name}
+                        </button>
                       ))}
-                    </ul>
-                  )}
-                  <p className="small">
-                    {parsed.deadline
-                      ? `Deadline ${parsed.deadline}`
-                      : "No deadline invented"}{" "}
-                    ·{" "}
-                    {quick.flexibleWindow
-                      ? quick.minutes
-                        ? `${formatDuration(quick.minutes)} explicit window effort`
-                        : "window effort not estimated"
-                      : `${parsed.estimate || 15} min`}
-                  </p>
-                  {quick.flexibleWindow && (
-                    <p className="small muted">
-                      Flexible window:{" "}
-                      {describeFlexibleWindow(
-                        quick.flexibleWindow,
-                        adelaideClock().date
+                      {places.length === 0 && <span className="small muted">No saved places yet.</span>}
+                      {placeId && (
+                        <button type="button" className="ts-chip" onClick={() => setPlacePick(null)}>
+                          Nowhere
+                        </button>
                       )}
-                      . No time of day or reminders are set.
-                    </p>
+                    </div>
                   )}
-                  <p className="small identity-label">
-                    {identityLabel(draftTask)}
-                  </p>
-                  {draftTask.preparationDate && (
-                    <p className="small muted">
-                      Suggested preparation: {draftTask.preparationDate}. A
-                      planning suggestion, not an extra deadline.
-                    </p>
+                  {openChip === "why" && (
+                    <div className="cap-options">
+                      {whySuggestion && (
+                        <button type="button" className="ts-chip cap-suggested" onClick={() => setWhyPick(whySuggestion)}>
+                          {whyLabel(whySuggestion, homes)}?
+                        </button>
+                      )}
+                      {whyChoices.map(choice => (
+                        <button
+                          key={choice.key}
+                          type="button"
+                          className={`ts-chip${sameWhy(why, choice.why) ? " on" : ""}`}
+                          onClick={() => setWhyPick(sameWhy(why, choice.why) ? null : choice.why)}
+                        >
+                          {choice.label}
+                        </button>
+                      ))}
+                      {why && !captureOne && (
+                        <button type="button" className="ts-chip" onClick={() => setWhyPick(null)}>
+                          No Why yet
+                        </button>
+                      )}
+                    </div>
                   )}
-                  {project && (
-                    <p className="small">
-                      Contributes to: {project.outcome || project.title}
-                    </p>
+                  {openChip === "more" && (
+                    <div className="cap-more">
+                      <div className="cap-options" role="radiogroup" aria-label="Task or idea">
+                        {(["task", "idea"] as const).map(k => (
+                          <button key={k} type="button" role="radio" aria-checked={kind === k} className={`ts-chip${kind === k ? " on" : ""}`} onClick={() => setKind(k)}>
+                            {k === "task" ? "Task" : "Idea"}
+                          </button>
+                        ))}
+                      </div>
+                      {kind === "task" && (
+                        <>
+                          <label className="field">
+                            First step
+                            <input value={nextAction} onChange={e => setNextAction(e.target.value)} maxLength={1000} placeholder={parsed.nextAction || "One small physical action"} />
+                          </label>
+                          <button type="button" className="text-button" disabled={!parsed.title.trim()} onClick={() => setNextAction(parsed.title)}>
+                            Title is the step
+                          </button>
+                          <label className="field">
+                            Waiting for
+                            <input value={waitingFor} onChange={e => setWaitingFor(e.target.value)} maxLength={500} placeholder={parsed.waitingFor || "Someone or something, if any"} />
+                          </label>
+                          <label className="field">
+                            Deadline
+                            <input type="date" value={(deadlinePick !== undefined ? deadlinePick : parsed.deadline) ?? ""} onChange={e => setDeadlinePick(e.target.value || null)} />
+                          </label>
+                          {zones.length > 0 && (
+                            <label className="field">
+                              Block
+                              <select value={zoneId} onChange={e => setZoneId(e.target.value)}>
+                                <option value="">None</option>
+                                {zones.map(z => (
+                                  <option key={z.id} value={z.id}>{z.name}</option>
+                                ))}
+                              </select>
+                            </label>
+                          )}
+                        </>
+                      )}
+                      <label className="field">
+                        Notes
+                        <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={manualReviewOnly ? 5 : 2} maxLength={10_000} />
+                      </label>
+                      {onPhoto && (
+                        <PhotoPicker
+                          disabled={voice.listening}
+                          onPick={takePhoto}
+                          className="ts-chip"
+                          label={
+                            <>
+                              <Camera size={16} aria-hidden="true" /> Photo
+                            </>
+                          }
+                        />
+                      )}
+                      <p className="privacy-note">
+                        Voice starts only when you ask; your browser may send speech to its recognition service. Spoken words wait for Save.
+                      </p>
+                    </div>
                   )}
+                  <div className="cap-pane-actions">
+                    <button type="button" className="text-button" onClick={() => setOpenChip(null)}>
+                      Done
+                    </button>
+                    {nextChip(openChip) && (
+                      <button type="button" className="ts-chip" onClick={() => setOpenChip(nextChip(openChip))}>
+                        Next <ArrowRight size={14} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
-              {kind === "idea" ? (
-                <p className="small muted capture-idea-note">
-                  Saves to Front of Mind when you tap Create or close this. No dates, timers or warnings. Make it a task whenever you're ready.
-                </p>
-              ) : (
-                <>
-              <div className="capture-dots">
-                <CardDotsMark task={draftTask} tasks={tasks} showLabels />
-                <span className="small muted">Light all three now, or later in Not set up. Nothing stops you saving.</span>
-              </div>
-              <div className="capture-action">
-                <button
-                  type="button"
-                  className={`card-btn${actionOk ? " is-picked" : ""}`}
-                  aria-pressed={actionOk}
-                  disabled={!text.trim()}
-                  onClick={() => setActionOk(v => !v)}
-                >
-                  {actionOk ? "✓ It's an action" : "It's an action"}
-                </button>
-                {text.trim() && !actionOk && (
-                  <span className="task-card-hint">
-                    {looksLikeAction(parsed.title) ? "Reads like an action." : "Tip: start with a doing word, like “Call…”."}
-                  </span>
-                )}
-              </div>
-              <label className="field">
-                Place
-                <select
-                  aria-label="Capture place"
-                  value={effectiveProjectId ? `p:${effectiveProjectId}` : catchAll ? `c:${catchAll}` : ""}
-                  onChange={e => {
-                    const v = e.target.value;
-                    setProjectId(v.startsWith("p:") ? v.slice(2) : "");
-                    setCatchAll(v.startsWith("c:") ? (v.slice(2) as CatchAll) : "");
-                  }}
-                >
-                  <option value="">Choose later</option>
-                  {(["life-admin", "erosion-guard"] as CatchAll[]).map(c => (
-                    <option key={c} value={`c:${c}`}>{CATCH_ALL_LABEL[c]}</option>
-                  ))}
-                  {projects
-                    .filter(p => p.status === "active")
-                    .map(p => (
-                      <option key={p.id} value={`p:${p.id}`}>
-                        {p.title}
-                      </option>
-                    ))}
-                </select>
-              </label>
-              <label className="field">
-                First step (optional)
-                <input
-                  value={nextAction}
-                  onChange={e => setNextAction(e.target.value)}
-                  maxLength={1000}
-                  placeholder={
-                    parsed.nextAction ||
-                    "e.g. Open the estimate and check the materials."
-                  }
-                />
-              </label>
-              <button
-                type="button"
-                className="text-button"
-                disabled={!parsed.title.trim()}
-                onClick={() => {
-                  setNextAction(parsed.title);
-                  setActionOk(true);
-                }}
-              >
-                Title is the step
-              </button>
-              <details className="detail-section">
-                <summary>More</summary>
-              <div className="form-pair">
-                <label className="field">
-                  State
-                  <select
-                    value={state}
-                    onChange={e => setState(e.target.value as TaskState | "")}
-                  >
-                    <option value="">Use detected state</option>
-                    <option value="inbox">Not ready yet</option>
-                    <option value="waiting">Waiting</option>
-                  </select>
-                </label>
-              </div>
-              {(state || parsed.state) === "waiting" && (
-                <label className="field">
-                  Who or what are you waiting for?
-                  <input
-                    value={waitingFor}
-                    onChange={e => setWaitingFor(e.target.value)}
-                    placeholder={
-                      parsed.waitingFor || "e.g. Maya to send the measurements"
-                    }
-                    maxLength={500}
-                  />
-                </label>
-              )}
-                <p className="small muted">
-                  Role, pattern and Imperative links are set in the Weekly reset.
-                </p>
-              </details>
-                </>
-              )}
-              {error && (
-                <p className="error" role="alert">
-                  {error}
-                </p>
-              )}
-              <p className="small muted">
-                Try #home, #vehicles, #business or #personal; “due tomorrow”,
-                “by Friday”, “15 minutes”, #direction / #support and #timely /
-                #sustained, or “next: call the mechanic”. Without a next step it
-                goes to clarification, with a review in seven days.
-              </p>
             </>
-          )}
-          {focused && (
-            <p className="small muted">
-              For your focused task, you can say “done”, “later”, or “read next
-              action” and review the proposed action.
-            </p>
-          )}
-          <p className="privacy-note">
-            {voiceOriginated
-              ? "Voice starts only when you ask. Your browser may send speech to its recognition service. The editable transcript remains a draft until you choose Create task."
-              : manualReviewOnly
-                ? sourceAlreadyShared
-                  ? "Voice starts only when you ask. Your browser may send speech to its recognition service. The asset record stays in the shared workspace; if you choose Create task, its editable copy is saved as ordinary task content and follows the usual connector visibility."
-                  : "Voice starts only when you ask. Your browser may send speech to its recognition service. The source note stays in this browser unless you choose Create task; then its editable copy is saved as ordinary task content and follows the usual connector visibility."
-                : "Voice starts only when you ask. Your browser may send speech to its recognition service and may need internet access. Typed titles may autosave as drafts; browser and native voice transcripts stay editable and unsaved until you choose Create task. Nothing files automatically. Check the sync notice if typed draft saving is unavailable."}
-          </p>
-          <div className="dialog-actions">
-            <button type="button" className="button secondary" onClick={close}>
-              Close
-            </button>
+          ) : null}
+          <div className="cap-actions">
+            {!openChip && !command && !captureBlocked && (
+              <button type="button" className="text-button cap-next" onClick={() => setOpenChip("when")}>
+                Next <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            )}
             <button
               type="submit"
-              className="button primary"
-                disabled={
-                  !text.trim() ||
-                  !hasMeaningfulParsedTaskTitle(draftTask.title) ||
-                  voice.listening ||
-                  voiceTranscriptPending ||
-                  unsupportedVoiceCommand ||
-                  (autoSaveState === "saving" &&
-                    savedDraftRef.current === taskEditFingerprint(draftTask))
-                }
+              className="button primary cap-save"
+              disabled={
+                !text.trim() ||
+                (!command && !captureBlocked && kind !== "idea" && !hasMeaningfulParsedTaskTitle(draftTask.title)) ||
+                voice.listening ||
+                voiceTranscriptPending ||
+                unsupportedVoiceCommand ||
+                (autoSaveState === "saving" &&
+                  savedDraftRef.current === taskEditFingerprint(draftTask))
+              }
             >
-              {command
-                ? "Confirm action"
-                : unsupportedVoiceCommand
-                  ? "No task focused"
-                  : voiceTranscriptPending
-                    ? "Waiting for speech"
-                    : kind === "idea"
-                      ? "Save to Front of Mind"
-                      : manualReviewOnly || voiceOriginated
-                        ? "Create task"
-                        : "Save & close"}
-              <ArrowRight size={16} />
+              {command ? "Confirm" : captureBlocked ? "OK" : kind === "idea" ? "Save idea" : "Save"}
             </button>
           </div>
         </form>

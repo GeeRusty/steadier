@@ -22,7 +22,9 @@ Today = do and see (All work = find, folded at its bottom) · Calendar = time ·
 No other colours carry meaning.
 
 ## Card signals
-- **Solid card** = ready. **Faded card** = not set up (dots). **Dashed outline** = suggested.
+- **Nothing optional holds a task up (owner, 28 Dec 2026).** No dots, no fading. A task with no Why or First step carries one quiet grey line, "Not set up: Why, First step", and is still seen, booked and started. **Dashed outline** = suggested.
+- **When / Where / Why everywhere:** When = day and time (a time means booked), Where = a saved place, Why = the home (project, Imperative, Life Admin, Erosion Guard).
+- **Capture is one line and a chip row:** When · Where · Why · More in that fixed order, each one small picker, Next walks them, Save works once there's a title. Understood words are highlighted in the box and a tap keeps them as plain words. No hint paragraphs or dots on the capture screen.
 - **Life Admin / Erosion Guard** = a small text label, no colour.
 - **Status chips** show ONLY what's off normal: at most two per card, the most time-critical first. On track shows nothing.
   - The chips: `⏱ −10m` / early · `⏱ +20m` · slipped · overdue 2d · moved 3× · quiet 9d · still right?
@@ -72,7 +74,7 @@ No other colours carry meaning.
 
 
 - Priority, scores or ranking.
-- Data changes, orphan rules, confirmations, or the three dots.
+- Data changes, orphan rules, confirmations, or what "set up" means.
 
 ## Still right? and Weekly reset
 - **Header:** the same as Today (title, date · sync, ⋮). The theme toggle, Undo and Read aloud live in the menu. No footer.

@@ -103,6 +103,8 @@ This puts back the version that ran before the last deploy, in under a minute. I
 
 **Rolling back past Zones (deployed 27 Dec 2026, 3eb6f48):** older versions refuse a task with a zone. First run `docker compose exec -T app pnpm exec tsx scripts/downgrade-zones.ts 46` (`--dry` to count). The zones and tray reasons stay in the server backup it takes. Rolling back past Done (b6ab889) needs nothing extra: older versions ignore rewards and done marks and drop them at the next save; they stay in the backups.
 
+**Rolling back past capture chips (28 Dec 2026):** needs nothing extra; the data stays valid for older versions. They would show the dots and fading again, and a typed time would go back to "not booked". The live data tidy on 28 Dec (actions marked, automatic reviews cleared, two test tasks deleted) is in the server backup taken by `scripts/fix-holds-2026-12-28.ts`.
+
 **Rolling back past Blocks (deployed 24 Dec 2026):** older versions refuse a workspace with blocks. First run `docker compose exec -T app pnpm exec tsx scripts/downgrade-blocks.ts 46 > ~/backups/blocks-copy.json` (`--dry` to count). Blocks and notes stay in the server backup it takes, and in that file. The phone app (APK v12) keeps its last cues and keeps firing them until it can sync; to stop cues, delete the blocks on the Blocks page first, or uninstall-reinstall the older APK.
 
 **Rolling back past the Pillars board (deployed 10 Dec 2026):** older versions refuse the "also" mark that **Also serves…** puts on a link. First run `docker compose exec app pnpm exec tsx scripts/downgrade-board.ts 46` (`--dry` to count). The second home stays as an ordinary link. If rolling back past asset photos too, run both scripts, then roll back.

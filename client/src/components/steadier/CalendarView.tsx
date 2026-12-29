@@ -170,6 +170,8 @@ interface Props {
   onOpenProject?: (projectId: string) => void;
   /** Weeks: upkeep from the tray, carried to a day (a draft for that day) or tapped (date null). */
   onPlanUpkeep?: (item: UpkeepItem, date: string | null) => void;
+  /** Tap on empty time: open the one capture with When (and Block) filled in. */
+  onCaptureAt?: (date: string, minute: number) => void;
   /** Marks only the current occurrence done (existing completion rules). */
   readOnly: boolean;
   initialMode?: Mode;
@@ -256,6 +258,7 @@ export default function CalendarView({
   onOpenTask,
   onOpenProject,
   onPlanUpkeep,
+  onCaptureAt,
   readOnly,
   initialMode,
   onReadText,
@@ -664,6 +667,10 @@ export default function CalendarView({
     event: React.MouseEvent<HTMLDivElement>
   ) {
     if (readOnly || event.target !== event.currentTarget) return;
+    if (onCaptureAt) {
+      onCaptureAt(date, minuteFromEvent(event.clientY, event.currentTarget));
+      return;
+    }
     if (
       draft &&
       draftText.trim() &&

@@ -218,7 +218,7 @@ export function planCreateTask(
   // A project link made by Claude is a suggestion until the owner confirms it.
   if (task.projectId)
     task.compass = { ...task.compass, projectSuggested: true };
-  // Connector-made tasks start as faded cards: only the owner can make them ready.
+  // Connector-made tasks: the owner confirms any suggested Why (nothing blocks the task).
   task.actionConfirmed = false;
   if (task.state === "ready") task.state = "inbox";
   return {

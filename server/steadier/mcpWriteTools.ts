@@ -633,7 +633,7 @@ export function registerBackupReadTools(
     "read_my_life_task_setup",
     {
       title: "Read which My Life tasks are set up",
-      description: `Each task card has three dots: Action (owner confirmed the title reads as an action), Place (confirmed project, Life Admin or Erosion Guard) and First step (a next action). A task is ready only when all three are lit; until then it is "not ready" (a faded card waiting in Not set up). Read-only. With taskId, returns that task; otherwise every not-ready open task (limit default 50, max 200). You may suggest a Place (suggest_my_life_link / set_my_life_placement) or a First step (update_my_life_task nextAction), but only the owner can confirm them and make a task ready. ${UNTRUSTED_DATA_RULE}`,
+      description: `A task is set up when it has a Why (a confirmed project, Imperative, Life Admin or Erosion Guard) and a First step (a next action). Being set up is optional: a task that is not set up is still shown, booked and started, with a quiet "Not set up" note. Read-only. With taskId, returns that task; otherwise every open task that is not set up (limit default 50, max 200). You may suggest a Why (suggest_my_life_link / set_my_life_placement) or a First step (update_my_life_task nextAction); only the owner confirms a suggested Why. ${UNTRUSTED_DATA_RULE}`,
       inputSchema: fromJsonSchema({
         type: "object",
         properties: {

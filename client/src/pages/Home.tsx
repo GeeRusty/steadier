@@ -6,7 +6,8 @@ import { friendlyDate } from "../domain/quickParse";
 import type { ReactNode } from "react";
 import LinkCheckView, { LINK_CHECK_INFO, linkCheckSpeech } from "../components/steadier/LinkCheckView";
 import { attentionCounts } from "../domain/attentionCount";
-import { captureAtDayText } from "../domain/dayBarrel";
+import { blocksOf, dayBlocks } from "../domain/blocks";
+import { zoneChoices } from "../domain/zones";
 import TodayPlanView from "../components/steadier/TodayPlanView";
 import DayDrum from "../components/steadier/DayDrum";
 import type { TidyRow } from "../components/steadier/TodayPlanView";
@@ -570,6 +571,8 @@ export default function Home() {
   const [capture, setCapture] = useState(false);
   const [captureProjectId, setCaptureProjectId] = useState("");
   const [captureInitialText, setCaptureInitialText] = useState("");
+  // Opened from empty time on the Calendar or the day drum: When (and Block) filled in.
+  const [captureAt, setCaptureAt] = useState<{ date: string; time: string; zoneId: string | null } | null>(null);
   const [captureInitialNotes, setCaptureInitialNotes] = useState("");
   const [captureLink, setCaptureLink] = useState<ItemLink | null>(null);
   const [captureManualReviewOnly, setCaptureManualReviewOnly] = useState(false);
@@ -1881,6 +1884,7 @@ export default function Home() {
   ) => {
     setCaptureProjectId(projectId);
     setCaptureInitialText(initialText);
+    setCaptureAt(null);
     setCaptureInitialNotes(initialNotes);
     setCaptureManualReviewOnly(manualReviewOnly);
     setCaptureAssetSource(assetSource);
@@ -1890,6 +1894,13 @@ export default function Home() {
     setCapture(true);
     setFocusOpen(false);
     if (listen) voice.start();
+  };
+  /** Capture at a time: When filled in, and the Block that time sits in, if any. */
+  const openCaptureAt = (date: string, minute: number) => {
+    openCapture();
+    const band = dayBlocks(blocksOf(store.workspace), date).find(b => minute >= b.start && minute < b.end);
+    const m = Math.max(0, Math.min(23 * 60 + 45, minute));
+    setCaptureAt({ date, time: `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`, zoneId: band ? band.block.id : null });
   };
   const openNoteAsTask = (sourceNote: string, link?: ItemLink) => {
     const firstLine = sourceNote.trim().split(/\r?\n/)[0]?.trim() || "";
@@ -2881,7 +2892,7 @@ export default function Home() {
                           const t = tasks.find(x => x.id === id);
                           if (t) openTaskView(t);
                         }}
-                        onAddAt={(date, minute) => openCapture(false, "", captureAtDayText(date, adelaideClock().date, minute))}
+                        onAddAt={openCaptureAt}
                       />
                     }
                     checkIn={
@@ -3131,6 +3142,7 @@ export default function Home() {
                     onOpenTask={openTaskView}
                     onOpenProject={openProjectById}
                     onPlanUpkeep={(item, date) => openUpkeepTask(item, date ?? undefined)}
+                    onCaptureAt={openCaptureAt}
                     readOnly={store.readOnly}
                     onReadText={readOutLoud}
                     onRegisterRead={reader => { calendarReadRef.current = reader; }}
@@ -3827,6 +3839,11 @@ export default function Home() {
                 tasks={tasks}
                 autosaveCloud={autosaveCloud}
                 initialProjectId={captureProjectId}
+                places={store.workspace.places ?? []}
+                imperatives={store.workspace.imperatives ?? []}
+                zones={zoneChoices(blocksOf(store.workspace))}
+                initialWhen={captureAt ? { date: captureAt.date, time: captureAt.time } : undefined}
+                initialZoneId={captureAt?.zoneId ?? undefined}
                 onAdd={(task, baseline) =>
                   saveCapturedTask(task, true, false, baseline, true)
                 }
