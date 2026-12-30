@@ -4,10 +4,13 @@ import { describe, expect, it } from "vitest";
 import type { Imperative } from "../../domain/compass";
 import { emptyProjectCompass } from "../../domain/compass";
 import { newGoal } from "../../domain/goals";
-import { emptyProjectSchedule, adelaideClock } from "../../domain/time";
+import { emptyProjectSchedule, adelaideClock, shiftDays } from "../../domain/time";
 import { shortDay } from "../../domain/dayBarrel";
 import type { Project, Workspace } from "../../domain/types";
 import DayDrum from "./DayDrum";
+import DayListView from "./DayListView";
+import { addBlock } from "../../domain/blocks";
+import { dayList } from "../../domain/dayList";
 import ProjectsHub from "./ProjectsHub";
 
 const stamp = "2026-11-02T17:00:00+10:30";
@@ -80,6 +83,27 @@ describe("Your day barrel on Today", () => {
     expect(html).toContain("dd-track");
     expect(html).not.toContain("dd-week-row");
     expect(html).not.toContain("dd-month-cell");
+  });
+});
+
+describe("Blocks on Today", () => {
+  const today = adelaideClock().date;
+  const other = shiftDays(today, 2);
+  const w = addBlock(workspace(), { name: "Admin", start: "09:00", minutes: 95, firstDate: other, repeat: [] }, "b1", "2026-12-01T09:00:00+10:30");
+  it("the barrel and day line show the picked day's blocks", () => {
+    const html = renderToStaticMarkup(<DayDrum workspace={w} tasks={[]} date={other} onOpenTask={() => {}} />);
+    expect(html).toContain("Admin");
+    expect(html).toContain("dd-zone");
+  });
+  it("a picked day shows its blocks with free time and Back to today; today doesn't", () => {
+    const view = (day: string) =>
+      renderToStaticMarkup(
+        <DayListView workspace={w} tasks={[]} list={dayList(w, [], day, today, 600)} day={day} today={today} minute={600} readOnly={false} openBlock={null} onOpenBlock={() => {}} onOpenTask={() => {}} onDone={() => {}} onMutate={() => true} onToday={() => {}} />
+      );
+    expect(view(other)).toContain("1h 35m free");
+    expect(view(other)).toContain("Back to today");
+    expect(view(today)).not.toContain("Back to today");
+    expect(view(today)).toContain("bk-nowrule");
   });
 });
 

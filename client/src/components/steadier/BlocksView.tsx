@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { Task, Workspace } from "../../domain/types";
 import { adelaideTimestamp } from "../../../../shared/time";
-import { adelaideClock, formatTime, minutesToTime, shiftDays, timeToMinutes, weekdayOf } from "../../domain/time";
+import { adelaideClock, formatCompactDuration, formatTime, minutesToTime, shiftDays, timeToMinutes, weekdayOf } from "../../domain/time";
 import {
   addBlock,
   addNote,
@@ -41,6 +41,7 @@ import {
   type SlideBy,
   type TimeBlock,
 } from "../../domain/blocks";
+import { dayList, spanText, type DayTask } from "../../domain/dayList";
 
 interface Props {
   workspace: Workspace;
@@ -183,6 +184,8 @@ export default function BlocksView({ workspace, tasks, readOnly, onMutate, readR
   const isToday = day === today;
   const current = isToday ? currentBlock(list, minute) : null;
   const upNext = isToday ? nextBlock(list, minute) : null;
+  const planned = useMemo(() => dayList(workspace, tasks, day, today, minute), [workspace, tasks, day, today, minute]);
+  const freeOf = new Map([planned.current, ...planned.past, ...planned.ahead].flatMap(e => (e?.kind === "block" ? [[e.block.block.id, e.free] as const] : [])));
   const status = phoneStatusLine(store, new Date(nowMs));
 
   const change = (update: (w: Workspace) => Workspace): boolean => {
@@ -269,6 +272,8 @@ export default function BlocksView({ workspace, tasks, readOnly, onMutate, readR
       {isToday && current && (
         <NowCard
           b={current}
+          free={planned.current?.free ?? 0}
+          onOpen={() => setSheet({ mode: "edit", blockId: current.block.id })}
           minute={minute}
           note={lastNote(store, current.block.id)?.text ?? null}
           readOnly={readOnly}
@@ -279,29 +284,30 @@ export default function BlocksView({ workspace, tasks, readOnly, onMutate, readR
             withUndo(`${current.block.name} stopped at ${formatTime(minutesToTime(minute))}.`, w => endNow(w, current.block.id, today, minute));
             setSheet({ mode: "edit", blockId: current.block.id });
           }}
-        />
+        >
+          {planned.current && planned.current.tasks.length > 0 && (
+            <ul className="bk-card-tasks">
+              {planned.current.tasks.map(t => (
+                <li key={t.taskId} className="bk-card-task">
+                  <span className="bk-card-task-main">
+                    <span className="bk-card-title">{t.title}</span>
+                    <span>{taskWhen(t)}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </NowCard>
       )}
       {doneCard && (
-        <div className="bk-done" role="status">
-          <div className="bk-done-top">
-            <span className="bk-done-name">✓ {doneCard.name} done</span>
-            <button type="button" className="bk-x" aria-label="Dismiss" onClick={() => setDoneCard(null)}>
-              ×
-            </button>
-          </div>
-          <p>{doneText(doneCard.name, doneCard.minutes, undefined).replace(`${doneCard.name} done. `, "")}</p>
-          {doneCard.reward && <p className="bk-reward">Your reward: {doneCard.reward}</p>}
-          <button
-            type="button"
-            className="tp-btn"
-            onClick={() => {
-              setSheet({ mode: "edit", blockId: doneCard.blockId });
-              setDoneCard(null);
-            }}
-          >
-            Where are you up to?
-          </button>
-        </div>
+        <DoneCard
+          {...doneCard}
+          onClose={() => setDoneCard(null)}
+          onNote={() => {
+            setSheet({ mode: "edit", blockId: doneCard.blockId });
+            setDoneCard(null);
+          }}
+        />
       )}
       {isToday && !current && upNext && (
         <p className="bk-next">
@@ -388,6 +394,7 @@ export default function BlocksView({ workspace, tasks, readOnly, onMutate, readR
       <Timeline
         list={list}
         booked={booked}
+        freeOf={freeOf}
         from={from}
         to={to}
         laneMap={laneMap}
@@ -432,8 +439,39 @@ export default function BlocksView({ workspace, tasks, readOnly, onMutate, readR
   );
 }
 
-function NowCard({
+/** "1h 35m free", or "no free time". */
+export function freeWords(minutes: number): string {
+  return minutes > 0 ? `${formatCompactDuration(minutes)} free` : "no free time";
+}
+
+/** A task's time under its block: "10am–12pm · booked · repeats". */
+export function taskWhen(t: DayTask): string {
+  return [t.start === null ? "no time yet" : spanText(t.start, t.end!), t.done ? "done" : t.booked ? "booked" : "", t.repeating ? "repeats" : ""].filter(Boolean).join(" · ");
+}
+
+export function DoneCard({ name, minutes, reward, onNote, onClose }: { name: string; minutes: number; reward?: string; onNote: () => void; onClose: () => void }) {
+  return (
+    <div className="bk-done" role="status">
+      <div className="bk-done-top">
+        <span className="bk-done-name">✓ {name} done</span>
+        <button type="button" className="bk-x" aria-label="Dismiss" onClick={onClose}>
+          ×
+        </button>
+      </div>
+      <p>{doneText(name, minutes, undefined).replace(`${name} done. `, "")}</p>
+      {reward && <p className="bk-reward">Your reward: {reward}</p>}
+      <button type="button" className="tp-btn" onClick={onNote}>
+        Where are you up to?
+      </button>
+    </div>
+  );
+}
+
+export function NowCard({
   b,
+  free,
+  children,
+  onOpen,
   minute,
   note,
   readOnly,
@@ -443,6 +481,12 @@ function NowCard({
   onStop,
 }: {
   b: DayBlock;
+  /** Free minutes left in it. */
+  free: number;
+  /** Its tasks. */
+  children?: React.ReactNode;
+  /** Tap the name to open the block. */
+  onOpen?: () => void;
   minute: number;
   note: string | null;
   readOnly: boolean;
@@ -457,14 +501,18 @@ function NowCard({
     <div className={`bk-now bk-c-${b.block.colour}`} aria-label={`Now: ${b.block.name}`}>
       <div className="bk-now-top">
         <span className="bk-tag">Now</span>
-        <span className="bk-now-name">
+        <button type="button" className="bk-now-name" onClick={onOpen}>
           {b.block.icon ? `${b.block.icon} ` : ""}
           {b.block.name}
-        </span>
-        <span className="bk-now-left">{timeLeftText(left)}</span>
+        </button>
+        <span className="bk-now-left">{formatCompactDuration(left)} left</span>
       </div>
       <div className="bk-progress" aria-hidden="true">
         <span style={{ width: `${pct}%` }} />
+      </div>
+      <div className="bk-card-top">
+        <span>{spanText(b.start, b.end)}</span>
+        <span className="bk-free">{freeWords(free)}</span>
       </div>
       {note && <p className="bk-lasttime">Last time: {note}</p>}
       {b.block.steps.length > 0 && (
@@ -479,16 +527,17 @@ function NowCard({
           ))}
         </ul>
       )}
+      {children}
       {!readOnly && (
-        <div className="bk-row">
+        <div className="bk-now-actions">
           <button type="button" className="tp-btn tp-btn-primary" onClick={onDone}>
-            Done ✓
+            Done
           </button>
           <button type="button" className="tp-btn" onClick={onMore}>
-            10 more
+            +10 min
           </button>
           <button type="button" className="tp-btn" onClick={onStop}>
-            Stop now
+            Stop
           </button>
         </div>
       )}
@@ -499,6 +548,7 @@ function NowCard({
 function Timeline({
   list,
   booked,
+  freeOf,
   from,
   to,
   laneMap,
@@ -511,6 +561,7 @@ function Timeline({
 }: {
   list: DayBlock[];
   booked: ReturnType<typeof bookedOutlines>;
+  freeOf: ReadonlyMap<string, number>;
   from: number;
   to: number;
   laneMap: Map<string, { lane: number; of: number }>;
@@ -603,7 +654,7 @@ function Timeline({
               key={b.block.id}
               role="button"
               tabIndex={0}
-              aria-label={`${b.block.name}, ${rangeText(b.start, b.end)}${isCurrent ? ", on now" : ""}`}
+              aria-label={`${b.block.name}, ${rangeText(b.start, b.end)}, ${freeWords(freeOf.get(b.block.id) ?? 0)}${isCurrent ? ", on now" : ""}`}
               className={`bk-block bk-c-${b.block.colour}${isCurrent ? " bk-current" : ""}${phase === "past" ? " bk-past" : ""}${g ? " bk-dragging" : ""}`}
               style={{ top: y(start), height: Math.max(22, (end - start) * PX_PER_MIN - 2), left: `${(lane.lane / lane.of) * 100}%`, width: `calc(${100 / lane.of}% - 4px)` }}
               onPointerDown={e => down(e, b, "move")}
@@ -614,9 +665,12 @@ function Timeline({
                 }
               }}
             >
-              <span className="bk-block-name">
-                {b.block.icon ? `${b.block.icon} ` : ""}
-                {b.block.name}
+              <span className="bk-card-top">
+                <span className="bk-block-name">
+                  {b.block.icon ? `${b.block.icon} ` : ""}
+                  {b.block.name}
+                </span>
+                {!g && <span className="bk-free">{freeWords(freeOf.get(b.block.id) ?? 0)}</span>}
               </span>
               <span className="bk-block-time">
                 {rangeText(start, end)}

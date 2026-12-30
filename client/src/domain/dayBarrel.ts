@@ -1,7 +1,7 @@
 /**
  * The Your day barrel on Today (owner, 1 Dec 2026): three rolling columns,
  * Week · Day · Bookings, then a Day | Week | Month view under them. Any day
- * can be picked; everything rolls back to today and Day after 4 seconds.
+ * can be picked and stays until Back to today (owner, 30 Dec 2026).
  * Read only: nothing here changes data.
  */
 import { buildCalendar } from "./calendarModel";

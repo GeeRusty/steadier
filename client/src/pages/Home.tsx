@@ -2943,8 +2943,13 @@ export default function Home() {
                       setWorkFocus(siteId);
                       navigate("work");
                     }}
-                    drum={
+                    onAddAt={openAdd}
+                    onUndoToast={undoToast}
+                    drum={(day, onDay, onOpenBlock) => (
                       <DayDrum
+                        date={day}
+                        onDate={onDay}
+                        onOpenBlock={onOpenBlock}
                         workspace={store.workspace}
                         tasks={tasks}
                         onOpenTask={id => {
@@ -2953,7 +2958,7 @@ export default function Home() {
                         }}
                         onAddAt={openAdd}
                       />
-                    }
+                    )}
                     checkIn={
                       <TodayCheckIn
                         workspace={store.workspace}

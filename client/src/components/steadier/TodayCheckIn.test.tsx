@@ -75,7 +75,7 @@ describe("Today check-in line", () => {
         workspace={workspace()}
         tasks={[]}
         readOnly={false}
-        drum={<p className="drum-slot">drum</p>}
+        drum={() => <p className="drum-slot">drum</p>}
         tidy={[
           { key: "review", label: "Still right?", sub: "Tasks to check are still right", count: 3, onOpen: () => {} },
           { key: "weekly", label: "Weekly reset", sub: "Due now", count: 1, onOpen: () => {} },

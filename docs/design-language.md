@@ -86,8 +86,12 @@ No other colours carry meaning.
 
 ## Today and Projects (owner, 1 Dec 2026)
 - **Bottom bar:** Today · Calendar · Projects, then +.
-- **Today, top to bottom:** Your day (three barrels Week · Day · Bookings, then Day | Week | Month), check-in, Needs attention (Today · things to act on now, Tidy-up rows), Now (only while running), Next thing with the Pool folded under it, Any time today, then **All work** folded at the bottom.
-- **Your day:** any week, day or date can be picked; everything (day, view and the bookings column) rolls back to today, Day and Now 4 seconds after you let go. Free gaps of an hour or more show as "Free · 1h 30m" with **+ Add**.
+- **Today, top to bottom (owner, 30 Dec 2026, replaces 1 Dec):** Your day (three barrels Week · Day · Blocks and bookings, then Day | Week | Month and the day line), the day itself (Now card, then blocks, bookings and free gaps in time order), Any time today, check-in, then **Needs attention**, **Next thing** (with the Pool) and **All work**, each folded to one line that says what's inside.
+- **Your day:** any week, day or date can be picked, and it stays, with that day underneath, until **Back to today**. The third barrel and the view roll back 4 seconds after you let go. Three rows show.
+- **Blocks on Today:** a card in the block's colour with its name, time, tasks and free time ("1h 35m free"; counted from now for the one that's on). A booking sits under the block it shares most time with, and shows once. The Blocks screen stays.
+- **Text on Today and Blocks:** small is fine, always full strength (no faded grey, past or done included), never cut off with "…".
+- **Backup warning:** one thin red line, not a box.
+- **Later, not built:** a colour key that sets what each block colour means. Until then colours are only labels.
 - **Projects:** Review, Imperatives, Pillars → Value Goals → Goal Outcomes → projects (stored order, never ranked), Not under a Goal Outcome yet, On hold & waiting, Also here (Front of Mind, Movement, Compass map).
 
 ## One count, one check-in

@@ -245,8 +245,8 @@ export function StatusMarker(p: {
 
 export function RiskBanner(p: { risk: SystemRisk; onAct: () => void }) {
   return (
-    <div className="risk-banner" role="alert">
-      <AlertTriangle size={17} aria-hidden="true" />
+    <div className={`risk-banner${p.risk.kind === "backup" ? " risk-banner--line" : ""}`} role="alert">
+      {p.risk.kind !== "backup" && <AlertTriangle size={17} aria-hidden="true" />}
       <span>
         {p.risk.title && <strong className="risk-banner-title">{p.risk.title}</strong>}
         {p.risk.message}

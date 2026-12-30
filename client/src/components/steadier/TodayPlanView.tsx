@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState, type ReactNode } from "react";
 import BookTimePane from "./BookTimePane";
+import DayListView from "./DayListView";
+import { dayList } from "../../domain/dayList";
 import type { BookChoice } from "../../domain/bookTime";
 import { ChevronRight, Info, Unlink } from "lucide-react";
 import { toast } from "sonner";
@@ -44,7 +46,11 @@ interface Props {
   tasks: Task[];
   readOnly: boolean;
   /** Your day: the barrel at the top of the page. */
-  drum?: ReactNode;
+  drum?: (day: string, onDay: (day: string) => void, onOpenBlock: (blockId: string) => void) => ReactNode;
+  /** + Add on a free gap in the day. */
+  onAddAt?: (date: string, minute: number) => void;
+  /** Says what just happened, with Undo. */
+  onUndoToast?: (message: string) => void;
   /** Tidy-up rows above zero: Still right?, Not linked up, Weekly reset and the like. */
   tidy: TidyRow[];
   /** Under Tidy-up: requests from Claude or Grok waiting for your OK (renders nothing when there are none). */
@@ -91,7 +97,7 @@ export const SECTION_INFO = {
   now: "A booking in progress or your focus timer. Shows only while something is running.",
   next: "The one thing you've picked to do next. Until you pick, up to three that fit now are suggested, with why. They're in no order.",
   anyTime: "Dated for today with no clock time. Do them whenever suits.",
-  day: "Roll the weeks, days and bookings; gaps over an hour show as Free with + Add. Day, Week and Month change the view under them. Everything rolls back to today after 4 seconds.",
+  day: "Roll the weeks and days to pick a day; its blocks, bookings and free time show underneath and stay until you tap Back to today. Day, Week and Month change the view under the barrels.",
 } as const;
 
 /** A section label in plain words with its one-line explanation behind the i. */
@@ -125,9 +131,6 @@ export function SectionLabel({ title, info, count, sub }: { title: string; info:
     </>
   );
 }
-
-export const TODAY_INFO =
-  "Now shows only what's running: a booked block in progress, or your focus timer. Next thing is the one you chose, never the next booking. Any time today is dated for today with no clock time. Below is the day in time order, with the red now line; gaps over an hour show as Free. Green bar: serves an Imperative. Dashed: suggested, tap to confirm. Faded with dots: not set up yet. Faded rows are over or done. Grey chips show only what's off normal; red means it will clash.";
 
 /** "in 25 min" / "in 1h 22m". */
 export function inText(minutes: number): string {
@@ -275,6 +278,9 @@ function ListOffer({
 
 export default function TodayPlanView(p: Props) {
   const [clock, setClock] = useState(() => adelaideClock());
+  /** Another day picked on the barrels; null = today, whatever the date is. */
+  const [picked, setPicked] = useState<string | null>(null);
+  const [blockId, setBlockId] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [pickId, setPickId] = useState<string | null>(null);
   const [bookId, setBookId] = useState<string | null>(null);
@@ -289,6 +295,16 @@ export default function TodayPlanView(p: Props) {
     [p.workspace, p.tasks, clock.date, clock.minutes]
   );
   const minute = clock.minutes;
+  const day = picked ?? clock.date;
+  const isToday = day === clock.date;
+  const pickDay = (next: string) => setPicked(next === adelaideClock().date ? null : next);
+  const list = useMemo(
+    () => dayList(p.workspace, p.tasks, day, clock.date, clock.minutes, new Set(plan.now.map(n => n.task.id))),
+    [p.workspace, p.tasks, day, clock.date, clock.minutes, plan]
+  );
+  // Never twice: a task already under one of today's blocks isn't listed again in Any time today.
+  const waiting = new Set(isToday ? [list.current, ...list.past, ...list.ahead].flatMap(e => (e?.kind === "block" ? e.tasks : [])).filter(t => t.start === null).map(t => t.taskId) : []);
+  const anyTime = plan.anyTime.filter(row => !waiting.has(row.task.id));
   const tidy = p.tidy.filter(row => row.count > 0);
   const tidyTotal = tidy.reduce((sum, row) => sum + row.count, 0);
 
@@ -474,7 +490,7 @@ export default function TodayPlanView(p: Props) {
         ? `${both ? "Booked now · " : ""}${clockText(now.start)} – ${clockText(now.end)}${now.likelyEnd !== null && Math.abs(now.likelyEnd - now.end) >= LATE_THRESHOLD_MINUTES ? ` · likely finish ${clockText(now.likelyEnd)}` : ""}${now.focusRunning ? " · focus running" : ""}`
         : `Your focus timer · ${now.focusRunning ? "running" : "paused"}`;
     return (
-      <section key={`${now.mode}:${now.task.id}`} id={plan.now[0] === now ? "today-now" : undefined} className={rowClass(now, "tp-now")} aria-label={now.mode === "block" ? "Now: booked" : "Now: your focus"}>
+      <section key={`${now.mode}:${now.task.id}`} id={plan.now[0] === now && !list.current ? "today-now" : undefined} className={rowClass(now, "tp-now")} aria-label={now.mode === "block" ? "Now: booked" : "Now: your focus"}>
         <button type="button" className="tp-now-title" onClick={() => p.onOpen(now.task)}>
           <span className="tp-title">{now.task.title}</span>
           {now.brokenLink && <Unlink size={17} className="tp-broken" role="img" aria-label="Missing its Goal Outcome or Imperative link" />}
@@ -523,14 +539,94 @@ export default function TodayPlanView(p: Props) {
   };
 
   const next = plan.next;
-  // The next booking's leave by shows once, on its "in X min" row.
-  const soonEntry = plan.agenda.find(e => e.kind === "soon");
-  const soonId = soonEntry && soonEntry.kind === "soon" ? soonEntry.row.task.id : null;
+  /** Booked and running inside the block that's on: shown there, with its own buttons. */
+  const inBlock = new Set(list.current?.tasks.map(t => t.taskId) ?? []);
+  const rowOf = (id: string): TodayRow | undefined =>
+    plan.now.find(r => r.task.id === id) ?? plan.agenda.flatMap(e => (e.kind === "item" ? [e.row] : [])).find(r => r.task.id === id);
+  const runningParts = (id: string) => {
+    const now = plan.now.find(r => r.task.id === id && r.mode === "block");
+    if (!now) return null;
+    return (
+      <>
+        {now.likelyEnd !== null && now.end !== null && Math.abs(now.likelyEnd - now.end) >= LATE_THRESHOLD_MINUTES && (
+          <span className="tp-meta">Likely finish {clockText(now.likelyEnd)}</span>
+        )}
+        <ListOffer workspace={p.workspace} taskId={id} readOnly={p.readOnly} onMutate={p.onMutate} />
+        {blocked(now)}
+        <div className="tp-actions">
+          {now.focusRunning && (
+            <button type="button" className="tp-btn" onClick={p.onOpenFocus}>
+              Return to focus
+            </button>
+          )}
+          <button type="button" className="tp-btn" disabled={p.readOnly} onClick={() => p.onFinishedEarly(now.task)}>
+            Finished early
+          </button>
+        </div>
+      </>
+    );
+  };
+  const nowCards = plan.now.filter(n => n.mode !== "block" || !inBlock.has(n.task.id)).map(nowCard);
+  const attentionWords = [
+    actItems.length ? `${actItems.length} to act on now` : "Nothing to act on",
+    tidyTotal ? `${tidyTotal} to tidy up` : "",
+  ].filter(Boolean).join(" · ");
   return (
     <div className="tp">
-      {p.drum}
+      {p.drum?.(day, pickDay, setBlockId)}
+      <DayListView
+        workspace={p.workspace}
+        tasks={p.tasks}
+        list={list}
+        day={day}
+        today={clock.date}
+        minute={minute}
+        readOnly={p.readOnly}
+        openBlock={blockId}
+        onOpenBlock={setBlockId}
+        onOpenTask={id => {
+          const task = p.tasks.find(t => t.id === id);
+          if (task) p.onOpen(task);
+        }}
+        onDone={id => p.onDone(id)}
+        onAddAt={p.onAddAt}
+        onMutate={p.onMutate}
+        onUndoToast={p.onUndoToast}
+        signals={id => {
+          const row = rowOf(id);
+          return row ? signals({ ...row, faded: false }) : null;
+        }}
+        running={runningParts}
+        nowCards={nowCards}
+        onToday={() => setPicked(null)}
+      />
+      {isToday && anyTime.length > 0 && (
+        <>
+          <SectionLabel title="Any time today · no set time" info={SECTION_INFO.anyTime} />
+          <ul className="tp-anytime">
+            {anyTime.map(row => (
+              <li key={row.task.id} className={rowClass(row, "tp-anytime-row")}>
+                <RowMain row={row} tasks={p.tasks} workspace={p.workspace} onOpenList={p.onOpenList} time="" onOpen={() => p.onOpen(row.task)} />
+                <DoneCircle done={false} title={row.task.title} disabled={p.readOnly} onDone={() => p.onDone(row.task.id)} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {p.checkIn}
-      <h2 className="tp-attention-title">Needs attention</h2>
+      {(p.workVisits ?? []).map(v => (
+        <button key={v.siteId} type="button" className="tp-link tp-upkeep-next" onClick={() => p.onOpenVisit?.(v.siteId)}>
+          {v.text} · Service card ›
+        </button>
+      ))}
+      <details className="tp-fold">
+        <summary>
+          <span className="tp-fold-text">
+            <span className="tp-fold-title">Needs attention</span>
+            <span className="tp-meta">{attentionWords}</span>
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </summary>
       {actItems.length > 0 ? (
         <section className="tp-act" aria-label="Today · things to act on now">
           <SectionLabel title="Today · things to act on now" info={SECTION_INFO.act} count={actItems.length} />
@@ -602,11 +698,6 @@ export default function TodayPlanView(p: Props) {
       ) : (
         <p className="tp-quiet-line">Today · nothing to act on</p>
       )}
-      {(p.workVisits ?? []).map(v => (
-        <button key={v.siteId} type="button" className="tp-link tp-upkeep-next" onClick={() => p.onOpenVisit?.(v.siteId)}>
-          {v.text} · Service card ›
-        </button>
-      ))}
       {tidy.length > 0 ? (
         <section className="tp-tidy-rows" aria-label="Tidy-up">
           <SectionLabel title={`Tidy-up · ${tidyTotal} when you have a moment`} info={SECTION_INFO.tidy} />
@@ -628,13 +719,16 @@ export default function TodayPlanView(p: Props) {
       )}
       {p.afterTidy}
 
-      {plan.now.length > 0 && (
-        <>
-          <SectionLabel title="Now · running at the moment" info={SECTION_INFO.now} />
-          {plan.now.map(nowCard)}
-        </>
-      )}
+      </details>
 
+      <details className="tp-fold">
+        <summary>
+          <span className="tp-fold-text">
+            <span className="tp-fold-title">Next thing</span>
+            <span className="tp-meta">{next ? next.task.title : "Not chosen yet"}</span>
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </summary>
       <SectionLabel title="Next thing · your choice" info={SECTION_INFO.next} />
       {next && !picking ? (
         <section className={rowClass(next)} aria-label="Next thing">
@@ -758,19 +852,7 @@ export default function TodayPlanView(p: Props) {
         ...plan.anyTime.map(row => row.task.id),
       ])}
 
-      {plan.anyTime.length > 0 && (
-        <>
-          <SectionLabel title="Any time today · no set time" info={SECTION_INFO.anyTime} />
-          <ul className="tp-anytime">
-            {plan.anyTime.map(row => (
-              <li key={row.task.id} className={rowClass(row, "tp-anytime-row")}>
-                <RowMain row={row} tasks={p.tasks} workspace={p.workspace} onOpenList={p.onOpenList} time="" onOpen={() => p.onOpen(row.task)} />
-                <DoneCircle done={false} title={row.task.title} disabled={p.readOnly} onDone={() => p.onDone(row.task.id)} />
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      </details>
 
       {p.allWork}
     </div>

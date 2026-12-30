@@ -19,12 +19,14 @@ import {
   weekDates,
   weekLabel,
 } from "../../domain/dayBarrel";
+import { blocksOf, currentBlock, dayBlocks, type DayBlock } from "../../domain/blocks";
 import type { Task, Workspace } from "../../domain/types";
 
-/** Row height in px; five rows show, the middle one is the slot. */
-const ROW = 44;
-const VISIBLE = 5;
-/** Rolls back to today, Day and Now this long after the finger lets go (owner, 1 Dec 2026: everything rolls back). */
+/** Row height in px (three short lines fit); three rows show, the middle one is the slot. */
+const ROW = 48;
+const SIDE = 1;
+const VISIBLE = SIDE * 2 + 1;
+/** The bookings column and the view roll back this long after the finger lets go. A picked day stays until Back to today (owner, 30 Dec 2026). */
 export const DRUM_SNAP_BACK_MS = 4000;
 
 const clock = (m: number) => clockAmPm(minutesToTime(m));
@@ -101,14 +103,14 @@ interface LineItem {
   clash?: boolean;
 }
 
-function lineWindow(items: LineItem[], isToday: boolean, stripFrom: number, stripTo: number): [number, number] {
+function lineWindow(items: { start: number; end: number }[], isToday: boolean, stripFrom: number, stripTo: number): [number, number] {
   let from = 7 * 60;
   let to = 21 * 60;
   if (isToday) {
-    from = stripFrom;
-    to = stripTo;
+    from = Math.min(stripFrom, ...items.map(i => Math.floor(i.start / 60) * 60));
+    to = Math.min(24 * 60, Math.max(stripTo, ...items.map(i => Math.ceil(i.end / 60) * 60)));
   } else if (items.length) {
-    from = Math.min(from, Math.floor(items[0].start / 60) * 60);
+    from = Math.min(from, ...items.map(i => Math.floor(i.start / 60) * 60));
     to = Math.min(24 * 60, Math.max(to, Math.ceil(Math.max(...items.map(i => i.end)) / 60) * 60));
   }
   if (to <= from) to = from + 60;
@@ -117,6 +119,7 @@ function lineWindow(items: LineItem[], isToday: boolean, stripFrom: number, stri
 
 function DayLine({
   items,
+  blocks,
   isToday,
   minute,
   from,
@@ -125,6 +128,7 @@ function DayLine({
   selected,
 }: {
   items: LineItem[];
+  blocks: DayBlock[];
   isToday: boolean;
   minute: number;
   from: number;
@@ -137,7 +141,7 @@ function DayLine({
   const hours: number[] = [];
   for (let m = Math.ceil(from / 60) * 60; m <= to; m += 60) hours.push(m);
   return (
-    <div className="dd-line" role="img" aria-label={`${label}: ${items.length} booked`}>
+    <div className="dd-line" role="img" aria-label={`${label}: ${blocks.length} ${blocks.length === 1 ? "block" : "blocks"}, ${items.length} booked`}>
       <div className="dd-hours" aria-hidden="true">
         {hours.filter(m => m % step === 0).map(m => (
           <span key={m} className="dd-hour" style={{ left: pct(m) }}>
@@ -149,6 +153,13 @@ function DayLine({
         {hours.map(m => (
           <span key={m} className="dd-tick" style={{ left: pct(m) }} />
         ))}
+        {blocks.map(b => (
+          <span
+            key={b.block.id}
+            className={`dd-zone bk-c-${b.block.colour}`}
+            style={{ left: pct(b.start), width: `calc(${pct(b.end)} - ${pct(b.start)})` }}
+          />
+        ))}
         {items.map(it => {
           const end = Math.max(it.likelyEnd ?? it.end, it.start + 5);
           return (
@@ -159,7 +170,6 @@ function DayLine({
             />
           );
         })}
-        {isToday && minute > from && <span className="dd-past" style={{ width: pct(minute) }} />}
         {selected?.start != null && selected.end != null && selected.end > selected.start && (
           <span
             className="dd-outline"
@@ -231,7 +241,7 @@ function Wheel({
   /** While the wheel glides to a row the parent picked, rows it passes aren't choices. */
   const gliding = useRef<{ to: number; until: number } | null>(null);
 
-  /** Tilt and fade each row by its distance from the slot. */
+  /** Tilt each row by its distance from the slot. No fading: the text stays easy to read. */
   const paint = useCallback(() => {
     const box = el.current;
     if (!box) return;
@@ -239,9 +249,7 @@ function Wheel({
     const items = box.querySelectorAll<HTMLElement>(".dd-row");
     items.forEach((row, i) => {
       const d = (i * ROW - top) / ROW;
-      const a = Math.min(Math.abs(d), 3);
       row.style.transform = `rotateX(${Math.max(-60, Math.min(60, -d * 22))}deg)`;
-      row.style.opacity = String(Math.max(0.12, 1 - a * 0.32) * (row.dataset.faded === "1" ? 0.55 : 1));
     });
     return Math.max(0, Math.min(items.length - 1, Math.round(top / ROW)));
   }, []);
@@ -276,7 +284,7 @@ function Wheel({
 
   return (
     <div className={`dd-drum-wrap ${className}`} style={{ height: ROW * VISIBLE }}>
-      <div className="dd-slot" aria-hidden="true" style={{ top: ROW * 2, height: ROW }} />
+      <div className="dd-slot" aria-hidden="true" style={{ top: ROW * SIDE, height: ROW }} />
       <div
         ref={el}
         className="dd-drum"
@@ -291,7 +299,7 @@ function Wheel({
         role="listbox"
         aria-label={label}
       >
-        <div style={{ height: ROW * 2 }} aria-hidden="true" />
+        <div style={{ height: ROW * SIDE }} aria-hidden="true" />
         {rows.map((r, i) => (
           <button
             key={r.key}
@@ -300,14 +308,13 @@ function Wheel({
             aria-selected={i === index}
             aria-label={r.label}
             className={`dd-row${r.className ? ` ${r.className}` : ""}${i === index ? " dd-row--centre" : ""}`}
-            data-faded={r.faded ? "1" : "0"}
             style={{ height: ROW }}
             onClick={() => onTap(i)}
           >
             {r.content}
           </button>
         ))}
-        <div style={{ height: ROW * 2 }} aria-hidden="true" />
+        <div style={{ height: ROW * SIDE }} aria-hidden="true" />
       </div>
     </div>
   );
@@ -336,6 +343,31 @@ interface BookingRow {
   taskId: string | null;
   start: number | null;
   end: number | null;
+  blockId?: string;
+}
+
+function blockRow(b: DayBlock): BookingRow {
+  return {
+    key: `block:${b.block.id}:${b.start}`,
+    entry: null,
+    free: null,
+    time: clock(b.start),
+    title: `${b.block.icon ? `${b.block.icon} ` : ""}${b.block.name}`,
+    faded: false,
+    ticked: b.done,
+    kind: "block",
+    taskId: null,
+    start: b.start,
+    end: b.end,
+    blockId: b.block.id,
+  };
+}
+
+/** Puts a row in by its start time, after `after`, before anything starting then or later. */
+function insertAt(rows: BookingRow[], row: BookingRow, after = -1, before = rows.length) {
+  let at = rows.findIndex((r, i) => i > after && i < before && r.start !== null && r.start >= row.start!);
+  if (at < 0) at = before;
+  rows.splice(at, 0, row);
 }
 
 const freeText = (minutes: number) => {
@@ -364,11 +396,18 @@ export default function DayDrum({
   workspace,
   tasks,
   onOpenTask,
+  onOpenBlock,
   onAddAt,
+  date: pickedDate,
+  onDate,
 }: {
   workspace: Workspace;
   tasks: Task[];
   onOpenTask: (taskId: string) => void;
+  onOpenBlock?: (blockId: string) => void;
+  /** The day picked, when the page shows that day under the barrels. */
+  date?: string;
+  onDate?: (date: string) => void;
   /** + Add on a free gap: capture something on that day at that minute. */
   onAddAt?: (date: string, minute: number) => void;
 }) {
@@ -400,7 +439,9 @@ export default function DayDrum({
     [today, todayItems, others]
   );
 
-  /** The Bookings column for a date: bookings, with free gaps of an hour or more from now on. */
+  const blocksFor = useCallback((d: string) => dayBlocks(blocksOf(workspace), d), [workspace]);
+
+  /** The Bookings column for a date: blocks and bookings, with free gaps of an hour or more from now on. */
   const rowsFor = useCallback(
     (date: string): BookingRow[] => {
       if (date === today) {
@@ -409,7 +450,8 @@ export default function DayDrum({
           entry: e,
           free: null,
           time: e.time,
-          title: e.title,
+          // The time column already says Now, so the slot is just the task's name.
+          title: (e.kind === "now" && todayItems.find(i => i.taskId === e.taskId)?.title) || e.title,
           faded: e.faded,
           ticked: e.ticked,
           kind: e.kind,
@@ -417,16 +459,21 @@ export default function DayDrum({
           start: e.start,
           end: e.end,
         }));
+        const blocks = blocksFor(date);
         const gaps = freeGaps(
-          todayItems.filter(i => !i.done).map(i => ({ start: i.start, end: Math.max(i.end, i.likelyEnd) })),
+          [...todayItems.filter(i => !i.done).map(i => ({ start: i.start, end: Math.max(i.end, i.likelyEnd) })), ...blocks],
           Math.max(dayStart, Math.ceil(now.minutes / 5) * 5),
           dayEnd
         );
-        const nowAt = base.findIndex(r => r.kind === "now");
-        for (const g of gaps) {
-          let at = base.findIndex((r, i) => i > nowAt && r.free === null && r.start !== null && r.start >= g.start);
-          if (at < 0) at = base.length;
-          base.splice(at, 0, freeRow(date, g));
+        const nowAt = () => base.findIndex(r => r.kind === "now");
+        const on = currentBlock(blocks, now.minutes);
+        for (const g of gaps) insertAt(base, freeRow(date, g), nowAt());
+        for (const b of blocks) {
+          const nowRow = base[nowAt()];
+          // Nothing booked now: the Now row names the block that's on.
+          if (b === on && nowRow && !nowRow.taskId) Object.assign(nowRow, { ...blockRow(b), key: nowRow.key, kind: "now", time: "Now" });
+          else if (b.start <= now.minutes) insertAt(base, blockRow(b), -1, Math.max(0, nowAt()));
+          else insertAt(base, blockRow(b), nowAt());
         }
         return base;
       }
@@ -445,24 +492,26 @@ export default function DayDrum({
         end: i.end,
       }));
       if (date > today) {
-        for (const g of freeGaps(items, dayStart, dayEnd)) {
-          let at = rows.findIndex(r => r.free === null && r.start !== null && r.start >= g.start);
-          if (at < 0) at = rows.length;
-          rows.splice(at, 0, freeRow(date, g));
-        }
+        for (const g of freeGaps([...items, ...blocksFor(date)], dayStart, dayEnd)) insertAt(rows, freeRow(date, g));
       }
+      for (const b of blocksFor(date)) insertAt(rows, blockRow(b));
       return rows;
     },
-    [today, entries, todayItems, others, dayStart, dayEnd, now.minutes]
+    [today, entries, todayItems, others, blocksFor, dayStart, dayEnd, now.minutes]
   );
 
   const homeIndex = (rows: BookingRow[], date: string) => {
     if (date === today) return Math.max(0, rows.findIndex(r => r.kind === "now"));
-    const first = rows.findIndex(r => r.free === null && r.taskId);
+    const first = rows.findIndex(r => r.free === null && (r.taskId || r.blockId));
     return first < 0 ? 0 : first;
   };
 
-  const [date, setDate] = useState(today);
+  const [ownDate, setOwnDate] = useState(today);
+  const date = pickedDate ?? ownDate;
+  const setDate = (d: string) => {
+    setOwnDate(d);
+    onDate?.(d);
+  };
   const [view, setView] = useState<BarrelView>("day");
   const rows = useMemo(() => rowsFor(date), [rowsFor, date]);
   const [centre, setCentre] = useState(() => homeIndex(rowsFor(today), today));
@@ -471,11 +520,10 @@ export default function DayDrum({
   const weather = useLocalWeather();
 
   const backToNow = useCallback(() => {
-    setDate(today);
     setView("day");
-    setCentre(homeIndex(rowsFor(today), today));
+    setCentre(homeIndex(rowsFor(date), date));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [today, rowsFor]);
+  }, [today, date, rowsFor]);
   const backRef = useRef(backToNow);
   backRef.current = backToNow;
 
@@ -498,6 +546,11 @@ export default function DayDrum({
     if (timer.current === null && !touching.current && date === today && view === "day") setCentre(todayHome);
   }, [todayHome, date, today, view]);
   useEffect(() => () => void (timer.current !== null && window.clearTimeout(timer.current)), []);
+  // Another day (or Back to today): its first booking, or Now, in the slot.
+  useEffect(() => {
+    setCentre(homeIndex(rowsFor(date), date));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [date]);
   // A new day: start again from today.
   useEffect(() => {
     setDate(today);
@@ -522,6 +575,7 @@ export default function DayDrum({
     const r = rows[i];
     if (i === centre && r) {
       if (r.taskId) return onOpenTask(r.taskId);
+      if (r.blockId && onOpenBlock) return onOpenBlock(r.blockId);
       if (r.free && onAddAt) return onAddAt(date, r.free.start);
     }
     pickRow(i);
@@ -532,7 +586,8 @@ export default function DayDrum({
   const selected = shown[at] ?? null;
   const isToday = date === today;
   const items = itemsFor(date);
-  const [from, to] = lineWindow(items, isToday, snap.stripFrom, snap.stripTo);
+  const blocks = blocksFor(date);
+  const [from, to] = lineWindow([...items, ...blocks], isToday, snap.stripFrom, snap.stripTo);
   const weekIndex = Math.max(0, weeks.indexOf(mondayOf(date)));
   const dayIndex = Math.max(0, dates.indexOf(date));
   const inRange = (d: string) => d >= dates[0] && d <= dates[dates.length - 1];
@@ -546,6 +601,8 @@ export default function DayDrum({
     const minute = Math.round(from + x * (to - from));
     const hit = items.find(i => minute >= i.start && minute <= Math.max(i.likelyEnd ?? i.end, i.start + 10));
     if (hit) return onOpenTask(hit.taskId);
+    const zone = blocks.find(b => minute >= b.start && minute <= b.end);
+    if (zone && onOpenBlock) return onOpenBlock(zone.block.id);
     if (onAddAt && date >= today && (!isToday || minute >= now.minutes)) onAddAt(date, Math.round(minute / 15) * 15);
   };
 
@@ -563,7 +620,7 @@ export default function DayDrum({
           onIndex={i => pickDate(shiftDays(weeks[i], mondayIndex(date)))}
           onTap={i => pickDate(shiftDays(weeks[i], mondayIndex(date)))}
           onTouch={onTouch}
-          label="Weeks. Roll to jump a week; it returns to this week after 4 seconds."
+          label="Weeks. Roll to jump a week."
         />
         <Wheel
           className="dd-days"
@@ -582,7 +639,7 @@ export default function DayDrum({
           onIndex={i => pickDate(dates[i])}
           onTap={i => pickDate(dates[i])}
           onTouch={onTouch}
-          label="Days. Roll to change day; it returns to today after 4 seconds."
+          label="Days. Roll to change day; it stays there until Back to today."
         />
         <Wheel
           className="dd-items"
@@ -606,7 +663,7 @@ export default function DayDrum({
           onIndex={pickRow}
           onTap={tapRow}
           onTouch={onTouch}
-          label={`${shortDay(date)}'s bookings and free time. Roll to look earlier or later; it returns to now after 4 seconds.`}
+          label={`${shortDay(date)}'s blocks, bookings and free time. Roll to look earlier or later; it returns after 4 seconds.`}
         />
       </div>
       <div className="dd-detail" aria-live="polite">
@@ -627,8 +684,8 @@ export default function DayDrum({
       </div>
 
       {view === "day" && (
-        <button type="button" className="dd-line-button" onClick={tapLine} aria-label={`${dayTitle(date)} timeline: tap a booking to open it, or a gap to add something there`}>
-          <DayLine items={items} isToday={isToday} minute={now.minutes} from={from} to={to} label={dayTitle(date)} selected={selected} />
+        <button type="button" className="dd-line-button" onClick={tapLine} aria-label={`${dayTitle(date)} timeline: tap a booking or block to open it, or a gap to add something there`}>
+          <DayLine items={items} blocks={blocks} isToday={isToday} minute={now.minutes} from={from} to={to} label={dayTitle(date)} selected={selected} />
         </button>
       )}
 
