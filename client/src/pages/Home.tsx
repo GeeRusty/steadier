@@ -28,6 +28,8 @@ import { useCalendarFocusAutostart } from "../hooks/useCalendarFocusAutostart";
 import { useReminders } from "../hooks/useReminders";
 import { useFocusTimeLog } from "../hooks/useFocusTimeLog";
 import CalendarView from "../components/steadier/CalendarView";
+import CalendarAdd from "../components/steadier/CalendarAdd";
+import type { AddCarry, AddKind } from "../domain/calendarAdd";
 import TodayVisualTimeline from "../components/steadier/TodayVisualTimeline";
 import TaskSheet from "../components/steadier/TaskSheet";
 import { reorderChildren, skipThisOne } from "../domain/taskSheet";
@@ -572,7 +574,10 @@ export default function Home() {
   const [captureProjectId, setCaptureProjectId] = useState("");
   const [captureInitialText, setCaptureInitialText] = useState("");
   // Opened from empty time on the Calendar or the day drum: When (and Block) filled in.
-  const [captureAt, setCaptureAt] = useState<{ date: string; time: string; zoneId: string | null } | null>(null);
+  /** Calendar's +: Task · Event · Block on top of capture, and the Event or Block form when picked. */
+  const [captureTabs, setCaptureTabs] = useState(false);
+  const [calendarAdd, setCalendarAdd] = useState<{ kind: "event" | "block"; carry: AddCarry } | null>(null);
+  const [captureAt, setCaptureAt] = useState<{ date: string; time: string | null; minutes?: number | null; zoneId: string | null } | null>(null);
   const [captureInitialNotes, setCaptureInitialNotes] = useState("");
   const [captureLink, setCaptureLink] = useState<ItemLink | null>(null);
   const [captureManualReviewOnly, setCaptureManualReviewOnly] = useState(false);
@@ -1593,13 +1598,13 @@ export default function Home() {
     );
     return true;
   };
-  /** "Skipped Sat 3 Jan · next is Sat 10 Jan", with Undo. */
-  const skippedToast = (message: string) =>
+  /** Says what just happened, with Undo. */
+  const undoToast = (message: string) =>
     toast.success(message, {
       action: {
         label: "Undo",
         onClick: () => {
-          // The latest store: this one was made before the skip was saved.
+          // The latest store: this one was made before the change was saved.
           if (storeRef.current.undo()) toast("Last change undone.");
           else toast.error("That could not be undone.");
         },
@@ -1621,7 +1626,7 @@ export default function Home() {
       toast.error("That was not saved. Check sync and try again.");
       return false;
     }
-    skippedToast(message);
+    undoToast(message);
     return true;
   };
   const chooseNextThing = (
@@ -1916,6 +1921,7 @@ export default function Home() {
     setCaptureProjectId(projectId);
     setCaptureInitialText(initialText);
     setCaptureAt(null);
+    setCaptureTabs(false);
     setCaptureInitialNotes(initialNotes);
     setCaptureManualReviewOnly(manualReviewOnly);
     setCaptureAssetSource(assetSource);
@@ -1932,6 +1938,28 @@ export default function Home() {
     const band = dayBlocks(blocksOf(store.workspace), date).find(b => minute >= b.start && minute < b.end);
     const m = Math.max(0, Math.min(23 * 60 + 45, minute));
     setCaptureAt({ date, time: `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`, zoneId: band ? band.block.id : null });
+  };
+  /** Calendar's + and its empty time: the same capture, with Task · Event · Block on top. */
+  const openCalendarAdd = (date?: string, minute?: number) => {
+    if (date !== undefined && minute !== undefined) openCaptureAt(date, minute);
+    else openCapture();
+    setCaptureTabs(true);
+  };
+  const switchCalendarAdd = (kind: AddKind, carry: AddCarry, autosavedId: string | null = null) => {
+    // Changed your mind after a pause: the task it had already saved goes, so it isn't added twice.
+    if (autosavedId && !storeRef.current.mutate(w => ({ ...w, tasks: w.tasks.filter(t => t.id !== autosavedId) }))) {
+      toast.error("That was not saved. Check sync and try again.");
+      return;
+    }
+    if (kind !== "task") {
+      setCapture(false);
+      setCalendarAdd({ kind, carry });
+      return;
+    }
+    setCalendarAdd(null);
+    openCapture(false, "", carry.title);
+    if (carry.date) setCaptureAt({ date: carry.date, time: carry.time, minutes: carry.minutes, zoneId: null });
+    setCaptureTabs(true);
   };
   const openNoteAsTask = (sourceNote: string, link?: ItemLink) => {
     const firstLine = sourceNote.trim().split(/\r?\n/)[0]?.trim() || "";
@@ -3173,7 +3201,7 @@ export default function Home() {
                     onOpenTask={openTaskView}
                     onOpenProject={openProjectById}
                     onPlanUpkeep={(item, date) => openUpkeepTask(item, date ?? undefined)}
-                    onCaptureAt={openCaptureAt}
+                    onCaptureAt={openCalendarAdd}
                     readOnly={store.readOnly}
                     onReadText={readOutLoud}
                     onRegisterRead={reader => { calendarReadRef.current = reader; }}
@@ -3264,7 +3292,7 @@ export default function Home() {
                       if (t) openTaskView(t);
                     }}
                     onBook={job => openUpkeepTask(jobItem(job))}
-                    onSkipped={skippedToast}
+                    onSkipped={undoToast}
                     onProblemTask={title => openCapture(false, "", title, "Found on a visit.", true)}
                     onEditPlace={siteId => {
                       setAssetFocus({ assetId: siteId });
@@ -3291,7 +3319,7 @@ export default function Home() {
                     focus={assetFocus}
                     onFocusHandled={() => setAssetFocus(null)}
                     onCreateTask={openUpkeepTask}
-                    onSkipped={skippedToast}
+                    onSkipped={undoToast}
                     onOpenTask={id => {
                       const t = store.workspace.tasks.find(x => x.id === id);
                       if (t) openTaskView(t);
@@ -3544,7 +3572,7 @@ export default function Home() {
               })}
               <CaptureHoldButton
                 className="tab-capture"
-                onTap={() => openCapture()}
+                onTap={() => (view === "calendar" ? openCalendarAdd() : openCapture())}
                 onHold={() => window.location.assign("/voice?listen=1")}
               />
             </nav>
@@ -3653,7 +3681,7 @@ export default function Home() {
             {v2Screen && (
               <CaptureHoldButton
                 className="v2-floating-capture desktop-capture"
-                onTap={() => openCapture()}
+                onTap={() => (view === "calendar" ? openCalendarAdd() : openCapture())}
                 onHold={() => window.location.assign("/voice?listen=1")}
               />
             )}
@@ -3860,6 +3888,19 @@ export default function Home() {
                 onClose={closeShare}
               />
             )}
+            {calendarAdd && (
+              <CalendarAdd
+                key={calendarAdd.kind}
+                kind={calendarAdd.kind}
+                carry={calendarAdd.carry}
+                workspace={store.workspace}
+                readOnly={store.readOnly}
+                onMutate={update => allowed() && Boolean(storeRef.current.mutate(update))}
+                onSwitch={switchCalendarAdd}
+                onAdded={undoToast}
+                onClose={() => setCalendarAdd(null)}
+              />
+            )}
             {capture && (
               <CaptureDialog
                 voice={voice}
@@ -3876,7 +3917,8 @@ export default function Home() {
                 places={store.workspace.places ?? []}
                 imperatives={store.workspace.imperatives ?? []}
                 zones={zoneChoices(blocksOf(store.workspace))}
-                initialWhen={captureAt ? { date: captureAt.date, time: captureAt.time } : undefined}
+                initialWhen={captureAt ? { date: captureAt.date, time: captureAt.time, minutes: captureAt.minutes ?? undefined } : undefined}
+                onSwitchKind={captureTabs ? switchCalendarAdd : undefined}
                 initialZoneId={captureAt?.zoneId ?? undefined}
                 onAdd={(task, baseline) =>
                   saveCapturedTask(task, true, false, baseline, true)

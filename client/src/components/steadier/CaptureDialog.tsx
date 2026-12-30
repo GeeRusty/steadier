@@ -51,6 +51,8 @@ import {
   type TaskSchedule,
 } from "../../domain/time";
 import { friendlyDate, parseQuickAdd, scheduleFromQuickParse } from "../../domain/quickParse";
+import AddTabs from "./AddTabs";
+import type { AddCarry, AddKind } from "../../domain/calendarAdd";
 import PasteSplitPanel from "./PasteSplitPanel";
 import { looksLikeSeveralThings } from "../../domain/pasteSplit";
 import {
@@ -125,6 +127,8 @@ interface Props {
   captureSession?: { projectId: string; title: string } | null;
   onStartCaptureSession?: (projectId: string) => boolean;
   onEndCaptureSession?: () => boolean;
+  /** Calendar's +: show Task · Event · Block. autosavedId is the task this draft already saved, to be taken back. */
+  onSwitchKind?: (kind: Exclude<AddKind, "task">, carry: AddCarry, autosavedId: string | null) => void;
 }
 export default function CaptureDialog({
   voice,
@@ -153,6 +157,7 @@ export default function CaptureDialog({
   captureSession = null,
   onStartCaptureSession,
   onEndCaptureSession,
+  onSwitchKind,
 }: Props) {
   const [text, setText] = useState(initialText);
   const [notes, setNotes] = useState(initialNotes);
@@ -230,8 +235,9 @@ export default function CaptureDialog({
     // A time tapped on the Calendar is the fallback; anything typed or said wins.
     const typedWhen = Boolean(quick.date || quick.time || quick.flexibleWindow);
     const base = scheduleFromQuickParse(quick, typedWhen ? {} : { fallbackDate: initialWhen?.date ?? null, fallbackTime: initialWhen?.time ?? null });
+    if (!typedWhen && base.minutes === null && initialWhen?.minutes) base.minutes = initialWhen.minutes;
     return applyWhen(base, whenPick, clock.date, clock.minutes);
-  }, [quick, whenPick, initialWhen?.date, initialWhen?.time]);
+  }, [quick, whenPick, initialWhen?.date, initialWhen?.time, initialWhen?.minutes]);
   const understood = useMemo(() => understoodSpans(text, `${parsed.title} ${unparsed.join(" ")}`), [text, parsed.title, unparsed]);
   const keptSpans = useMemo(() => unparsedSpans(text, unparsed), [text, unparsed]);
   // Why: during a session it starts as the session's project (this task only if changed).
@@ -724,6 +730,21 @@ export default function CaptureDialog({
         <DialogDescription className="sr-only">
           Type or say it. When, Where, Why and More are optional.
         </DialogDescription>
+        {onSwitchKind && (
+          <AddTabs
+            kind="task"
+            onPick={to => {
+              if (to === "task") return;
+              voice.abort();
+              voice.clear();
+              onSwitchKind(
+                to,
+                { title: text.trim() ? draftTask.title : "", date: schedule.date, time: schedule.time, minutes: schedule.minutes },
+                acceptedTaskRef.current?.id ?? null
+              );
+            }}
+          />
+        )}
         {captureSession && (
           <p className="capture-session-line small muted">Capturing to {captureSession.title}</p>
         )}

@@ -13395,6 +13395,11 @@ a.nav-item { text-decoration: none; }
 
 /* Capture: one line and a chip row (2026-12-28) */
 .cap-dialog { gap: 10px; }
+/* Calendar's +: Task · Event · Block (2026-12-30) */
+.add-tabs { display: flex; gap: 8px; margin: 0 24px 12px 0; }
+.add-tabs .ts-chip { flex: 1 1 0; min-height: 44px; border-radius: 22px; }
+.bk-embedded { display: flex; flex-direction: column; gap: 12px; }
+.bk-embedded .add-tabs { margin-bottom: 0; }
 .cap-box { position: relative; display: flex; align-items: flex-start; border: 2px solid var(--border); border-radius: 14px; background: var(--card); }
 .cap-box:focus-within { border-color: var(--primary); }
 .cap-mirror, .cap-input { box-sizing: border-box; margin: 0; padding: 12px 52px 12px 14px; font: inherit; font-size: 18px; line-height: 1.4; letter-spacing: normal; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; }

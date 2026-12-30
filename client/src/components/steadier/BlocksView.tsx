@@ -149,7 +149,7 @@ function lanes(list: DayBlock[]): Map<string, { lane: number; of: number }> {
 }
 
 /** After a change, the Android app picks the cues up at once (on the phone itself). */
-function nudgePhone(workspace: Workspace) {
+export function nudgePhone(workspace: Workspace) {
   if (typeof navigator === "undefined" || !/Android/i.test(navigator.userAgent)) return;
   if (!blocksOf(workspace).phone) return;
   try {
@@ -159,7 +159,7 @@ function nudgePhone(workspace: Workspace) {
   }
 }
 
-type Sheet = { mode: "new"; start: number; minutes: number } | { mode: "edit"; blockId: string } | null;
+type Sheet = { mode: "new"; start: number; minutes: number; name?: string } | { mode: "edit"; blockId: string } | null;
 type PendingTime = { blockId: string; start: number; minutes: number } | null;
 
 export default function BlocksView({ workspace, tasks, readOnly, onMutate, readRef }: Props) {
@@ -641,16 +641,18 @@ function Timeline({
   );
 }
 
-function BlockSheet({
+export function BlockSheet({
   sheet,
   workspace,
   tasks,
-  day,
+  day: openedDay,
   today,
   readOnly,
   onClose,
   change,
   withUndo,
+  tabs,
+  onAdded,
 }: {
   sheet: NonNullable<Sheet>;
   workspace: Workspace;
@@ -661,13 +663,17 @@ function BlockSheet({
   onClose: () => void;
   change: (update: (w: Workspace) => Workspace) => boolean;
   withUndo: (text: string, update: (w: Workspace) => Workspace) => void;
+  /** From Calendar's +: Task · Event · Block on top, inside that dialog, with a Day to pick. */
+  tabs?: (now: { title: string; date: string; start: string; end: string }) => React.ReactNode;
+  onAdded?: (message: string) => void;
 }) {
+  const [day, setDay] = useState(openedDay);
   const store = blocksOf(workspace);
   const block = sheet.mode === "edit" ? store.blocks.find(b => b.id === sheet.blockId) ?? null : null;
   const todays = block ? dayBlocks(store, day).find(b => b.block.id === block.id) : undefined;
   const startMin = sheet.mode === "new" ? sheet.start : todays?.start ?? timeToMinutes(block?.start ?? "09:00");
   const endMin = sheet.mode === "new" ? sheet.start + sheet.minutes : todays?.end ?? startMin + (block?.minutes ?? 60);
-  const [name, setName] = useState(block?.name ?? "");
+  const [name, setName] = useState(block?.name ?? (sheet.mode === "new" ? (sheet.name ?? "").slice(0, 60) : ""));
   const [start, setStart] = useState(minutesToTime(startMin % 1440));
   const [end, setEnd] = useState(minutesToTime(endMin % 1440));
   const [repeat, setRepeat] = useState<number[]>(block?.repeat ?? []);
@@ -720,7 +726,11 @@ function BlockSheet({
     }
     const at = adelaideTimestamp();
     if (!block) {
-      change(w => addBlock(w, { name, start, minutes, firstDate: day, ...details() }, newId("blk"), at));
+      if (!change(w => addBlock(w, { name, start, minutes, firstDate: day, ...details() }, newId("blk"), at))) {
+        setError("That was not saved. Check sync and try again.");
+        return;
+      }
+      onAdded?.(`Block added: ${name.trim()} · ${rangeText(s, e)}`);
       onClose();
       return;
     }
@@ -746,16 +756,40 @@ function BlockSheet({
 
   const setCue = <K extends keyof BlockCueSettings>(key: K, value: BlockCueSettings[K]) => setCues(c => ({ ...c, [key]: value }));
 
-  return (
-    <div className="bk-overlay" role="dialog" aria-modal="true" aria-label={block ? `Edit ${block.name}` : "New block"}>
-      <button type="button" className="bk-scrim" aria-label="Close" onClick={onClose} />
-      <div className="bk-sheet">
+  const repeatField = (
+          <div className="bk-field">
+            <span className="bk-label">Repeat</span>
+            <div className="bk-chips" role="group" aria-label="Repeat on">
+              {WEEKDAYS.map(w => (
+                <button
+                  key={w.d}
+                  type="button"
+                  aria-pressed={repeat.includes(w.d)}
+                  aria-label={DAY_NAMES[w.d]}
+                  className={`bk-day${repeat.includes(w.d) ? " bk-on" : ""}`}
+                  onClick={() => setRepeat(r => (r.includes(w.d) ? r.filter(x => x !== w.d) : [...r, w.d]))}
+                  disabled={readOnly}
+                >
+                  {w.label}
+                </button>
+              ))}
+            </div>
+            <span className="bk-muted">{repeat.length ? "" : "None ticked = this day only."}</span>
+          </div>
+  );
+
+  const body = (
+      <div className={tabs ? "bk-embedded" : "bk-sheet"}>
+        {tabs ? (
+          tabs({ title: name, date: day, start, end })
+        ) : (
         <div className="bk-sheet-head">
           <h2 className="bk-sheet-title">{block ? block.name : "New block"}</h2>
           <button type="button" className="bk-x" aria-label="Close" onClick={onClose}>
             ×
           </button>
         </div>
+        )}
         {block && todays && day === today && phaseOf(todays, adelaideClock().minutes) !== "coming" && (
           <div className="bk-field">
             <label htmlFor="bk-note">Where are you up to?</label>
@@ -799,6 +833,12 @@ function BlockSheet({
             ))}
           </div>
         </div>
+        {tabs && (
+          <div className="bk-field">
+            <label htmlFor="bk-day">Day</label>
+            <input id="bk-day" type="date" value={day} onChange={x => setDay(x.target.value || day)} disabled={readOnly} />
+          </div>
+        )}
         <div className="bk-row">
           <div className="bk-field">
             <label htmlFor="bk-start">Start</label>
@@ -811,28 +851,11 @@ function BlockSheet({
         </div>
         <p className="bk-muted">{rangeText(s, e)}{block ? ` · ${repeatText(block)}` : ""}</p>
         {warning && <p className="bk-warn">{warning}</p>}
+        {tabs && repeatField}
 
         <details className="bk-more">
           <summary>More</summary>
-          <div className="bk-field">
-            <span className="bk-label">Repeat</span>
-            <div className="bk-chips" role="group" aria-label="Repeat on">
-              {WEEKDAYS.map(w => (
-                <button
-                  key={w.d}
-                  type="button"
-                  aria-pressed={repeat.includes(w.d)}
-                  aria-label={DAY_NAMES[w.d]}
-                  className={`bk-day${repeat.includes(w.d) ? " bk-on" : ""}`}
-                  onClick={() => setRepeat(r => (r.includes(w.d) ? r.filter(x => x !== w.d) : [...r, w.d]))}
-                  disabled={readOnly}
-                >
-                  {w.label}
-                </button>
-              ))}
-            </div>
-            <span className="bk-muted">{repeat.length ? "" : "None ticked = this day only."}</span>
-          </div>
+          {!tabs && repeatField}
           <div className="bk-field">
             <span className="bk-label">Colour</span>
             <div className="bk-chips" role="group" aria-label="Colour">
@@ -1011,6 +1034,12 @@ function BlockSheet({
           </div>
         )}
       </div>
+  );
+  if (tabs) return body;
+  return (
+    <div className="bk-overlay" role="dialog" aria-modal="true" aria-label={block ? `Edit ${block.name}` : "New block"}>
+      <button type="button" className="bk-scrim" aria-label="Close" onClick={onClose} />
+      {body}
     </div>
   );
 }

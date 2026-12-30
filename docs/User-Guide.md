@@ -25,7 +25,7 @@ Open the menu to move between areas. The main ones are **My life today**, **Cale
 
 On a phone, three tabs sit at the bottom: **Today · Calendar · Projects**, then **+**. All work is folded at the bottom of Today, and your Pillars, Imperatives, Front of Mind and Movement are on Projects. Backups are in the menu.
 
-The **+** button at the right of the tab bar is the one capture button: **tap** to type a task, **hold** to talk to the voice assistant. It never covers a card.
+The **+** button at the right of the tab bar is the one capture button: **tap** to type a task, **hold** to talk to the voice assistant. It never covers a card. On the Calendar it also offers **Event** (something at a set time, like the dentist) and **Block**.
 
 **Paste anything:** paste an email, message or messy list into the **+** box. When it looks like several things, tap **Split into items**. Steadier removes account numbers, logins and passwords (addresses are kept), sends only the cleaned text to Claude, and shows each item dashed with a tick box: Task, Idea, Bill, Cancel by, Note or List, with its date. Tap one to change its words, type or date. A quiet grey line says when one looks like a task you already have. Nothing saves until you tap **Save N ticked**; long pastes are never auto-saved as one task.
 

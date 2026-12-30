@@ -124,6 +124,9 @@ Job: change one task. It saves by itself: the line under the title says **Saving
 ## Sheet: Capture
 
 Opens with **+** (tap), by tapping empty time on Calendar › Day or 3 days (When filled in, and the Block if the time is inside one), or by tapping a gap on the day drum.
+- From the Calendar only, **Task** · **Event** · **Block** sit on top, with Task picked. What you've typed carries over when you change.
+  - **Event**: **Name**, **Day**, **Start**, **End**. It saves as a task booked at that time.
+  - **Block**: the block sheet from Screen: Blocks, with a **Day** and its **Repeat** days in view. **Save** adds it; it shows as a band on the Calendar.
 - One box with the keyboard open; the microphone is inside it. Words Steadier understands ("tomorrow 3pm", "every Tue", "30 min", "remind 15 min before", "at" a saved place, "#" a project or Imperative) are highlighted. Tap a highlighted word to keep it as plain words; tap it again to let Steadier read it.
 - Under the box, always in this order: **When** · **Where** · **Why** · **More**. Each opens one small picker; **Done** goes back to the row.
   - **When**: **Today**, **Tomorrow**, **Pick day…**, **Anytime**, then Time, Length, Repeat and Remind. A time means booked.

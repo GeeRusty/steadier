@@ -15,6 +15,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-border": "var(--border)",
         } as React.CSSProperties
       }
+      // On a phone, above the bottom bar, so + and the tabs stay in reach.
+      mobileOffset={{ bottom: "calc(80px + env(safe-area-inset-bottom))" }}
       {...props}
     />
   );
