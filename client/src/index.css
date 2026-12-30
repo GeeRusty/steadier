@@ -13427,3 +13427,18 @@ a.nav-item { text-decoration: none; }
 .cap-pane-actions { display: flex; justify-content: space-between; align-items: center; }
 .cap-actions { display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
 .cap-save { min-width: 110px; }
+
+/* Calendar › Day: a short booking's title is never cut by its time (2026-12-30) */
+.v2-day-column .time-block .block-title { flex: none; margin-top: 0; }
+.v2-day-column .time-block .block-time-label { color: inherit; }
+.v2-day-column .time-block.time-block.snug { padding: 3px 12px; }
+.v2-day-column .time-block.snug .block-title,
+.v2-day-column .time-block.one-line .block-title { white-space: nowrap; }
+.v2-day-column .time-block.time-block.one-line { flex-direction: row !important; align-items: center; gap: 8px; padding: 0 12px; }
+.v2-day-column .time-block.one-line .block-title { flex: 0 1 auto; min-width: 0; }
+.v2-day-column .time-block.one-line .block-time { flex: 1 1 0; min-width: 0; }
+.v2-day-column .time-block.snug .block-time,
+.v2-day-column .time-block.one-line .block-time { flex-wrap: nowrap; overflow: hidden; }
+.timeline-column .time-block.title-only { padding: 1px 6px; }
+.timeline-column .time-block.title-only .block-title { white-space: nowrap; }
+.timeline-column .time-block.title-only .block-time { display: none; }

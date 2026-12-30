@@ -1910,13 +1910,18 @@ export default function CalendarView({
                         ? `, timing ${timingShapeForTask(sourceTask, clock).label.toLowerCase()}`
                         : "";
                       const isLifted = Boolean(drag?.lifted && drag.taskId === item.taskId && item.kind === "slot");
+                      // Day view: tighter padding when two lines only just fit, one line when they can't. 3 days: the title alone when short.
+                      const tall = ((isLifted && drag ? liftedItem(item, drag) : item).minutes ?? 0) * pxPerMinute;
+                      const fit = mode === "3day"
+                        ? tall < 46 ? " title-only" : ""
+                        : mode !== "day" || tall >= 64 ? "" : tall >= 46 ? " snug" : " one-line";
                       return (
                         <Fragment key={item.id}>
                         {isLifted && drag?.moved && (
                           <div className="time-block-ghost" style={restingStyle(item)} aria-hidden="true" />
                         )}
                         <div
-                          className={`time-block${isLifted ? " lifted" : ""} kind-${item.kind}${item.done ? " done" : ""}${item.fixed ? " fixed" : ""}${item.overdue ? " overdue" : ""}${(item.lanes ?? 1) > 1 ? " overlap" : ""}${sourceTask && effectiveTaskRole(sourceTask, workspace) === "direction" ? " imp" : ""}`}
+                          className={`time-block${fit}${isLifted ? " lifted" : ""} kind-${item.kind}${item.done ? " done" : ""}${item.fixed ? " fixed" : ""}${item.overdue ? " overdue" : ""}${(item.lanes ?? 1) > 1 ? " overlap" : ""}${sourceTask && effectiveTaskRole(sourceTask, workspace) === "direction" ? " imp" : ""}`}
                           style={blockStyle(item)}
                           role="button"
                           tabIndex={0}
