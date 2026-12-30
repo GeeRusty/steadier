@@ -663,7 +663,7 @@ export function BlockSheet({
   onClose: () => void;
   change: (update: (w: Workspace) => Workspace) => boolean;
   withUndo: (text: string, update: (w: Workspace) => Workspace) => void;
-  /** From Calendar's +: Task · Event · Block on top, inside that dialog, with a Day to pick. */
+  /** From the + button: Task · Event · Block on top, inside that dialog, with a Day to pick. */
   tabs?: (now: { title: string; date: string; start: string; end: string }) => React.ReactNode;
   onAdded?: (message: string) => void;
 }) {

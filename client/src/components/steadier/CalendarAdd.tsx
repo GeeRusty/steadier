@@ -18,7 +18,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** Calendar's + with Event or Block picked. Task is the usual capture box. */
+/** The + button with Event or Block picked. Task is the usual capture box. */
 export default function CalendarAdd({ kind, carry, workspace, readOnly, onMutate, onSwitch, onAdded, onClose }: Props) {
   const [clock] = useState(() => adelaideClock());
   const opened = addStart(carry, clock.date, clock.minutes);

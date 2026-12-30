@@ -1,5 +1,5 @@
 /**
- * Calendar's + (owner-approved 2026-12-30): Task, Event or Block. An event is
+ * The + button (owner-approved 2026-12-30): Task, Event or Block. An event is
  * a booked task, never a second kind of record.
  */
 import { createTask } from "./engine";

@@ -3,7 +3,7 @@ import { addStart, carryFrom, eventTask, lengthBetween } from "./calendarAdd";
 
 const none = { title: "", date: null, time: null, minutes: null };
 
-describe("Calendar's + : Task, Event, Block", () => {
+describe("The + button: Task, Event, Block", () => {
   it("opens at the tapped time, or the next quarter hour today", () => {
     expect(addStart({ ...none, date: "2027-01-02", time: "14:00" }, "2026-12-30", 605)).toEqual({ date: "2027-01-02", start: 840, minutes: 60 });
     expect(addStart(none, "2026-12-30", 605)).toEqual({ date: "2026-12-30", start: 615, minutes: 60 });

@@ -127,7 +127,7 @@ interface Props {
   captureSession?: { projectId: string; title: string } | null;
   onStartCaptureSession?: (projectId: string) => boolean;
   onEndCaptureSession?: () => boolean;
-  /** Calendar's +: show Task · Event · Block. autosavedId is the task this draft already saved, to be taken back. */
+  /** The + button: show Task · Event · Block. autosavedId is the task this draft already saved, to be taken back. */
   onSwitchKind?: (kind: Exclude<AddKind, "task">, carry: AddCarry, autosavedId: string | null) => void;
 }
 export default function CaptureDialog({

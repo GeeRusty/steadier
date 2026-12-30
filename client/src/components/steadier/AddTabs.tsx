@@ -7,7 +7,7 @@ const KINDS: { kind: AddKind; label: string }[] = [
   { kind: "block", label: "Block" },
 ];
 
-/** Task · Event · Block, at the top of Calendar's +. */
+/** Task · Event · Block, at the top of the + button's box. */
 export default function AddTabs({ kind, onPick }: { kind: AddKind; onPick: (kind: AddKind) => void }) {
   return (
     <div className="add-tabs" role="radiogroup" aria-label="What to add">

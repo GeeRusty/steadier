@@ -574,7 +574,7 @@ export default function Home() {
   const [captureProjectId, setCaptureProjectId] = useState("");
   const [captureInitialText, setCaptureInitialText] = useState("");
   // Opened from empty time on the Calendar or the day drum: When (and Block) filled in.
-  /** Calendar's +: Task · Event · Block on top of capture, and the Event or Block form when picked. */
+  /** The + button: Task · Event · Block on top of capture, and the Event or Block form when picked. */
   const [captureTabs, setCaptureTabs] = useState(false);
   const [calendarAdd, setCalendarAdd] = useState<{ kind: "event" | "block"; carry: AddCarry } | null>(null);
   const [captureAt, setCaptureAt] = useState<{ date: string; time: string | null; minutes?: number | null; zoneId: string | null } | null>(null);
@@ -1939,13 +1939,13 @@ export default function Home() {
     const m = Math.max(0, Math.min(23 * 60 + 45, minute));
     setCaptureAt({ date, time: `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`, zoneId: band ? band.block.id : null });
   };
-  /** Calendar's + and its empty time: the same capture, with Task · Event · Block on top. */
-  const openCalendarAdd = (date?: string, minute?: number) => {
+  /** The + button, empty Calendar time and day gaps: the same capture, with Task · Event · Block on top. */
+  const openAdd = (date?: string, minute?: number) => {
     if (date !== undefined && minute !== undefined) openCaptureAt(date, minute);
     else openCapture();
     setCaptureTabs(true);
   };
-  const switchCalendarAdd = (kind: AddKind, carry: AddCarry, autosavedId: string | null = null) => {
+  const switchAdd = (kind: AddKind, carry: AddCarry, autosavedId: string | null = null) => {
     // Changed your mind after a pause: the task it had already saved goes, so it isn't added twice.
     if (autosavedId && !storeRef.current.mutate(w => ({ ...w, tasks: w.tasks.filter(t => t.id !== autosavedId) }))) {
       toast.error("That was not saved. Check sync and try again.");
@@ -2756,7 +2756,7 @@ export default function Home() {
                       <CaptureHoldButton
                         className="button primary capture-top"
                         label={<><Plus size={17} /><span>Capture</span></>}
-                        onTap={() => openCapture()}
+                        onTap={() => openAdd()}
                         onHold={() => window.location.assign("/voice?listen=1")}
                       />
                     </div>
@@ -2951,7 +2951,7 @@ export default function Home() {
                           const t = tasks.find(x => x.id === id);
                           if (t) openTaskView(t);
                         }}
-                        onAddAt={openCaptureAt}
+                        onAddAt={openAdd}
                       />
                     }
                     checkIn={
@@ -3201,7 +3201,7 @@ export default function Home() {
                     onOpenTask={openTaskView}
                     onOpenProject={openProjectById}
                     onPlanUpkeep={(item, date) => openUpkeepTask(item, date ?? undefined)}
-                    onCaptureAt={openCalendarAdd}
+                    onCaptureAt={openAdd}
                     readOnly={store.readOnly}
                     onReadText={readOutLoud}
                     onRegisterRead={reader => { calendarReadRef.current = reader; }}
@@ -3572,7 +3572,7 @@ export default function Home() {
               })}
               <CaptureHoldButton
                 className="tab-capture"
-                onTap={() => (view === "calendar" ? openCalendarAdd() : openCapture())}
+                onTap={() => openAdd()}
                 onHold={() => window.location.assign("/voice?listen=1")}
               />
             </nav>
@@ -3681,7 +3681,7 @@ export default function Home() {
             {v2Screen && (
               <CaptureHoldButton
                 className="v2-floating-capture desktop-capture"
-                onTap={() => (view === "calendar" ? openCalendarAdd() : openCapture())}
+                onTap={() => openAdd()}
                 onHold={() => window.location.assign("/voice?listen=1")}
               />
             )}
@@ -3896,7 +3896,7 @@ export default function Home() {
                 workspace={store.workspace}
                 readOnly={store.readOnly}
                 onMutate={update => allowed() && Boolean(storeRef.current.mutate(update))}
-                onSwitch={switchCalendarAdd}
+                onSwitch={switchAdd}
                 onAdded={undoToast}
                 onClose={() => setCalendarAdd(null)}
               />
@@ -3918,7 +3918,7 @@ export default function Home() {
                 imperatives={store.workspace.imperatives ?? []}
                 zones={zoneChoices(blocksOf(store.workspace))}
                 initialWhen={captureAt ? { date: captureAt.date, time: captureAt.time, minutes: captureAt.minutes ?? undefined } : undefined}
-                onSwitchKind={captureTabs ? switchCalendarAdd : undefined}
+                onSwitchKind={captureTabs ? switchAdd : undefined}
                 initialZoneId={captureAt?.zoneId ?? undefined}
                 onAdd={(task, baseline) =>
                   saveCapturedTask(task, true, false, baseline, true)
