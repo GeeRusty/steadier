@@ -185,12 +185,12 @@ Get there: ☰ › **Front of Mind**, or Projects › Also here › **Front of M
 
 ## Time and starting aids (31 Dec 2026)
 
-- **Pie timer:** on the Now card, the slice is the time left and shrinks. The words beside it say the same.
-- **Just 5 min:** on every open task. Runs 5 minutes in a bar at the top of every page, then offers only **Continue** (starts the focus timer on that task) or **Stop**. It never touches a focus timer already running on something else.
-- **Heads-up:** in the last 10 minutes of a block (each block's own heads-up time), one line on Today, Blocks and Calendar: "Planning ends in 10 min · next: Comwireit 6pm". Tap it and it's gone.
-- **Wrap-up:** when a block ends, its open tasks with **Done**, **Move** and, if it came from the block's tray, **Back to tray** (counts as Not now). Gone after the last one.
-- **Icons:** in a task's sheet, **+ Icon**; in a block's sheet, Icon. Shown everywhere the item appears.
-- **Job photo:** today's rows show the task's newest photo. Tap it to open the task. Needs sync on.
+- Pie timer: on the Now card, the slice is the time left and shrinks. The words beside it say the same.
+- Just 5 min: on every open task. Runs 5 minutes in a bar at the top of every page, then offers only **Continue** (starts the focus timer on that task) or **Stop**. It never touches a focus timer already running on something else.
+- Heads-up: in the last 10 minutes of a block (each block's own heads-up time), one line on Today, Blocks and Calendar: "Planning ends in 10 min · next: Comwireit 6pm". Tap it and it's gone.
+- Wrap-up: when a block ends, its open tasks with **Done**, **Move** and, if it came from the block's tray, **Back to tray** (counts as Not now). Gone after the last one.
+- Icons: in a task's sheet, **+ Icon**; in a block's sheet, Icon. Shown everywhere the item appears.
+- Job photo: today's rows show the task's newest photo. Tap it to open the task. Needs sync on.
 - **With Steadier closed** (Android app version 14 or later, block cues on): the start and end chimes, the heads-up and the end of Just 5 min still come. The pie, the heads-up line and the wrap-up list need Steadier open. Changes made on another device reach the phone within about 15 minutes.
 
 ## Screen: Blocks
