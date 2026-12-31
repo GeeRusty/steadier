@@ -216,6 +216,12 @@ public class CueService extends Service {
         }
         store.markFired(cueId);
         CueScheduler.cancel(c, CueScheduler.ACTION_FIRE, cueId);
+        if ("five".equals(kind)) {
+            // Not a block: no record is kept.
+            o.id = CueNotify.FIVE_ID;
+            o.notification = CueNotify.five(c, cue);
+            return o;
+        }
         store.cueEvent(cue, kind, now, "none");
         o.checkMoved = JOB_FIRE.equals(job);
         switch (kind) {

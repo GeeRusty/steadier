@@ -98,7 +98,7 @@ describe("Blocks on Today", () => {
   it("a picked day shows its blocks with free time and Back to today; today doesn't", () => {
     const view = (day: string) =>
       renderToStaticMarkup(
-        <DayListView workspace={w} tasks={[]} list={dayList(w, [], day, today, 600)} day={day} today={today} minute={600} readOnly={false} openBlock={null} onOpenBlock={() => {}} onOpenTask={() => {}} onDone={() => {}} onMutate={() => true} onToday={() => {}} />
+        <DayListView workspace={w} tasks={[]} list={dayList(w, [], day, today, 600)} day={day} today={today} minute={600} readOnly={false} openBlock={null} onOpenBlock={() => {}} onOpenTask={() => {}} onDone={() => {}} onMutate={() => true} onToday={() => {}} onMove={() => {}} wrapped={new Set()} />
       );
     expect(view(other)).toContain("1h 35m free");
     expect(view(other)).toContain("Back to today");

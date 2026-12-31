@@ -1,3 +1,4 @@
+import { iconTitle, withIcon } from "../../domain/taskIcon";
 import type { Task } from "../../domain/types";
 import { TRAY_REASONS, type TrayReason } from "../../domain/blocks";
 import { TRAY_REASON_WORDS, type ZoneBand } from "../../domain/zones";
@@ -41,7 +42,7 @@ export default function ZoneTray({
       <button type="button" className="zone-tray-bar" aria-expanded={open} onClick={onToggle}>
         <span className="zone-tray-grip" aria-hidden="true" />
         <span className="zone-tray-title">
-          {name} tray{toPlace.length ? ` · ${toPlace.length}` : ""}
+          {withIcon(band.block.block.icon, name)} tray{toPlace.length ? ` · ${toPlace.length}` : ""}
         </span>
         <span className="zone-tray-free">{formatCompactDuration(band.freeMinutes)} free</span>
       </button>
@@ -74,7 +75,7 @@ export default function ZoneTray({
               {toPlace.map(t => (
                 <li key={t.id}>
                   <button type="button" className="zone-tray-task" onClick={() => onOpenTask(t)}>
-                    {t.title}
+                    {iconTitle(t)}
                     <span className="muted"> · {formatCompactDuration(slotMinutes(t))}</span>
                   </button>
                   {!readOnly && (
@@ -94,7 +95,7 @@ export default function ZoneTray({
                   <li key={t.id}>
                     <button type="button" className="zone-tray-task" onClick={() => onOpenTask(t)}>
                       <span className="muted">{formatTime(t.schedule.time!)} · </span>
-                      {t.title}
+                      {iconTitle(t)}
                     </button>
                     {!readOnly && (
                       <button type="button" className="tp-btn" onClick={() => onBack(t)}>

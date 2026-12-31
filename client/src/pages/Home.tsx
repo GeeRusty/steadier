@@ -41,6 +41,10 @@ import TodayCalendarMenuSheet, {
   TODAY_GUIDE,
 } from "../components/steadier/TodayCalendarMenuSheet";
 import PagePurposeNote from "../components/steadier/PagePurposeNote";
+import { AidsProvider, FiveBar, HeadsUpBanner } from "../components/steadier/TimeAids";
+import { nudgePhone } from "../components/steadier/BlocksView";
+import { aidSettings, fiveNow, startFive, stopFive } from "../domain/timeAids";
+import { useBlockSounds } from "../hooks/useBlockSounds";
 import NotificationsSheet from "../components/steadier/NotificationsSheet";
 import MyLifeNavigationButton from "../components/steadier/MyLifeNavigationButton";
 import ImperativesView, { IMPERATIVES_INFO, spokenImperatives } from "../components/steadier/ImperativesView";
@@ -530,7 +534,7 @@ export default function Home() {
   );
   useEffect(() => {
     const open = new URLSearchParams(window.location.search).get("open");
-    if (!openBoard && !openBlocks && !widgetTaskId && open !== "note" && open !== "near") return;
+    if (!openBoard && !openBlocks && open !== "five" && !widgetTaskId && open !== "note" && open !== "near") return;
     const url = new URL(window.location.href);
     url.searchParams.delete("open");
     url.searchParams.delete("id");
@@ -908,6 +912,7 @@ export default function Home() {
     !!focused && focused.state !== "done",
     store.mutate
   );
+  useBlockSounds(store.workspace, voice);
   useReminders(tasks, voice, taskId => {
     const task = store.workspace.tasks.find(t => t.id === taskId);
     if (task) openTaskView(task);
@@ -1900,6 +1905,39 @@ export default function Home() {
     setFocusOpen(true);
     return true;
   };
+  /** Just 5 min: its own small timer. The focus timer starts only on Continue. */
+  const setFive = (change: (w: Workspace) => Workspace): boolean => {
+    if (!allowed()) return false;
+    let next: Workspace | null = null;
+    if (!store.mutate(w => (next = change(w)))) {
+      toast.error("That was not saved. Check sync and try again.");
+      return false;
+    }
+    if (next) nudgePhone(next);
+    return true;
+  };
+  const continueFive = (task: Task) => {
+    const focus = store.workspace.focus;
+    if (!store.cloud.remoteFocus && focus?.taskId === task.id && focus.remaining > 0) {
+      // Its focus timer is paused part way: carry on from there.
+      if (!focus.running && !store.saveFocus({ ...focus, running: true, updatedAt: Date.now() })) return;
+      setFocusOpen(true);
+    } else if (!start(task, false, undefined, true)) {
+      if (derivedState(task, tasks) !== "ready") toast("That task is waiting on something, so the focus timer didn't start.");
+      return;
+    }
+    setFive(stopFive);
+  };
+  // Continue on the phone's own notice opens /?open=five.
+  const [openFive, setOpenFive] = useState(() => new URLSearchParams(window.location.search).get("open") === "five");
+  useEffect(() => {
+    if (!openFive || store.readOnly || !store.canTickFocus || (store.cloud.active && store.cloud.status !== "synced")) return;
+    setOpenFive(false);
+    const five = fiveNow(store.workspace, Date.now());
+    if (five?.ended) continueFive(five.task);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openFive, store.readOnly, store.canTickFocus, store.cloud.active, store.cloud.status]);
+  const timing = [store.workspace.aids?.five?.taskId, store.workspace.focus?.running ? store.workspace.focus.taskId : null].filter((id): id is string => !!id).join("|");
   useCalendarFocusAutostart({
     tasks,
     projects: store.workspace.projects ?? [],
@@ -2576,6 +2614,7 @@ export default function Home() {
       <PhotoInputsProvider>
       <TaskKindContext.Provider value={kindValue}>
         <PlacesContext.Provider value={placesOf(store.workspace)}>
+        <AidsProvider value={{ settings: aidSettings(store.workspace), timing: new Set(timing ? timing.split("|") : []), onFive: store.readOnly ? undefined : id => { setFive(w => startFive(w, id, Date.now())); }, photos: store.cloud.active }}>
           <div className={`app-shell${v2Screen ? " v2-shell" : ""}`}>
             {autosaveWashId > 0 && (
               <div
@@ -2776,6 +2815,8 @@ export default function Home() {
                     onSwitch={startSession}
                   />
                 )}
+                <FiveBar workspace={store.workspace} readOnly={store.readOnly} onContinue={continueFive} onStop={() => setFive(stopFive)} />
+                {(view === "attention" || view === "blocks" || view === "calendar") && <HeadsUpBanner workspace={store.workspace} tasks={tasks} />}
                 {risk && (
                   <RiskBanner
                     risk={risk}
@@ -3394,6 +3435,7 @@ export default function Home() {
                       return accepted;
                     }}
                     readRef={blocksReadRef}
+                    wrap={{ onDone: id => { done(id); }, onMove: openTaskWhen, onOpen: openTaskView, onUndoToast: undoToast }}
                   />
                 ) : view === "ideas" ? (
                   <FrontOfMindView
@@ -3679,7 +3721,7 @@ export default function Home() {
                   ...(view === "assets" && (store.workspace.assets ?? []).some(a => a.logs.some(l => l.cost !== null))
                     ? [{ label: "Export costs (CSV)", onClick: () => downloadAssetCosts(store.workspace) }]
                     : []),
-                  { label: "Notifications", onClick: () => setNotificationsOpen(true) },
+                  { label: "Notifications & sounds", onClick: () => setNotificationsOpen(true) },
                 ]}
               />
             )}
@@ -4047,6 +4089,7 @@ export default function Home() {
               }}
             />
           )}
+        </AidsProvider>
         </PlacesContext.Provider>
       </TaskKindContext.Provider>
       </PhotoInputsProvider>

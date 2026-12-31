@@ -11,6 +11,7 @@ import type {
   WorkspaceContact,
 } from "./types";
 import { repeatRuleOf } from "./engine";
+import { iconTitle } from "./taskIcon";
 import { nextObligationDueDate } from "./obligations";
 import {
   occurrencesBetween,
@@ -122,7 +123,7 @@ export function buildCalendar(
         const base = {
           id: `${task.id}:slot`,
           date: s.date,
-          title: task.title,
+          title: iconTitle(task),
           taskId: task.id,
           done,
           fixed: true,
@@ -149,7 +150,7 @@ export function buildCalendar(
           id: `${task.id}:planned-date`,
           kind: "planned-date",
           date: s.date,
-          title: task.title,
+          title: iconTitle(task),
           taskId: task.id,
           fixed: false,
           repeating: !!rule,
@@ -186,7 +187,7 @@ export function buildCalendar(
             id: `${task.id}:proj:${date}`,
             kind: bookedAnchor ? "projected" : "planned-date",
             date,
-            title: task.title,
+            title: iconTitle(task),
             taskId: task.id,
             repeating: true,
             fixed: bookedAnchor,
@@ -228,7 +229,7 @@ export function buildCalendar(
               id: `${task.id}:window:${startDate}:carried`,
               kind: "window",
               date: today,
-              title: task.title,
+              title: iconTitle(task),
               taskId: task.id,
               fixed: false,
               overdue: true,
@@ -248,7 +249,7 @@ export function buildCalendar(
             id: `${task.id}:window:${startDate}:${date}`,
             kind: "window",
             date,
-            title: task.title,
+            title: iconTitle(task),
             taskId: task.id,
             fixed: false,
             // Late only once the whole window has closed, never while it is open.
@@ -294,7 +295,7 @@ export function buildCalendar(
           id: `${task.id}:deadline`,
           kind: "deadline",
           date: task.deadline,
-          title: task.title,
+          title: iconTitle(task),
           taskId: task.id,
           start: timeToMinutes(s.deadlineTime),
           minutes: 0,
@@ -311,7 +312,7 @@ export function buildCalendar(
           id: `${task.id}:deadline`,
           kind: "deadline",
           date: task.deadline,
-          title: task.title,
+          title: iconTitle(task),
           taskId: task.id,
           fixed: false,
           overdue: task.deadline < today,
@@ -322,7 +323,7 @@ export function buildCalendar(
     for (const entry of s.timeLog) {
       const day = byDate.get(entry.start.slice(0, 10));
       if (day)
-        day.actual.push({ ...entry, taskId: task.id, title: task.title });
+        day.actual.push({ ...entry, taskId: task.id, title: iconTitle(task) });
     }
   }
   for (const project of projects) {

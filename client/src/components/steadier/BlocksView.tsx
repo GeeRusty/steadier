@@ -6,7 +6,6 @@ import {
   addBlock,
   addNote,
   BLOCK_COLOURS,
-  BLOCK_ICONS,
   BLOCK_NOTE_LIMIT,
   BLOCK_REWARD_LIMIT,
   BLOCK_STEP_LIMIT,
@@ -42,6 +41,7 @@ import {
   type TimeBlock,
 } from "../../domain/blocks";
 import { dayList, spanText, type DayTask } from "../../domain/dayList";
+import { IconPicker, PieTimer, useAids, WrapUpCards } from "./TimeAids";
 
 interface Props {
   workspace: Workspace;
@@ -49,6 +49,8 @@ interface Props {
   readOnly: boolean;
   onMutate: (update: (w: Workspace) => Workspace) => boolean;
   readRef?: React.MutableRefObject<(() => string) | null>;
+  /** For the wrap-up when a block ends. */
+  wrap?: { onDone: (taskId: string) => void; onMove: (task: Task) => void; onOpen: (task: Task) => void; onUndoToast: (message: string) => void };
 }
 
 const PX_PER_MIN = 1.1;
@@ -163,7 +165,7 @@ export function nudgePhone(workspace: Workspace) {
 type Sheet = { mode: "new"; start: number; minutes: number; name?: string } | { mode: "edit"; blockId: string } | null;
 type PendingTime = { blockId: string; start: number; minutes: number } | null;
 
-export default function BlocksView({ workspace, tasks, readOnly, onMutate, readRef }: Props) {
+export default function BlocksView({ workspace, tasks, readOnly, onMutate, readRef, wrap }: Props) {
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
     const t = window.setInterval(() => setNowMs(Date.now()), 30_000);
@@ -309,6 +311,7 @@ export default function BlocksView({ workspace, tasks, readOnly, onMutate, readR
           }}
         />
       )}
+      {isToday && wrap && <WrapUpCards workspace={workspace} tasks={tasks} day={today} minute={minute} readOnly={readOnly} onMutate={change} {...wrap} />}
       {isToday && !current && upNext && (
         <p className="bk-next">
           Next · <strong>{upNext.block.name}</strong> at {formatTime(minutesToTime(upNext.start))}
@@ -496,19 +499,17 @@ export function NowCard({
   onStop: () => void;
 }) {
   const left = b.end - minute;
-  const pct = Math.max(0, Math.min(100, ((minute - b.start) / Math.max(1, b.end - b.start)) * 100));
+  const pie = useAids().settings.pie;
   return (
     <div className={`bk-now bk-c-${b.block.colour}`} aria-label={`Now: ${b.block.name}`}>
       <div className="bk-now-top">
+        {pie && <PieTimer left={left / Math.max(1, b.end - b.start)} />}
         <span className="bk-tag">Now</span>
         <button type="button" className="bk-now-name" onClick={onOpen}>
           {b.block.icon ? `${b.block.icon} ` : ""}
           {b.block.name}
         </button>
         <span className="bk-now-left">{formatCompactDuration(left)} left</span>
-      </div>
-      <div className="bk-progress" aria-hidden="true">
-        <span style={{ width: `${pct}%` }} />
       </div>
       <div className="bk-card-top">
         <span>{spanText(b.start, b.end)}</span>
@@ -920,16 +921,7 @@ export function BlockSheet({
           </div>
           <div className="bk-field">
             <span className="bk-label">Icon</span>
-            <div className="bk-chips" role="group" aria-label="Icon">
-              <button type="button" className={`bk-icon${icon === null ? " bk-on" : ""}`} onClick={() => setIcon(null)} disabled={readOnly}>
-                None
-              </button>
-              {BLOCK_ICONS.map(i => (
-                <button key={i} type="button" aria-pressed={icon === i} className={`bk-icon${icon === i ? " bk-on" : ""}`} onClick={() => setIcon(i)} disabled={readOnly}>
-                  {i}
-                </button>
-              ))}
-            </div>
+            <IconPicker workspace={workspace} value={icon} disabled={readOnly} onPick={setIcon} />
           </div>
           <fieldset className="bk-cues">
             <legend>Cues</legend>
@@ -966,7 +958,7 @@ export function BlockSheet({
             </div>
             <label className="bk-switch">
               <input type="checkbox" checked={cues.spoken} onChange={x => setCue("spoken", x.target.checked)} disabled={readOnly} />
-              <span>Speak cues</span>
+              <span>Speak cues (the heads-up only when it's on in Notifications &amp; sounds)</span>
             </label>
             <label className="bk-switch">
               <input type="checkbox" checked={cues.timeLeft} onChange={x => setCue("timeLeft", x.target.checked)} disabled={readOnly} />

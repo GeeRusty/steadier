@@ -19,7 +19,7 @@ export type ToneSettings = {
   reminders: boolean;
 };
 
-export type ToneKind = "end" | "halfway" | "chime" | "test" | "reminder";
+export type ToneKind = "end" | "halfway" | "chime" | "test" | "reminder" | "blockStart" | "blockEnd" | "five";
 
 const STORAGE_KEY = "steadier.tones.v1";
 
@@ -146,6 +146,9 @@ const VIBRATION: Record<ToneKind, number[]> = {
   chime: [90],
   test: [120],
   reminder: [200, 100, 200, 100, 300],
+  blockStart: [120, 80, 120],
+  blockEnd: [240],
+  five: [120],
 };
 
 /** Plays a tone if enabled. Returns false when sound is off or unavailable. */
@@ -183,6 +186,17 @@ export function playTone(
     bell(ctx, now + 1.6, 659, v * 0.5, 1.0);
     bell(ctx, now + 1.82, 784, v * 0.5, 1.0);
     bell(ctx, now + 2.04, 1047, v * 0.5, 1.6);
+  } else if (kind === "blockStart") {
+    // Soft and rising (C5 → E5). The Android app plays the same notes.
+    bell(ctx, now, 523.25, v * 0.8, 1.6);
+    bell(ctx, now + 0.28, 659.25, v * 0.8, 1.8);
+  } else if (kind === "blockEnd") {
+    // Soft and falling (E5 → A4).
+    bell(ctx, now, 659.25, v * 0.8, 1.6);
+    bell(ctx, now + 0.32, 440, v * 0.8, 2.0);
+  } else if (kind === "five") {
+    // One gentle note.
+    bell(ctx, now, 784, v * 0.7, 1.8);
   } else if (kind === "halfway") {
     // One soft low note: a check-in, not an alarm.
     bell(ctx, now, 659, v * 0.7, 1.8);

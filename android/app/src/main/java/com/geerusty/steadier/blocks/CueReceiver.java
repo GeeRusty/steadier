@@ -107,6 +107,11 @@ public class CueReceiver extends BroadcastReceiver {
             case CueNotify.ACT_DONE:
                 CueService.start(app, CueService.JOB_DONE, cueId, blockId, date);
                 return;
+            case CueNotify.ACT_FIVE_STOP:
+                CueNotify.cancel(app, CueNotify.FIVE_ID);
+                store.action("five-stop", date, null, null, minute);
+                pushAsync(app);
+                return;
             case DayCard.ACTION_TICK:
                 DayCard.update(app);
                 return;

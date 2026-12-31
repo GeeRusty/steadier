@@ -30,7 +30,7 @@ export interface TimedSpan {
 }
 
 /** Tasks that can wait in a tray: open, not booked, not repeating. */
-function trayable(task: Task): boolean {
+export function trayable(task: Task): boolean {
   return (
     task.state !== "done" &&
     task.state !== "someday" &&

@@ -26,16 +26,18 @@ import org.json.JSONObject;
 final class CueNotify {
     private CueNotify() {}
 
-    static final String CH_START = "blocks_start";
+    // Android fixes a channel's sound for good, so the soft chimes (v14) are new channels.
+    static final String CH_START = "blocks_start_chime";
+    static final String CH_FIVE = "five_minutes";
     static final String CH_HEADSUP = "blocks_headsup";
-    static final String CH_STOP = "blocks_stop";
+    static final String CH_STOP = "blocks_end_chime";
     static final String CH_TIMELEFT = "blocks_timeleft";
     static final String CH_GENTLE = "blocks_gentle";
     static final String CH_ALT = "blocks_alt";
     static final String CH_QUIET = "blocks_quiet";
     static final String CH_TOUGH = "blocks_tough";
     static final String CH_DAY = "blocks_day";
-    static final String CH_DONE = "blocks_done";
+    static final String CH_DONE = "blocks_done_chime";
     static final String KEY_TYPED = "typed";
 
     static final String ACT_OK = "com.geerusty.steadier.blocks.OK";
@@ -48,11 +50,13 @@ final class CueNotify {
     static final String ACT_REPLAY = "com.geerusty.steadier.blocks.REPLAY";
     static final String ACT_UNDO_SLIDE = "com.geerusty.steadier.blocks.UNDO_SLIDE";
     static final String ACT_DONE = "com.geerusty.steadier.blocks.DONE";
+    static final String ACT_FIVE_STOP = "com.geerusty.steadier.blocks.FIVE_STOP";
 
     static int blockId(String blockId) { return ("block:" + blockId).hashCode(); }
     static int sideId(String blockId) { return ("side:" + blockId).hashCode(); }
     static final int CUES_OFF_ID = 7301;
     static final int SLIDE_ID = 7302;
+    static final int FIVE_ID = 7303;
 
     static boolean notificationsAllowed(Context c) {
         if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false;
@@ -69,22 +73,35 @@ final class CueNotify {
             nm.createNotificationChannel(channel(CH_DAY, "Block day card", "Now, next and the rest of today on the lock screen. Silent.", NotificationManager.IMPORTANCE_DEFAULT, null, null, null));
         }
         if (nm.getNotificationChannel(CH_DONE) == null) {
-            Uri chime = Uri.parse("android.resource://" + c.getPackageName() + "/" + R.raw.done_chime);
+            Uri chime = raw(c, "done_chime");
             AudioAttributes event = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
             nm.createNotificationChannel(channel(CH_DONE, "Block done", "The chime and your reward when you tap Done.", NotificationManager.IMPORTANCE_HIGH, chime, event, new long[] {0, 60, 90, 60}));
+        }
+        if (nm.getNotificationChannel(CH_START) == null) {
+            AudioAttributes event = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+            nm.createNotificationChannel(channel(CH_START, "Block start", "A soft rising chime, with the note from last time.", NotificationManager.IMPORTANCE_HIGH, raw(c, "block_start"), event, new long[] {0, 400, 150, 400}));
+            nm.createNotificationChannel(channel(CH_STOP, "Block end", "A soft falling chime: where are you up to?", NotificationManager.IMPORTANCE_HIGH, raw(c, "block_end"), event, new long[] {0, 700, 200, 700}));
+            nm.createNotificationChannel(channel(CH_FIVE, "Just 5 min", "One gentle sound when the 5 minutes are up.", NotificationManager.IMPORTANCE_HIGH, raw(c, "five_end"), event, new long[] {0, 120}));
+            // The ones with the phone's own notification sound.
+            nm.deleteNotificationChannel("blocks_start");
+            nm.deleteNotificationChannel("blocks_stop");
+            nm.deleteNotificationChannel("blocks_done");
         }
         if (nm.getNotificationChannel(CH_TOUGH) != null) return;
         Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
         AudioAttributes attrs = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
-        nm.createNotificationChannel(channel(CH_START, "Block start", "Starting a block, with the note from last time.", NotificationManager.IMPORTANCE_HIGH, sound, attrs, new long[] {0, 400, 150, 400}));
         nm.createNotificationChannel(channel(CH_HEADSUP, "Block heads-up", "Minutes left before a block ends.", NotificationManager.IMPORTANCE_HIGH, sound, attrs, new long[] {0, 150, 100, 150, 100, 150}));
-        nm.createNotificationChannel(channel(CH_STOP, "Block stop and think", "A block has finished: where are you up to?", NotificationManager.IMPORTANCE_HIGH, sound, attrs, new long[] {0, 700, 200, 700}));
         nm.createNotificationChannel(channel(CH_TIMELEFT, "Block time left", "Time left in a block, when you've switched it on.", NotificationManager.IMPORTANCE_DEFAULT, null, null, new long[] {0, 120}));
         nm.createNotificationChannel(channel(CH_GENTLE, "Block cues (gentle)", "A buzz and a notification, no sound.", NotificationManager.IMPORTANCE_HIGH, null, null, new long[] {0, 250, 150, 250}));
         nm.createNotificationChannel(channel(CH_ALT, "Block cues (varied)", "The alternate buzz when a block varies its cues.", NotificationManager.IMPORTANCE_HIGH, sound, attrs, new long[] {0, 100, 80, 100, 80, 400}));
         nm.createNotificationChannel(channel(CH_QUIET, "Block countdown", "The lock-screen countdown and the way back. Silent.", NotificationManager.IMPORTANCE_LOW, null, null, null));
         AudioAttributes alarm = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
         nm.createNotificationChannel(channel(CH_TOUGH, "Block alarms (tough)", "Full-screen block alarms that keep going until you do the job.", NotificationManager.IMPORTANCE_HIGH, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), alarm, new long[] {0, 800, 300, 800}));
+    }
+
+    /** By name: the numbers change when a sound is added, and a channel keeps its address for good. */
+    private static Uri raw(Context c, String name) {
+        return Uri.parse("android.resource://" + c.getPackageName() + "/raw/" + name);
     }
 
     private static NotificationChannel channel(String id, String name, String desc, int importance, Uri sound, AudioAttributes attrs, long[] vibration) {
@@ -104,14 +121,19 @@ final class CueNotify {
     /** The channel for a cue: its kind, unless Gentle, varied, or joined to a task's own reminder. */
     static String channelFor(JSONObject cue, String kind) {
         if (cue.optString("joined", "").length() > 0 && !cue.isNull("joined")) return CH_QUIET;
+        // A booking marked quiet is on: it shows, with no sound and no buzz.
+        if (cue.optBoolean("silent")) return CH_QUIET;
         String strength = cue.optString("strength", "normal");
         if ("tough".equals(strength) && ("start".equals(kind) || "stop".equals(kind))) return CH_TOUGH;
         if ("gentle".equals(strength)) return "time-left".equals(kind) ? CH_TIMELEFT : CH_GENTLE;
-        if (cue.optBoolean("alt") && !"time-left".equals(kind)) return CH_ALT;
+        // Its chime is switched off in Steadier: a buzz, no sound.
+        if (!cue.optBoolean("sound", true)) return CH_GENTLE;
+        if (cue.optBoolean("alt") && "heads-up".equals(kind)) return CH_ALT;
         switch (kind) {
             case "start": return CH_START;
             case "heads-up": return CH_HEADSUP;
             case "stop": return CH_STOP;
+            case "five": return CH_FIVE;
             default: return CH_TIMELEFT;
         }
     }
@@ -187,6 +209,21 @@ final class CueNotify {
             .addAction(act("10 more", action(c, ACT_MORE, cue)));
         if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(12 * 60_000L);
         return b.build();
+    }
+
+    /** Just 5 min is up: Continue (opens Steadier and starts the focus timer) or Stop. Nothing else. */
+    static Notification five(Context c, JSONObject cue) {
+        Intent go = new Intent(Intent.ACTION_VIEW, Uri.parse(c.getString(R.string.launchUrl) + "?open=five")).setPackage(c.getPackageName()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+        Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(c.getString(R.string.launchUrl))).setPackage(c.getPackageName()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return builder(c, channelFor(cue, "five"))
+            .setContentTitle(cue.optString("title"))
+            .setContentText(cue.optString("text"))
+            .setAutoCancel(true)
+            .setContentIntent(PendingIntent.getActivity(c, 7313, open, flags))
+            .addAction(act("Continue", PendingIntent.getActivity(c, 7314, go, flags)))
+            .addAction(act("Stop", action(c, ACT_FIVE_STOP, cue)))
+            .build();
     }
 
     static Notification timeLeft(Context c, JSONObject cue) {

@@ -6,9 +6,10 @@
 import { blocksOf, currentBlock, dayBlocks, phaseOf, type DayBlock } from "./blocks";
 import { buildCalendar } from "./calendarModel";
 import { freeGaps } from "./dayBarrel";
-import { DEFAULT_PLANNING, minutesToTime, formatTime, timeToMinutes } from "./time";
+import { iconTitle } from "./taskIcon";
+import { DEFAULT_PLANNING, minutesToTime, formatTime, slotMinutes, timeToMinutes } from "./time";
 import type { Task, Workspace } from "./types";
-import { freeMinutes, trayFor, type TimedSpan } from "./zones";
+import { freeMinutes, placedIn, trayFor, type TimedSpan } from "./zones";
 
 export interface DayTask {
   taskId: string;
@@ -101,6 +102,15 @@ export function dayList(workspace: Workspace, tasks: Task[], day: string, today:
     });
   }
 
+  // Placed from a block's tray: it has a time but isn't a booking, so the
+  // calendar list above leaves it out.
+  for (const b of blocks)
+    for (const t of placedIn(tasks, b, day)) {
+      if (timed.has(t.id)) continue;
+      const start = timeToMinutes(t.schedule.time!);
+      timed.set(t.id, { taskId: t.id, title: iconTitle(t), start, end: start + slotMinutes(t), done: false, booked: false, repeating: false, later: false });
+    }
+
   const under = new Map<string, DayTask[]>(blocks.map(b => [b.block.id, []]));
   const loose: DayEntry[] = [];
   for (const t of [...timed.values()].sort((a, b) => a.start - b.start)) {
@@ -116,7 +126,7 @@ export function dayList(workspace: Workspace, tasks: Task[], day: string, today:
       for (const t of trayFor(tasks, b.block.id, day)) {
         if (placed.has(t.id) || running.has(t.id) || (!isToday && t.schedule.date && t.schedule.date !== day)) continue;
         placed.add(t.id);
-        under.get(b.block.id)!.push({ taskId: t.id, title: t.title, start: null, end: null, done: false, booked: false, repeating: false, later: false });
+        under.get(b.block.id)!.push({ taskId: t.id, title: iconTitle(t), start: null, end: null, done: false, booked: false, repeating: false, later: false });
       }
 
   const entryOf = (b: DayBlock): BlockEntry => ({
@@ -143,6 +153,6 @@ export function dayList(workspace: Workspace, tasks: Task[], day: string, today:
     ? []
     : tasks
         .filter(t => t.schedule.date === day && !t.schedule.time && !placed.has(t.id) && !t.droppedAt && t.state !== "done" && t.state !== "someday")
-        .map(t => ({ taskId: t.id, title: t.title, start: null, end: null, done: false, booked: false, repeating: !!t.schedule.repeat, later: false }));
+        .map(t => ({ taskId: t.id, title: iconTitle(t), start: null, end: null, done: false, booked: false, repeating: !!t.schedule.repeat, later: false }));
   return { current: on ? entryOf(on) : null, past: entries.filter(started), ahead: entries.filter(e => !started(e)), anyTime };
 }

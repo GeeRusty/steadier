@@ -229,7 +229,7 @@ A spreadsheet-style snapshot of the last saved server copy, which you can view o
 
 Give a booked task a reminder, for example 15 minutes before. While Steadier is open it chimes in the app.
 
-**Phone notifications (Steadier closed):** tap ⋮ › **Notifications**, then **Turn on** and allow them. Only three kinds are ever sent: a task's own reminders, **Leave by** for a booked task at a place with an Allow to get there time, and **Place reminders** when you arrive at or leave a saved place. Each has its own switch (turning Place reminders off also stops the phone watching your places; your places and links stay), and **Quiet hours** (22:00–07:00 to start) drop anything in that time. **Send a test** checks it reaches your phone. Each message is encrypted on Steadier's server before it goes out through the phone's push service. Calendar feed alerts depend on your calendar app's settings.
+**Phone notifications (Steadier closed):** tap ⋮ › **Notifications & sounds**, then **Turn on** and allow them. Only three kinds are ever sent: a task's own reminders, **Leave by** for a booked task at a place with an Allow to get there time, and **Place reminders** when you arrive at or leave a saved place. Each has its own switch (turning Place reminders off also stops the phone watching your places; your places and links stay), and **Quiet hours** (22:00–07:00 to start) drop anything in that time. **Send a test** checks it reaches your phone. Each message is encrypted on Steadier's server before it goes out through the phone's push service. Calendar feed alerts depend on your calendar app's settings.
 
 ## The voice assistant
 

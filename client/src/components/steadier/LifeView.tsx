@@ -1,3 +1,5 @@
+import { iconTitle } from "../../domain/taskIcon";
+import { JustFive } from "./TimeAids";
 import ProjectsHub, { type HubRow } from "./ProjectsHub";
 import WhyLine from "./WhyLine";
 import PhotoCountMark from "./PhotoCountMark";
@@ -598,7 +600,7 @@ function ProjectTaskRow({
         <span className="wr-circle">{done && <Check size={16} aria-hidden="true" />}</span>
       </button>
       <button type="button" className="wr-main" aria-label={`Open task ${task.title}`} onClick={() => onOpen(task)}>
-        <span className="tp-title">{task.title}</span>
+        <span className="tp-title">{iconTitle(task)}</span>
         {!done && (
           <span className="tp-signals">
             {when && <span className="tp-chip">{when}</span>}
@@ -609,6 +611,7 @@ function ProjectTaskRow({
           </span>
         )}
       </button>
+      {!done && <JustFive taskId={task.id} title={task.title} />}
     </article>
   );
 }

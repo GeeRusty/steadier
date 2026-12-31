@@ -183,7 +183,7 @@ describe("blocks: cues", () => {
     expect(work.map(c => c.kind)).toEqual(["start", "heads-up", "stop"]);
     expect(work[0].at).toBe(at(TODAY, "09:00"));
     expect(work[1].at).toBe(at(TODAY, "11:50"));
-    expect(work[1].text).toBe("10 minutes left in Work. Start landing.");
+    expect(work[1].text).toBe("Work ends in 10 minutes. Next, Rest at 12pm.");
     expect(work[2].at).toBe(at(TODAY, "12:00"));
     expect(work[2].text).toBe("Work's finished. Where are you up to?");
   });

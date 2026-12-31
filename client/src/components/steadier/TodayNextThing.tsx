@@ -1,3 +1,5 @@
+import { iconTitle } from "../../domain/taskIcon";
+import { JustFive } from "./TimeAids";
 import React, { useMemo, useState } from "react";
 import type { Task, Workspace } from "../../domain/types";
 import { poolTasks, passOverThreshold, taskPassOvers, pastDueTasks } from "../../domain/anchorPlanning";
@@ -269,7 +271,7 @@ export default function TodayNextThing({
                     aria-label={`Open ${task.title}`}
                     onClick={() => onOpen(task)}
                   >
-                    {task.title}
+                    {iconTitle(task)}
                   </button>
                 ) : (
                   <button
@@ -278,7 +280,7 @@ export default function TodayNextThing({
                     aria-label={`${choosingId === task.id ? "Close choice form for" : "Choose"} ${task.title} as Next thing`}
                     onClick={() => choosingId === task.id ? cancelChoice() : beginChoose(task)}
                   >
-                    {task.title}
+                    {iconTitle(task)}
                   </button>
                 )}
                 <ContextTags tags={ctx.tags} />
@@ -287,6 +289,7 @@ export default function TodayNextThing({
                     <button type="button" className="tp-link" disabled={readOnly} onClick={() => beginChoose(task)}>Do it now</button>
                     <span aria-hidden="true">·</span>
                     <button type="button" className="tp-link" disabled={readOnly} onClick={() => { cancelChoice(); setBookingId(task.id); }}>Book a time</button>
+                    <JustFive taskId={task.id} title={task.title} className="tp-link" />
                   </span>
                 )}
                 {choosingId === task.id && !editingSelected && choiceForm(task.id)}

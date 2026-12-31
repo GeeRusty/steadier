@@ -6,6 +6,7 @@ import type { BlockEntry, DayEntry, DayList, DayTask } from "../../domain/dayLis
 import { spanText } from "../../domain/dayList";
 import { clockAmPm, formatCompactDuration, minutesToTime } from "../../domain/time";
 import type { Task, Workspace } from "../../domain/types";
+import { JobPhoto, JustFive, WrapUpCards } from "./TimeAids";
 import { BlockSheet, DoneCard, freeWords, NowCard, nudgePhone, playDoneChime, taskWhen } from "./BlocksView";
 
 interface Props {
@@ -32,6 +33,11 @@ interface Props {
   /** Now cards for bookings and focus outside the block that's on. */
   nowCards?: ReactNode;
   onToday: () => void;
+  /** The wrap-up when a block ends: move a task, and the one the check-in is asking about. */
+  onMove: (task: Task) => void;
+  askingTaskId?: string | null;
+  /** Shown in a wrap-up card, so not again under their block. */
+  wrapped: ReadonlySet<string>;
 }
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -79,6 +85,8 @@ export default function DayListView(p: Props) {
         {isToday && !t.done && p.signals?.(t.taskId)}
         {isToday && !t.done && p.running?.(t.taskId)}
       </div>
+      {isToday && !t.done && !t.later && <JobPhoto task={p.tasks.find(x => x.id === t.taskId)} onOpen={() => p.onOpenTask(t.taskId)} />}
+      {isToday && !t.done && !t.later && <JustFive taskId={t.taskId} title={t.title} />}
     </li>
   );
   const taskRows = (tasks: DayTask[]) => (tasks.length ? <ul className="bk-card-tasks">{tasks.map(taskRow)}</ul> : null);
@@ -95,7 +103,7 @@ export default function DayListView(p: Props) {
         </span>
         <span>{[spanText(e.block.start, e.block.end), e.state].filter(Boolean).join(" · ")}</span>
       </button>
-      {taskRows(e.tasks)}
+      {taskRows(e.tasks.filter(t => !isToday || !p.wrapped.has(t.taskId)))}
     </section>
   );
 
@@ -169,6 +177,21 @@ export default function DayListView(p: Props) {
         />
       )}
       {isToday && p.nowCards}
+      {isToday && (
+        <WrapUpCards
+          workspace={p.workspace}
+          tasks={p.tasks}
+          day={p.today}
+          minute={p.minute}
+          leaveOut={p.askingTaskId}
+          readOnly={p.readOnly}
+          onDone={p.onDone}
+          onMove={p.onMove}
+          onOpen={task => p.onOpenTask(task.id)}
+          onMutate={change}
+          onUndoToast={p.onUndoToast}
+        />
+      )}
       {p.list.past.map(row)}
       {isToday && (
         <p className="bk-nowrule" aria-label={`Now ${clockAmPm(minutesToTime(p.minute))}`}>

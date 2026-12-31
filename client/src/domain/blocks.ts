@@ -11,7 +11,10 @@
 import { buildCalendar } from "./calendarModel";
 import { leaveByInstants, notificationSettings, inQuietHours } from "./notifications";
 import { reminderInstants } from "./reminders";
+import { ICONS, withIcon } from "./taskIcon";
+import { aidSettings, fiveNow, quietSpans, stopFive } from "./timeAids";
 import {
+  adelaideClock,
   adelaideToInstant,
   daysBetween,
   formatTime,
@@ -31,7 +34,7 @@ export type BlockStrength = "gentle" | "normal" | "tough";
 export type BlockColour = "blue" | "teal" | "sand" | "lilac" | "slate" | "peach";
 export const BLOCK_COLOURS: readonly BlockColour[] = ["blue", "teal", "sand", "lilac", "slate", "peach"];
 /** A small, plain set: a block's icon is a word picture, not a status. */
-export const BLOCK_ICONS: readonly string[] = ["💼", "🚗", "🏠", "🛋️", "🍽️", "🏃", "📚", "🛠️", "🧹", "🌙", "☕", "🎧"];
+export const BLOCK_ICONS: readonly string[] = ICONS;
 
 export interface BlockCueSettings {
   /** Minutes before the end for the heads-up; 0 = no heads-up. */
@@ -118,6 +121,8 @@ export interface BlockPhoneStatus {
   reason: string | null;
   nextCueAt: string | null;
   reportedAt: string;
+  /** The app (v14 on) plays the start, end and Just 5 min sounds itself. */
+  chimes?: true;
 }
 
 /** Why a task went back to its zone's tray. Always optional; there is no "missed". */
@@ -370,6 +375,7 @@ export function validateBlocks(value: unknown): BlocksStore {
       reason: p.reason === null ? null : str(p, "reason", 200),
       nextCueAt: optStamp(p, "nextCueAt"),
       reportedAt: stamp(p, "reportedAt"),
+      ...(p.chimes === true ? { chimes: true as const } : {}),
     };
   }
   return out;
@@ -874,6 +880,10 @@ export interface Cue {
   ignoreQuiet: boolean;
   /** A booked task's own reminder lands within 2 minutes: this cue joins it quietly. */
   joined: string | null;
+  /** False: its chime is switched off (it still shows and buzzes). */
+  sound: boolean;
+  /** A booking marked quiet is on: it shows, with no sound, buzz or speech. */
+  silent: boolean;
   /** Alternate buzz (vary on). */
   alt: boolean;
   /** Back-to-back Start: fires as soon as this block's Stop is answered or skipped. */
@@ -896,17 +906,11 @@ function pick<T>(options: T[], seed: string, vary: boolean): T {
   return vary ? options[hash(seed) % options.length] : options[0];
 }
 
-export function headsUpText(name: string, minutes: number, job: string, seed: string, vary: boolean): string {
-  const landing = job.trim() ? `Start landing: ${job.trim().replace(/\.$/, "")}.` : "Start landing.";
-  return pick(
-    [
-      `${minutes} minutes left in ${name}. ${landing}`,
-      `${name} ends in ${minutes} minutes. ${landing}`,
-      `${minutes} minutes of ${name} to go. ${landing}`,
-    ],
-    seed,
-    vary
-  );
+/** "Planning ends in 10 minutes. Next, Comwireit at 6pm." with the block's own job, when it has one. */
+export function headsUpText(name: string, minutes: number, job: string, seed: string, vary: boolean, next: { name: string; at: string } | null = null): string {
+  const first = pick([`${name} ends in ${minutes} minutes.`, `${minutes} minutes left in ${name}.`, `${minutes} minutes of ${name} to go.`], seed, vary);
+  const landing = job.trim() ? ` Start landing: ${job.trim().replace(/\.$/, "")}.` : "";
+  return `${first}${landing}${next ? ` Next, ${next.name} at ${next.at}.` : ""}`;
 }
 
 export function stopText(name: string, seed: string, vary: boolean): string {
@@ -964,17 +968,31 @@ export function cuesFor(workspace: Workspace, fromMs: number, hours = 48): Cue[]
   const firstDay = new Date(fromMs);
   const startDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Adelaide" }).format(firstDay);
   const moments = taskMoments(workspace, fromMs, toMs);
+  const aids = aidSettings(workspace);
+  // Said out loud: plain titles, no icons.
+  const titles = new Map(workspace.tasks.map(t => [t.id, t.title]));
   const cues: Cue[] = [];
   const dayCount = Math.ceil(hours / 24) + 1;
   for (let i = -1; i <= dayCount; i++) {
     const day = shiftDays(startDay, i);
     const list = dayBlocks(store, day);
+    if (!list.length) continue;
+    const quiet = quietSpans(workspace, day).map(s => [instant(day, s.start), instant(day, s.end)] as const);
+    const booked = aids.headsUp ? bookedOutlines(workspace, day) : [];
+    /** What starts once this block ends: a block, or a booking outside it. */
+    const after = (b: DayBlock) => {
+      const next = [...list.filter(o => o !== b).map(o => ({ name: o.block.name, start: o.start })), ...booked.map(t => ({ name: titles.get(t.taskId) ?? t.title, start: t.start }))]
+        .filter(n => n.start >= b.end)
+        .sort((x, y) => x.start - y.start)[0];
+      return next ? { name: next.name, at: formatTime(minutesToTime(next.start % 1440)).replace(" ", "") } : null;
+    };
+    const first = cues.length;
     for (const b of list) {
       const c = b.block.cues;
       const name = b.block.name;
       const seed = `${b.block.id}|${day}`;
       const length = b.end - b.start;
-      const base = { blockId: b.block.id, date: day, strength: c.strength, spoken: c.spoken, ignoreQuiet: c.ignoreQuiet, alt: false, joined: null, afterStop: null };
+      const base = { blockId: b.block.id, date: day, strength: c.strength, spoken: c.spoken, ignoreQuiet: c.ignoreQuiet, sound: true, silent: false, alt: false, joined: null, afterStop: null };
       // Back to back: another block ends at (or up to 2 min before) this start.
       const before = list.find(o => o !== b && o.end <= b.start && o.end >= b.start - BACK_TO_BACK_WAIT_MINUTES);
       const startMinute = before ? Math.max(b.start, before.end + BACK_TO_BACK_WAIT_MINUTES) : b.start;
@@ -985,11 +1003,12 @@ export function cuesFor(workspace: Workspace, fromMs: number, hours = 48): Cue[]
         at: instant(day, startMinute),
         title: name,
         text: startText(name, null),
+        sound: aids.startChime,
         afterStop: before ? before.block.id : null,
         startAt: instant(day, b.start),
         endAt: instant(day, b.end),
       });
-      const headsUp = c.headsUpMinutes > 0 && length >= HEADS_UP_MIN_BLOCK && c.headsUpMinutes < length;
+      const headsUp = aids.headsUp && c.headsUpMinutes > 0 && length >= HEADS_UP_MIN_BLOCK && c.headsUpMinutes < length;
       const huMinute = headsUp ? b.end - c.headsUpMinutes - headsUpShift(b.block.id, day, c.vary) : null;
       if (headsUp && huMinute !== null && huMinute > b.start) {
         cues.push({
@@ -998,7 +1017,8 @@ export function cuesFor(workspace: Workspace, fromMs: number, hours = 48): Cue[]
           kind: "heads-up",
           at: instant(day, huMinute),
           title: `${name} · ${c.headsUpMinutes} min left`,
-          text: headsUpText(name, c.headsUpMinutes, c.job, `${seed}|hu`, c.vary),
+          text: headsUpText(name, c.headsUpMinutes, c.job, `${seed}|hu`, c.vary, after(b)),
+          spoken: c.spoken && aids.spokenHeadsUp,
           // Tough is for Start and Stop; the heads-up stays a normal cue.
           strength: c.strength === "tough" ? "normal" : c.strength,
           alt: c.vary && hash(`${seed}|alt`) % 2 === 1,
@@ -1030,10 +1050,17 @@ export function cuesFor(workspace: Workspace, fromMs: number, hours = 48): Cue[]
         at: instant(day, b.end),
         title: `${name} · finished`,
         text: stopText(name, `${seed}|stop`, c.vary),
+        sound: aids.endChime,
         alt: c.vary && hash(`${seed}|alt2`) % 2 === 1,
         startAt: instant(day, b.start),
         endAt: instant(day, b.end),
       });
+    }
+    // A booking marked quiet: its cues show without a sound, and nothing is said.
+    // At its very end sound is back.
+    for (let k = first; k < cues.length; k++) {
+      const cue = cues[k];
+      if (!cue.ignoreQuiet && quiet.some(([from, to]) => cue.at >= from && cue.at < to)) cues[k] = { ...cue, silent: true, spoken: false, strength: "gentle" };
     }
   }
   return cues
@@ -1068,7 +1095,7 @@ export function blocksSnapshot(workspace: Workspace, now: Date, extras: { focusR
     if (n) lastNotes[b.id] = { text: n.text, createdAt: n.createdAt };
   }
   const days = [today, shiftDays(today, 1)].flatMap(day =>
-    dayBlocks(store, day).map(b => ({ blockId: b.block.id, name: b.block.name, colour: b.block.colour, date: day, startAt: instant(day, b.start), endAt: instant(day, b.end), done: b.done }))
+    dayBlocks(store, day).map(b => ({ blockId: b.block.id, name: withIcon(b.block.icon, b.block.name), colour: b.block.colour, date: day, startAt: instant(day, b.start), endAt: instant(day, b.end), done: b.done }))
   );
   const booked = bookedOutlines(workspace, today).map(t => ({ title: t.title, startAt: instant(today, t.start), endAt: instant(today, t.end) }));
   return {
@@ -1080,12 +1107,39 @@ export function blocksSnapshot(workspace: Workspace, now: Date, extras: { focusR
     lastNotes,
     days,
     booked,
-    cues: cuesFor(workspace, nowMs),
+    cues: [...cuesFor(workspace, nowMs), ...fiveCue(workspace, nowMs)],
   };
 }
 
+/**
+ * Just 5 min, for the phone to ring with Steadier closed. Only to an app that
+ * knows it (v14 on): an older one would show an empty notice.
+ */
+function fiveCue(workspace: Workspace, nowMs: number) {
+  const five = blocksOf(workspace).phone?.chimes ? fiveNow(workspace, nowMs) : null;
+  if (!five || five.ended) return [];
+  const clock = adelaideClock(new Date(five.endsAt));
+  const silent =
+    inQuietHours(notificationSettings(workspace), minutesToTime(clock.minutes)) ||
+    quietSpans(workspace, clock.date).some(s => s.start <= clock.minutes && clock.minutes < s.end);
+  return [{
+    id: `five:${five.endsAt}`,
+    blockId: "five",
+    date: clock.date,
+    kind: "five" as const,
+    at: five.endsAt,
+    title: "5 minutes done",
+    text: withIcon(five.task.icon, five.task.title),
+    strength: "normal" as const,
+    spoken: false,
+    sound: aidSettings(workspace).fiveChime,
+    silent,
+    joined: null,
+  }];
+}
+
 export interface PhoneAction {
-  kind: "slide" | "extend" | "end" | "skip" | "done";
+  kind: "slide" | "extend" | "end" | "skip" | "done" | "five-stop";
   date: string;
   blockId?: string;
   /** slide: minutes (0 = "start from now", negative = undo); extend: extra minutes. */
@@ -1118,6 +1172,8 @@ export function applyPhoneSync(workspace: Workspace, sync: PhoneSync, now: Date,
     else if (a.kind === "end" && a.blockId) next = endNow(next, a.blockId, a.date, a.minute);
     else if (a.kind === "skip" && a.blockId) next = skipToday(next, a.blockId, a.date);
     else if (a.kind === "done" && a.blockId) next = markDone(next, a.blockId, a.date, a.minute, stampOf(now));
+    // Only an ended one: a timer started since then keeps going.
+    else if (a.kind === "five-stop" && fiveNow(next, now.getTime())?.ended) next = stopFive(next);
   }
   const store = blocksOf(next);
   const known = new Map(store.cueEvents.map(e => [e.id, e]));
@@ -1130,7 +1186,7 @@ export function applyPhoneSync(workspace: Workspace, sync: PhoneSync, now: Date,
   const cutoff = shiftDays(today, -CUE_EVENT_DAYS);
   const cueEvents = [...known.values()].filter(e => e.date >= cutoff).sort((a, b) => a.dueAt.localeCompare(b.dueAt));
   const phone = sync.status
-    ? { cuesOn: sync.status.cuesOn, reason: sync.status.reason, nextCueAt: sync.status.nextCueAt, reportedAt: stampOf(now) }
+    ? { cuesOn: sync.status.cuesOn, reason: sync.status.reason, nextCueAt: sync.status.nextCueAt, reportedAt: stampOf(now), ...(sync.status.chimes ? { chimes: true as const } : {}) }
     : store.phone;
   next = withStore(next, { ...store, cueEvents, ...(phone ? { phone } : {}) });
   return { workspace: next, notes: added };
@@ -1187,7 +1243,7 @@ export function parsePhoneSync(value: unknown): PhoneSync {
   const events = list("events", 1000).map(cueEventField);
   const actions = list("actions", 100).map(a => {
     if (!isRecord(a)) bad("an action is not valid.");
-    if (a.kind !== "slide" && a.kind !== "extend" && a.kind !== "end" && a.kind !== "skip" && a.kind !== "done") bad("an action kind is not valid.");
+    if (a.kind !== "slide" && a.kind !== "extend" && a.kind !== "end" && a.kind !== "skip" && a.kind !== "done" && a.kind !== "five-stop") bad("an action kind is not valid.");
     const out: PhoneAction = { kind: a.kind, date: date(a, "date"), minute: minutesField(a.minute, 0, 24 * 60, "minute") };
     if (a.blockId !== undefined) out.blockId = id(a, "blockId");
     // slide: 0 = "start from now", negative = Undo of a slide made on the lock screen.
@@ -1202,6 +1258,7 @@ export function parsePhoneSync(value: unknown): PhoneSync {
       cuesOn: s.cuesOn,
       reason: s.reason === null || s.reason === undefined ? null : str(s, "reason", 200),
       nextCueAt: optStamp(s, "nextCueAt"),
+      ...(s.chimes === true ? { chimes: true as const } : {}),
     };
   }
   return { notes, events, actions, ...(status ? { status } : {}) };

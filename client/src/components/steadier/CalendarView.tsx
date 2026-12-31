@@ -1,3 +1,4 @@
+import { withIcon } from "../../domain/taskIcon";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { DragEvent, PointerEvent as ReactPointerEvent } from "react";
@@ -1828,7 +1829,7 @@ export default function CalendarView({
                           aria-hidden="true"
                         >
                           <span className="zone-band-label">
-                            {band.block.block.name}
+                            {withIcon(band.block.block.icon, band.block.block.name)}
                             {mode === "day" ? ` · ${formatCompactDuration(band.freeMinutes)} free` : ""}
                           </span>
                         </div>

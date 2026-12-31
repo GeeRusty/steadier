@@ -1,4 +1,5 @@
 import type { ProjectTemplate } from "./projectTemplates";
+import type { TimeAids } from "./timeAids";
 import type { BlocksStore } from "./blocks";
 import type { ItemLink } from "./links";
 import type { PlanningSettings, ProjectSchedule, TaskSchedule } from "./time";
@@ -298,6 +299,10 @@ export interface Task {
    * present when set. The task waits in that block's tray until placed.
    */
   zoneId?: string;
+  /** An optional word picture shown before the title (31 Dec 2026). */
+  icon?: string;
+  /** No sounds while this booking is on (31 Dec 2026). */
+  quiet?: true;
   /**
    * When the place reminder rings (2026-11-29): absent = on arrival,
    * "leave" = as you leave, "both" = arriving and leaving (2026-11-30).
@@ -428,6 +433,8 @@ export interface Workspace {
   projectTemplates?: ProjectTemplate[];
   /** Time blocks, their day changes, "where I was" notes and cue events (2026-12-24); absent until the first block. */
   blocks?: BlocksStore;
+  /** Time and starting aids: switches and a running Just 5 min (31 Dec 2026). Absent = the defaults. */
+  aids?: TimeAids;
 }
 
 export interface SiteCard {

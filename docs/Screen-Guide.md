@@ -149,10 +149,12 @@ Opens with **+** (tap), by tapping empty time on Calendar › Day or 3 days (Whe
 - Step 4. Tap **Save idea**. Closing the box also saves it. You'll find it on Screen: Front of Mind.
 - By voice: hold **+** and say "Idea: …".
 
-## Sheet: Notifications
+## Sheet: Notifications & sounds
 
 Phone notifications that arrive when Steadier is closed. Only three kinds: a task's own reminders, leave by, and place reminders (arrive or leave). Turning **Place reminders** off stops them on every phone; your places and links stay.
-Get there: ⋮ (top right, any page) › **Notifications**.
+Get there: ⋮ (top right, any page) › **Notifications & sounds**.
+
+**Sounds** and **On screen** (31 Dec 2026), each with its own switch: chime when a block starts, chime when a block ends, sound when Just 5 min ends, say the block heads-up out loud (off to start); pie timer, Just 5 min button, heads-up, wrap-up, job photo. Quiet hours silence block and 5-minute sounds too. To silence one booking, open it, tap its time and tick **Quiet**.
 - First line: whether this phone is on. **Turn on** asks the phone for permission and signs it up; **Turn off** stops this phone.
 - **Task reminders**: on or off. **Leave by**: on or off.
 - **Quiet hours**: on or off, with From and To times. A reminder in quiet hours is dropped, not held.
@@ -160,7 +162,7 @@ Get there: ⋮ (top right, any page) › **Notifications**.
 - **Close** shuts the panel.
 
 ### Walk: Turn on phone notifications
-- Step 1. Open Steadier on the phone. Tap ⋮ at the top right, then **Notifications**. You should see "Off on this phone."
+- Step 1. Open Steadier on the phone. Tap ⋮ at the top right, then **Notifications & sounds**. You should see "Off on this phone."
 - Step 2. Tap **Turn on**. The phone asks to allow notifications: tap Allow. The line should change to "On for this phone."
 - Step 3. Tap **Send a test**. Within a few seconds a "Steadier test" notification should appear. Close Steadier and it still works.
 - If it says "Blocked for Steadier in the phone's settings", open the phone's Settings › Apps › Steadier › Notifications, allow them, and start again.
@@ -181,6 +183,16 @@ Get there: ☰ › **Front of Mind**, or Projects › Also here › **Front of M
 - Let go (n) at the bottom: the items you let go, each with **Bring back**.
 - Add one with **+** › **Idea** (see Walk: Add an idea).
 
+## Time and starting aids (31 Dec 2026)
+
+- **Pie timer:** on the Now card, the slice is the time left and shrinks. The words beside it say the same.
+- **Just 5 min:** on every open task. Runs 5 minutes in a bar at the top of every page, then offers only **Continue** (starts the focus timer on that task) or **Stop**. It never touches a focus timer already running on something else.
+- **Heads-up:** in the last 10 minutes of a block (each block's own heads-up time), one line on Today, Blocks and Calendar: "Planning ends in 10 min · next: Comwireit 6pm". Tap it and it's gone.
+- **Wrap-up:** when a block ends, its open tasks with **Done**, **Move** and, if it came from the block's tray, **Back to tray** (counts as Not now). Gone after the last one.
+- **Icons:** in a task's sheet, **+ Icon**; in a block's sheet, Icon. Shown everywhere the item appears.
+- **Job photo:** today's rows show the task's newest photo. Tap it to open the task. Needs sync on.
+- **With Steadier closed** (Android app version 14 or later, block cues on): the start and end chimes, the heads-up and the end of Just 5 min still come. The pie, the heads-up line and the wrap-up list need Steadier open. Changes made on another device reach the phone within about 15 minutes.
+
 ## Screen: Blocks
 
 Get there: ☰ › **Blocks**, a block cue on the phone, or the Blocks shortcut (hold the Steadier icon). Job: plain time blocks with cues that work with Steadier closed. A block is coming up, on now, or past; it's never missed or overdue. Blocks also show on Today under the barrels, never in Needs attention or the Weekly reset's lists. Tap **Done ✓** when you finish one: you hear a chime and see your reward, if the block has one (More › Reward when done). Untapped blocks show nothing.
@@ -192,7 +204,7 @@ Get there: ☰ › **Blocks**, a block cue on the phone, or the Blocks shortcut 
 - **More** (folded): **Repeat** (weekdays), **Colour**, **Icon**, **Cues** (heads-up minutes and its job, **Strength**: **Gentle**, **Normal**, **Tough**; speak cues, time left, vary, cue in quiet hours), steps inside the block, **Reward when done**, **Linked task** and **Linked project** (one way: finishing a block never changes the task).
 - In the sheet of a block that's on or past today: **Where are you up to?**, **Save note**, and **Done ✓** (or **Not done** to take it back). **Notes (n)** lists earlier notes with **Clear**. **Skip today** and **Delete** (a block with notes is retired instead, so the notes stay).
 - **Settings** (folded): let Claude and other AIs read block notes (off by default).
-- On the phone, with Steadier closed: Start ("Starting Work. Last time: …", Play again, Slide the rest), the heads-up ("10 minutes left in Work. Start landing.", OK, 10 more), Stop and think ("Work's finished. Where are you up to?", Done ✓, Say it, Skip; one repeat after 5 minutes, then a silent way back on the lock screen: Slide the rest, Keep going, Done ✓). Done ✓ chimes, says "Work done. 60 minutes on it. Your reward: …" and then asks where you're up to (Say it, Type it, Skip). A silent day card stays on the lock screen: the block you're in with its countdown, Next, and the rest of today, with Done ✓, Slide the rest and Stop now. Back-to-back blocks: Start follows once the note is saved or skipped, or 2 minutes after Stop.
+- On the phone, with Steadier closed: Start ("Starting Work. Last time: …", Play again, Slide the rest), the heads-up ("Work ends in 10 minutes. Next, Comwireit at 6pm.", OK, 10 more), Stop and think ("Work's finished. Where are you up to?", Done ✓, Say it, Skip; one repeat after 5 minutes, then a silent way back on the lock screen: Slide the rest, Keep going, Done ✓). Done ✓ chimes, says "Work done. 60 minutes on it. Your reward: …" and then asks where you're up to (Say it, Type it, Skip). A silent day card stays on the lock screen: the block you're in with its countdown, Next, and the rest of today, with Done ✓, Slide the rest and Stop now. Back-to-back blocks: Start follows once the note is saved or skipped, or 2 minutes after Stop.
 
 ### Walk: Add a block
 - Step 1. Open ☰ › Blocks. You should see the day.

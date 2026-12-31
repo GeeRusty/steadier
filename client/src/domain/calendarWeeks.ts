@@ -2,6 +2,7 @@
  * Calendar › Weeks (4 Dec 2026): this week plus the next 1–3, for planning
  * ahead. Each day is a box: bookings first with their time, then the rest.
  */
+import { iconTitle } from "./taskIcon";
 import type { CalendarDay, CalendarItem } from "./calendarModel";
 import { effectiveTaskRole } from "./linkCheck";
 import { isIdea } from "./taskCard";
@@ -139,7 +140,7 @@ export function undatedTasks(tasks: Task[]): Task[] {
 
 /** The tray under (or beside) the weeks: undated flexible work, then upkeep due. */
 export function weeksTray(workspace: Workspace, today: string, allTasks: Task[] = workspace.tasks ?? []): TrayEntry[] {
-  const tasks = undatedTasks(allTasks).map(t => ({ key: `task-${t.id}`, title: t.title, note: "", taskId: t.id }));
+  const tasks = undatedTasks(allTasks).map(t => ({ key: `task-${t.id}`, title: iconTitle(t), note: "", taskId: t.id }));
   const byId = new Map(allTasks.map(t => [t.id, t]));
   const upkeep = upkeepDue(workspace, today)
     .filter(item => item.kind !== "reading" && !!item.refId)

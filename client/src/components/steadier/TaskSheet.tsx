@@ -44,8 +44,11 @@ import {
 } from "../../domain/taskSheet";
 import { adelaideTimestamp } from "../../../../shared/time";
 import type { CardChange } from "./TaskCard";
+import { setTaskIcon } from "../../domain/taskIcon";
+import { setTaskQuiet } from "../../domain/timeAids";
+import { IconPicker, JustFive } from "./TimeAids";
 
-type Tool = "reminder" | "place" | "zone" | "photo" | "compass" | "home";
+type Tool = "icon" | "reminder" | "place" | "zone" | "photo" | "compass" | "home";
 
 export interface TaskSheetProps {
   task: Task;
@@ -474,6 +477,7 @@ export default function TaskSheet(p: TaskSheetProps) {
             {skip}
           </button>
         )}
+        {task.state !== "done" && <JustFive taskId={task.id} title={task.title} className="ts-chip" onStarted={close} />}
         </div>
         {clash && <p className="ts-clash">{clashText(clash)}</p>}
         {whenOpen && (
@@ -505,6 +509,12 @@ export default function TaskSheet(p: TaskSheetProps) {
               </label>
               <button type="button" className="tp-btn" onClick={() => setWhenOpen(false)}>Close</button>
             </div>
+            {task.schedule.time && (
+              <label className="ts-quiet-switch">
+                <input type="checkbox" checked={!!task.quiet} onChange={e => { const on = e.target.checked; apply(x => setTaskQuiet(x, on, stamp())); }} />
+                <span>Quiet: no block or 5-minute sounds while this is on</span>
+              </label>
+            )}
           </div>
         )}
 
@@ -524,6 +534,9 @@ export default function TaskSheet(p: TaskSheetProps) {
                 onChange={e => { if (e.currentTarget.checked) p.onDone(task.id); else p.onReopen(task.id); }}
               />
             </label>
+            <button type="button" className="ts-icon" disabled={locked} aria-expanded={tool === "icon"} aria-label={task.icon ? `Icon ${task.icon}. Tap to change` : "Add an icon"} onClick={() => pickTool("icon")}>
+              {task.icon ?? "+ Icon"}
+            </button>
             <textarea
               className="ts-title"
               aria-label="Title"
@@ -692,7 +705,17 @@ export default function TaskSheet(p: TaskSheetProps) {
         </div>
 
         {tool && tool !== "home" && (
-          <div className="ts-pane ts-tool-pane" aria-label={tools.find(t => t.key === tool)?.label}>
+          <div className="ts-pane ts-tool-pane" aria-label={tool === "icon" ? "Icon" : tools.find(t => t.key === tool)?.label}>
+            {tool === "icon" && (
+              <IconPicker
+                workspace={workspace}
+                value={task.icon ?? null}
+                disabled={locked}
+                onPick={icon => {
+                  if (apply(x => setTaskIcon(x, icon, stamp()))) setTool(null);
+                }}
+              />
+            )}
             {tool === "reminder" && (
               task.schedule.date && task.schedule.time ? (
                 <div className="ts-chips">

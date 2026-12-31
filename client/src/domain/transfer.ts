@@ -33,6 +33,8 @@ import {
 } from "./people";
 import { credentialRenewalsField } from "./credentialRenewals";
 import { validateProjectTemplates, type ProjectTemplate } from "./projectTemplates";
+import { TASK_ICON_LIMIT } from "./taskIcon";
+import { validateAids, type TimeAids } from "./timeAids";
 import { pruneBlockLinks, validateBlocks, type BlocksStore } from "./blocks";
 import {
   invoiceSettingsField,
@@ -833,6 +835,11 @@ function validateTask(value: unknown, label: string, requireV2 = false): Task {
   delete shapeRecord.placeWhen;
   const hasZone = Object.prototype.hasOwnProperty.call(value, "zoneId");
   delete shapeRecord.zoneId;
+  const hasIcon = Object.prototype.hasOwnProperty.call(value, "icon");
+  delete shapeRecord.icon;
+  const hasQuiet = Object.prototype.hasOwnProperty.call(value, "quiet");
+  delete shapeRecord.quiet;
+  if (hasQuiet && value.quiet !== true) fail(`${label} quiet must be true when present.`);
   if (hasPlaceWhen && value.placeWhen !== "leave" && value.placeWhen !== "both")
     fail(`${label} placeWhen must be "leave" or "both" when present.`);
   const hasPlaceRemind = Object.prototype.hasOwnProperty.call(value, "placeRemind");
@@ -973,6 +980,8 @@ function validateTask(value: unknown, label: string, requireV2 = false): Task {
     ...(hasPhotos ? { photos: validatePhotos(value.photos, label, fail) } : {}),
     // Zone (2026-12-27): only present when set.
     ...(hasZone ? { zoneId: stringField(value, "zoneId", 128, { nonEmpty: true, id: true }) } : {}),
+    ...(hasIcon ? { icon: stringField(value, "icon", TASK_ICON_LIMIT, { nonEmpty: true }) } : {}),
+    ...(hasQuiet ? { quiet: true as const } : {}),
     ...(hasLink ? { link: validateLink(value.link, label, fail) } : {}),
     // Leaving reminder (2026-11-29): kept only alongside a place.
     ...(hasPlaceWhen && (baseShape === 5 || baseShape === 6)
@@ -1676,6 +1685,7 @@ function validateV2Workspace(value: JsonRecord): Workspace {
     "nextThing",
     "projectTemplates",
     "blocks",
+    "aids",
   ] as const;
   const allowedKeys = new Set<string>([...WORKSPACE_KEYS, ...optionalKeys]);
   const hasKey = (key: string) =>
@@ -1812,6 +1822,14 @@ function validateV2Workspace(value: JsonRecord): Workspace {
       fail(error instanceof Error ? error.message : "blocks is not valid.");
     }
   }
+  let aids: TimeAids | undefined;
+  if (hasKey("aids")) {
+    try {
+      aids = validateAids(value.aids);
+    } catch (error) {
+      fail(error instanceof Error ? error.message : "aids is not valid.");
+    }
+  }
   validateInvoiceSequence(invoiceSettings, invoices);
   assertUniqueAndAcyclic(tasks, []);
 
@@ -1874,6 +1892,7 @@ function validateV2Workspace(value: JsonRecord): Workspace {
           ...(hasInvoices ? { invoices } : {}),
           ...(projectTemplates ? { projectTemplates } : {}),
           ...(blocks ? { blocks } : {}),
+          ...(aids ? { aids } : {}),
         })
       )
     )

@@ -1192,14 +1192,11 @@ export function useSharedWorkspace() {
       };
       if (runtimeRef.current.startupBlocked) return false;
       if (!isActiveCloudMode()) {
-        let next: Workspace;
-        try {
-          next = validateWorkspace(change(local.workspace));
-        } catch {
-          return local.mutate(change);
-        }
-        const accepted = local.mutate(() => next);
-        if (accepted) onAcceptedWorkspace?.(next);
+        // Worked out from the latest saved copy, not this render's: a second
+        // change in the same tap would otherwise undo the first.
+        let next: Workspace | null = null;
+        const accepted = local.mutate(current => (next = validateWorkspace(change(current))));
+        if (accepted && next) onAcceptedWorkspace?.(next);
         return accepted;
       }
       if (readOnly) return false;

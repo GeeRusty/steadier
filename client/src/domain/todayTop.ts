@@ -6,6 +6,7 @@
  * - Next thing candidates: up to three that fit now, each with its reason.
  *   Never ranked; never chosen automatically; never a task already in Today.
  */
+import { iconTitle } from "./taskIcon";
 import type { Place, Task, Workspace } from "./types";
 import type { AttentionKey } from "./attentionCount";
 import type { TodayPlan } from "./todayPlan";
@@ -86,7 +87,7 @@ export function actNow(
   const addTask = (task: Task, kind: ActKind, reason: string) => {
     if (seen.has(task.id) || !open(task)) return;
     seen.add(task.id);
-    out.push({ key: `${kind}:${task.id}`, kind, title: task.title, reason, taskId: task.id, upkeep: null });
+    out.push({ key: `${kind}:${task.id}`, kind, title: iconTitle(task), reason, taskId: task.id, upkeep: null });
   };
 
   for (const row of plan.slipped) {

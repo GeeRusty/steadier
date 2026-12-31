@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useState, type ReactNode } from "react";
 import BookTimePane from "./BookTimePane";
 import DayListView from "./DayListView";
+import { JobPhoto, JustFive, PieTimer, useAids } from "./TimeAids";
+import { wrapUps } from "../../domain/blockAids";
+import { iconTitle } from "../../domain/taskIcon";
 import { dayList } from "../../domain/dayList";
 import type { BookChoice } from "../../domain/bookTime";
 import { ChevronRight, Info, Unlink } from "lucide-react";
@@ -193,7 +196,7 @@ function RowMain({ row, tasks, time, onOpen, workspace, onOpenList }: { row: Tod
     <button type="button" className="tp-row-main" onClick={onOpen}>
       <span className="tp-time">{time}</span>
       <span className="tp-title-wrap">
-        <span className="tp-title">{row.task.title}</span>
+        <span className="tp-title">{iconTitle(row.task)}</span>
         {(row.label || row.suggested || row.chips.length > 0 || row.brokenLink || row.faded || list || photosOf(row.task).length > 0 || row.leaveBy !== null) && (
           <span className="tp-signals">
             {row.leaveBy !== null && <span className="tp-meta tp-leave">leave by {clockText(row.leaveBy)}</span>}
@@ -305,6 +308,12 @@ export default function TodayPlanView(p: Props) {
   // Never twice: a task already under one of today's blocks isn't listed again in Any time today.
   const waiting = new Set(isToday ? [list.current, ...list.past, ...list.ahead].flatMap(e => (e?.kind === "block" ? e.tasks : [])).filter(t => t.start === null).map(t => t.taskId) : []);
   const anyTime = plan.anyTime.filter(row => !waiting.has(row.task.id));
+  /** In a wrap-up card: shown there and nowhere else. */
+  const wrapped = useMemo(
+    () => new Set(wrapUps(p.workspace, p.tasks, clock.date, clock.minutes, p.askingTaskId).flatMap(w => w.tasks.map(t => t.taskId))),
+    [p.workspace, p.tasks, clock.date, clock.minutes, p.askingTaskId]
+  );
+  const pie = useAids().settings.pie;
   const tidy = p.tidy.filter(row => row.count > 0);
   const tidyTotal = tidy.reduce((sum, row) => sum + row.count, 0);
 
@@ -355,9 +364,10 @@ export default function TodayPlanView(p: Props) {
   const { items: allActItems, budget } = actNow(p.workspace, p.tasks, plan, clock.date, here);
   const change = (update: (w: Workspace, at: string) => Workspace) => p.onMutate(w => update(w, adelaideTimestamp())) !== false;
   // Never twice: the check-in's task waits there, and comes back here once answered or put off.
-  const actItems = p.askingTaskId ? allActItems.filter(item => item.taskId !== p.askingTaskId) : allActItems;
+  const actItems = allActItems.filter(item => !item.taskId || (item.taskId !== p.askingTaskId && !wrapped.has(item.taskId)));
   const actIds = new Set(allActItems.map(item => item.taskId).filter((id): id is string => Boolean(id)));
   if (p.askingTaskId) actIds.add(p.askingTaskId);
+  wrapped.forEach(id => actIds.add(id));
   const candidates = nextCandidates({
     plan,
     pool,
@@ -491,8 +501,14 @@ export default function TodayPlanView(p: Props) {
         : `Your focus timer · ${now.focusRunning ? "running" : "paused"}`;
     return (
       <section key={`${now.mode}:${now.task.id}`} id={plan.now[0] === now && !list.current ? "today-now" : undefined} className={rowClass(now, "tp-now")} aria-label={now.mode === "block" ? "Now: booked" : "Now: your focus"}>
+        {pie && now.mode === "block" && now.start !== null && now.end !== null && (
+          <div className="ta-now-pie">
+            <PieTimer left={(now.end - minute) / Math.max(1, now.end - now.start)} />
+            <span>{now.end > minute ? `${minutesText(now.end - minute)} left` : "Time's up"}</span>
+          </div>
+        )}
         <button type="button" className="tp-now-title" onClick={() => p.onOpen(now.task)}>
-          <span className="tp-title">{now.task.title}</span>
+          <span className="tp-title">{iconTitle(now.task)}</span>
           {now.brokenLink && <Unlink size={17} className="tp-broken" role="img" aria-label="Missing its Goal Outcome or Imperative link" />}
         </button>
         <p className="tp-meta">{meta}</p>
@@ -504,7 +520,7 @@ export default function TodayPlanView(p: Props) {
           </span>
         )}
         <ListOffer workspace={p.workspace} taskId={now.task.id} readOnly={p.readOnly} onMutate={p.onMutate} />
-        {progress && (
+        {progress && !pie && (
           <div className="tp-progress" role="img" aria-label={`Now ${clockText(minute)}; block ends ${clockText(now.end!)}`}>
             <div className="tp-track" />
             <div className="tp-fill" style={{ width: `${progress.at}%` }} />
@@ -512,7 +528,7 @@ export default function TodayPlanView(p: Props) {
             <div className="tp-nowmark" style={{ left: `${progress.at}%` }} />
           </div>
         )}
-        {progress && (
+        {progress && !pie && (
           <div className="tp-times">
             <span>{clockText(now.start!)}</span>
             <span className="tp-now-text">now {clockText(minute)}</span>
@@ -599,6 +615,9 @@ export default function TodayPlanView(p: Props) {
         running={runningParts}
         nowCards={nowCards}
         onToday={() => setPicked(null)}
+        onMove={p.onMove}
+        askingTaskId={p.askingTaskId}
+        wrapped={wrapped}
       />
       {isToday && anyTime.length > 0 && (
         <>
@@ -607,6 +626,8 @@ export default function TodayPlanView(p: Props) {
             {anyTime.map(row => (
               <li key={row.task.id} className={rowClass(row, "tp-anytime-row")}>
                 <RowMain row={row} tasks={p.tasks} workspace={p.workspace} onOpenList={p.onOpenList} time="" onOpen={() => p.onOpen(row.task)} />
+                <JobPhoto task={row.task} onOpen={() => p.onOpen(row.task)} />
+                <JustFive taskId={row.task.id} title={row.task.title} />
                 <DoneCircle done={false} title={row.task.title} disabled={p.readOnly} onDone={() => p.onDone(row.task.id)} />
               </li>
             ))}
@@ -666,8 +687,12 @@ export default function TodayPlanView(p: Props) {
                     </span>
                     <ChevronRight size={16} aria-hidden="true" />
                   </button>
+                  {!slip && item.taskId && (
+                    <JustFive taskId={item.taskId} title={item.title} />
+                  )}
                   {slip && (
                     <div className="tp-actions tp-act-slip">
+                      <JustFive taskId={slip.task.id} title={slip.task.title} className="tp-btn" />
                       <button type="button" className="tp-btn" disabled={p.readOnly} onClick={() => keep(slip)}>
                         Keep going
                       </button>
@@ -748,6 +773,7 @@ export default function TodayPlanView(p: Props) {
                   Start
                 </button>
               )}
+              {!next.runningNow && <JustFive taskId={next.task.id} title={next.task.title} className="tp-btn" />}
               <button type="button" className="tp-btn" disabled={p.readOnly} onClick={() => setPicking(true)}>
                 Change
               </button>
@@ -771,7 +797,7 @@ export default function TodayPlanView(p: Props) {
                 {candidates.map(c => (
                   <li key={c.task.id} className="tp-candidate">
                     <button type="button" className="tp-candidate-main" onClick={() => p.onOpen(c.task)}>
-                      <span className="tp-title">{c.task.title}</span>
+                      <span className="tp-title">{iconTitle(c.task)}</span>
                       <span className="tp-meta">{c.reason}</span>
                     </button>
                     {pickId === c.task.id ? (
@@ -824,6 +850,7 @@ export default function TodayPlanView(p: Props) {
                             Book a time
                           </button>
                         )}
+                        <JustFive taskId={c.task.id} title={c.task.title} className="tp-btn" />
                       </div>
                     )}
                   </li>

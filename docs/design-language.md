@@ -177,7 +177,13 @@ No other colours carry meaning.
 
 ## Phone notifications
 
-- Only a task's own reminders and leave by; never Needs attention, Upkeep or reviews (17 Nov). Each kind has its own switch; quiet hours drop, never hold. Settings in ⋮ › Notifications on every page. Encrypted web push; the in-app chime takes a reminder when Steadier is on screen.
+- Only a task's own reminders and leave by; never Needs attention, Upkeep or reviews (17 Nov). Each kind has its own switch; quiet hours drop, never hold. Settings in ⋮ › Notifications & sounds on every page. Encrypted web push; the in-app chime takes a reminder when Steadier is on screen.
+
+## Time and starting aids (31 Dec 2026)
+- A pie shows time left on the Now card, in the block's soft colour, never red. The number stays beside it.
+- Just 5 min ends with Continue or Stop and nothing else: no wording about how it went, no count kept.
+- Heads-up and wrap-up are one-tap and then gone. No scores, streaks or attention colours.
+- Sounds are soft and different: rising = start, falling = end, one note = 5 minutes. Every one has a switch, all in Notifications & sounds.
 
 ## Blocks (24 Dec 2026)
 - Job: time, with cues that work with Steadier closed, and the "where I was" note carried to the next start. Opens on its own page; adds nothing to Today.

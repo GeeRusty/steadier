@@ -222,6 +222,8 @@ final class BlockStore {
             String reason = prefs.getString("reason", null);
             return new JSONObject()
                 .put("cuesOn", prefs.getBoolean("cuesOn", false))
+                // This version plays the chimes and rings for Just 5 min.
+                .put("chimes", true)
                 .put("reason", reason == null ? JSONObject.NULL : reason)
                 .put("nextCueAt", next > 0 ? stamp(next) : JSONObject.NULL);
         } catch (Exception e) {

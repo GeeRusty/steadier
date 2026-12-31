@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { FocusSession, Task } from "../domain/types";
+import { useWakeLock } from "./useWakeLock";
 import {
   automaticCalendarChimeBoundaries,
   automaticCheckInSpeech,
@@ -49,33 +50,7 @@ export function useFocusTones(
     focus.remaining > 0 &&
     ownsTimer &&
     isBookedClockTimedCalendarSchedule(task?.schedule);
-  useEffect(() => {
-    if (!keepAwake) return;
-    const nav = navigator as Navigator & {
-      wakeLock?: { request: (type: "screen") => Promise<{ release: () => Promise<void> }> };
-    };
-    if (!nav.wakeLock) return;
-    let lock: { release: () => Promise<void> } | null = null;
-    let cancelled = false;
-    const acquire = () => {
-      if (document.visibilityState !== "visible") return;
-      nav.wakeLock!
-        .request("screen")
-        .then(l => {
-          if (cancelled) l.release().catch(() => undefined);
-          else lock = l;
-        })
-        .catch(() => undefined);
-    };
-    acquire();
-    // The browser drops the lock when the app is hidden; take it again on return.
-    document.addEventListener("visibilitychange", acquire);
-    return () => {
-      cancelled = true;
-      document.removeEventListener("visibilitychange", acquire);
-      lock?.release().catch(() => undefined);
-    };
-  }, [keepAwake]);
+  useWakeLock(keepAwake);
 
   useEffect(() => {
     if (!focus) {

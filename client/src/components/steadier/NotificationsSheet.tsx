@@ -1,7 +1,10 @@
 import React, { useEffect, useId, useState } from "react";
+import { nudgePhone } from "./BlocksView";
 import { X } from "lucide-react";
 import type { Workspace } from "../../domain/types";
 import { notificationSettings, setNotificationSettings } from "../../domain/notifications";
+import { aidSettings, setAid } from "../../domain/timeAids";
+import { AidSwitches } from "./TimeAids";
 import { pushState, sendTest, turnOff, turnOn, type PushState } from "../../lib/push";
 
 interface Props {
@@ -57,12 +60,20 @@ export default function NotificationsSheet({ workspace, readOnly, onMutate, onCl
     if (onMutate(w => setNotificationSettings(w, patch)) === false) setMessage("That wasn't saved. Check sync and try again.");
   };
 
+  const aids = aidSettings(workspace);
+  const setSwitch = (key: keyof typeof aids, on: boolean) => {
+    if (readOnly) return;
+    let next: Workspace | null = null;
+    if (onMutate(w => (next = setAid(w, key, on))) === false) setMessage("That wasn't saved. Check sync and try again.");
+    else if (next) nudgePhone(next);
+  };
+
   return (
     <div className="v2-menu-overlay v2-menu-page">
-      <button type="button" className="v2-menu-scrim" aria-label="Close Notifications" onClick={onClose} />
+      <button type="button" className="v2-menu-scrim" aria-label="Close Notifications & sounds" onClick={onClose} />
       <section className="v2-menu-sheet nt-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className="v2-menu-heading">
-          <h2 id={titleId}>Notifications</h2>
+          <h2 id={titleId}>Notifications &amp; sounds</h2>
           <button type="button" className="v2-menu-close" onClick={onClose} aria-label="Close menu">
             <X size={18} aria-hidden="true" /> Close
           </button>
@@ -114,6 +125,14 @@ export default function NotificationsSheet({ workspace, readOnly, onMutate, onCl
           </div>
         )}
 
+        <p className="lv-meta">Quiet hours also silence the block and 5-minute sounds. To silence one booking, open it, tap its time and tick Quiet.</p>
+
+        <h3 className="nt-head">Sounds</h3>
+        <AidSwitches group="sounds" settings={aids} readOnly={readOnly} onSet={setSwitch} />
+        <h3 className="nt-head">On screen</h3>
+        <AidSwitches group="screen" settings={aids} readOnly={readOnly} onSet={setSwitch} />
+
+        <h3 className="nt-head">Test</h3>
         <div className="nt-row">
           <button
             type="button"

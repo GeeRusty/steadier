@@ -110,6 +110,7 @@ export function presentWorkspace(workspace: Workspace): Workspace {
   delete connectorSafeWorkspace.invoices;
   delete connectorSafeWorkspace.keepPhotoLocation;
   delete connectorSafeWorkspace.notifications;
+  delete connectorSafeWorkspace.aids;
   // Blocks: names and times only; "where I was" notes stay private unless shared.
   const blocks = blocksForAI(workspace.blocks);
   if (blocks) connectorSafeWorkspace.blocks = blocks;

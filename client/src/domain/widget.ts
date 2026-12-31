@@ -1,3 +1,4 @@
+import { iconTitle, withIcon } from "./taskIcon";
 import { blocksOf, dayBlocks } from "./blocks";
 /**
  * Home screen widget: a read-only picture of today, built from the same
@@ -210,18 +211,18 @@ export function widgetFrame(
     finishKnown = finish !== null;
     const paused = workspace.focus && !workspace.focus.running;
     on = {
-      text: `On: ${confirmed.task.title}${finish !== null ? ` · likely ${clock(finish)}` : " · finish not known"}`,
+      text: `On: ${iconTitle(confirmed.task)}${finish !== null ? ` · likely ${clock(finish)}` : " · finish not known"}`,
       chip: paused ? { text: "paused", red: false } : null,
       taskId: confirmed.task.id,
     };
   } else if (slipped) {
     on = {
-      text: `${slipped.task.title}${slipped.end !== null ? `, due to finish ${clock(slipped.end)}` : ""}`,
+      text: `${iconTitle(slipped.task)}${slipped.end !== null ? `, due to finish ${clock(slipped.end)}` : ""}`,
       chip: { text: "slipped · not marked", red: false },
       taskId: slipped.task.id,
     };
   } else if (scheduled) {
-    on = { text: `Scheduled now: ${scheduled.task.title}`, chip: { text: "not started", red: false }, taskId: scheduled.task.id };
+    on = { text: `Scheduled now: ${iconTitle(scheduled.task)}`, chip: { text: "not started", red: false }, taskId: scheduled.task.id };
   } else {
     on = { text: "Nothing on now", chip: null };
     finish = minute;
@@ -238,7 +239,7 @@ export function widgetFrame(
     const row = upcoming.row;
     const clash = !!confirmed?.chips.some(c => c.kind === "clash");
     next = {
-      text: `Next: ${row.task.title} ${clock(row.start!)}${row.leaveBy !== null ? ` · leave by ${clock(row.leaveBy)}` : ""}`,
+      text: `Next: ${iconTitle(row.task)} ${clock(row.start!)}${row.leaveBy !== null ? ` · leave by ${clock(row.leaveBy)}` : ""}`,
       chip: clash ? { text: "clash", red: true } : null,
     };
     const to = row.leaveBy ?? row.start!;
@@ -313,7 +314,7 @@ export function widgetSnapshot(
         start: r.start!,
         end,
         likelyEnd: Math.max(end, r.likelyEnd ?? end),
-        title: r.task.title,
+        title: iconTitle(r.task),
         place: place ? `at ${place.name}` : null,
         detail: (r.task.nextAction ?? "").trim(),
         leaveBy: r.leaveBy,
@@ -345,7 +346,7 @@ export function widgetSnapshot(
     days: widgetDays(workspace, tasks, day, plan),
     glance: extras.glance ?? null,
     weather: extras.weather ?? null,
-    timeBlocks: dayBlocks(blocksOf(workspace), day).map(b => ({ name: b.block.name, start: b.start, end: b.end })),
+    timeBlocks: dayBlocks(blocksOf(workspace), day).map(b => ({ name: withIcon(b.block.icon, b.block.name), start: b.start, end: b.end })),
   };
 }
 
@@ -366,7 +367,7 @@ function widgetDays(workspace: Workspace, tasks: Task[], day: string, plan: Retu
         start: r.start!,
         end,
         likelyEnd: entry.done ? end : Math.max(end, r.likelyEnd ?? end),
-        title: r.task.title,
+        title: iconTitle(r.task),
         place: placeName(r.task),
         leaveBy: entry.done ? null : r.leaveBy,
         done: entry.done,

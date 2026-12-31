@@ -1,3 +1,5 @@
+import { iconTitle } from "../../domain/taskIcon";
+import { JustFive } from "./TimeAids";
 import TimeChips from "./TimeChips";
 import TimingShapeMark from "./TimingShapeMark";
 import { Info, Unlink } from "lucide-react";
@@ -251,7 +253,7 @@ export default function WorkViews(p: Props) {
           <span className="wr-circle">{done && <Check size={16} aria-hidden="true" />}</span>
         </button>
         <button className="wr-main" aria-label={`Open task ${task.title}`} onClick={() => p.onOpen(task)}>
-          <span className="tp-title">{task.title}</span>
+          <span className="tp-title">{iconTitle(task)}</span>
           {signals && (
             <span className="tp-signals">
               {when && <span className="tp-chip">{when}</span>}
@@ -272,6 +274,7 @@ export default function WorkViews(p: Props) {
             <span className="tp-meta">What changed: {task.progressEvidence}</span>
           )}
         </button>
+        {!done && !task.droppedAt && <JustFive taskId={task.id} title={task.title} />}
         {row.progress.total > 0 && (
           <button
             className="wr-sub"
