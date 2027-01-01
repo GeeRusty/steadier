@@ -45,6 +45,7 @@ import {
   adelaideClock,
   copyTaskSchedule,
   emptyRepeat,
+  minutesToTime,
   shiftDays,
   type ProjectSchedule,
   type TaskSchedule,
@@ -236,8 +237,17 @@ const taskUpdateFields = {
   dropped: z.boolean().optional(),
 };
 const note = z.string().max(300).optional();
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const createTaskInput = z
-  .object({ ...taskFields, title: z.string().trim().min(1).max(500), note })
+  .object({
+    ...taskFields,
+    title: z.string().trim().min(1).max(500),
+    plannedDate: calendarDate.optional(),
+    plannedTime: hhmm.optional(),
+    plannedMinutes: z.number().int().min(5).max(1440).optional(),
+    fixed: z.boolean().optional(),
+    note,
+  })
   .strict();
 const updateTaskInput = z
   .object({ taskId: z.string().min(1).max(128), ...taskUpdateFields, note })
@@ -341,7 +351,6 @@ function written(
 // Time tools
 // ---------------------------------------------------------------------------
 const TIME_PATTERN = "^([01]\\d|2[0-3]):[0-5]\\d$";
-const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const repeatInput = z
   .object({
     freq: z.enum(["daily", "weekly", "monthly", "yearly", "after"]),
@@ -495,6 +504,8 @@ function mergeTaskSchedule(
   if (input.plannedTime !== undefined) next.time = input.plannedTime;
   if (input.plannedMinutes !== undefined) next.minutes = input.plannedMinutes;
   if (input.fixed !== undefined) next.fixed = input.fixed;
+  // A first start time books it unless told it's flexible, as on create.
+  else if (input.plannedTime != null && !current.time && next.date) next.fixed = true;
   if (input.majorAnchor !== undefined) next.majorAnchor = input.majorAnchor;
   if (
     input.plannedDate !== undefined ||
@@ -851,6 +862,15 @@ export function registerBackupReadTools(
                 item.start === undefined
                   ? undefined
                   : `${String(Math.floor(item.start / 60)).padStart(2, "0")}:${String(item.start % 60).padStart(2, "0")}`,
+            })),
+            // At a time, not booked: never counted as booked time.
+            flexible: day.flexible.map(item => ({
+              taskId: item.taskId,
+              title: item.title,
+              start: minutesToTime(item.start!),
+              minutes: item.minutes,
+              done: !!item.done,
+              repeating: !!item.repeating,
             })),
             allDay: day.allDay,
             falldue: day.falldue,
@@ -1530,7 +1550,7 @@ export function registerWriteTools(
     "create_my_life_task",
     {
       title: "Create a My Life task",
-      description: `Create one task. Only title is required; omit fields you were not told. Never invent deadlines. ${writeGuidance(actor)}`,
+      description: `Create one task, and put it on Today and the Calendar in the same call when the owner gave a day. Only title is required; omit fields you were not told. Never invent deadlines, days or times. It is ready to do straight away unless you send another state; a missing Why or first step holds nothing up. To book it: plannedDate, plannedTime and plannedMinutes (30 if left out). A start time makes it a fixed booking; send fixed=false for flexible (shown at its time, not counted as booked, other things can go over it). plannedDate alone = any time that day. If the reply has clashesWith, it was still saved: tell the owner what it overlaps. ${writeGuidance(actor)}`,
       inputSchema: fromJsonSchema({
         type: "object",
         properties: {
@@ -1538,7 +1558,12 @@ export function registerWriteTools(
           state: {
             type: "string",
             enum: STATES.filter(state => state !== "done"),
+            description: "Saved as sent. Left out: ready.",
           },
+          plannedDate: { type: "string", pattern: DATE_PATTERN, description: "The day to do it, YYYY-MM-DD in Adelaide." },
+          plannedTime: { type: "string", pattern: "^([01]\\d|2[0-3]):[0-5]\\d$", description: "Start time HH:MM (24h). Needs plannedDate." },
+          plannedMinutes: { type: "integer", minimum: 5, maximum: 1440, description: "Length in minutes." },
+          fixed: { type: "boolean", description: "true = booked (the default with a start time), false = flexible." },
           note: NOTE_SCHEMA,
         },
         required: ["title"],
@@ -1560,6 +1585,7 @@ export function registerWriteTools(
         );
         return written(applied.summary, applied.revision, {
           task: presentTask(applied.result.task),
+          ...(applied.result.clashesWith.length ? { clashesWith: applied.result.clashesWith } : {}),
         });
       } catch (error) {
         return fromError(error);
@@ -1769,7 +1795,7 @@ export function registerWriteTools(
     "set_my_life_task_time",
     {
       title: "Set a My Life task's time, repeat and reminders",
-      description: `Plan an explicit Booked anchor: plannedDate (do-date), optional plannedTime HH:MM and plannedMinutes, fixed (whether this task is a booked anchor), majorAnchor (also show this anchor in Month), deadlineTime HH:MM on a real hard deadline, repeat, and reminders. Self-chosen untimed tasks are never assigned a calendar block. All in Australia/Adelaide. Send only what to change; null clears. Repeat: freq daily|weekly|monthly|yearly|after ("after" = N days after finishing), interval, weekdays (0=Sun..6=Sat), monthDay (1-31 or -1 last), nthWeekday {n:1-4 or -1, weekday}, until date or count. reminders REPLACES the list: each {minutesBefore, anchor "slot"|"deadline"}. Use update_my_life_task for the deadline date itself. ${writeGuidance(actor)}`,
+      description: `Plan an explicit Booked anchor: plannedDate (do-date), optional plannedTime HH:MM and plannedMinutes, fixed (true = booked, the default when a first start time is given; false = flexible: shown at its time, not counted as booked), majorAnchor (also show this anchor in Month), deadlineTime HH:MM on a real hard deadline, repeat, and reminders. Self-chosen untimed tasks are never assigned a calendar block. All in Australia/Adelaide. Send only what to change; null clears. Repeat: freq daily|weekly|monthly|yearly|after ("after" = N days after finishing), interval, weekdays (0=Sun..6=Sat), monthDay (1-31 or -1 last), nthWeekday {n:1-4 or -1, weekday}, until date or count. reminders REPLACES the list: each {minutesBefore, anchor "slot"|"deadline"}. Use update_my_life_task for the deadline date itself. ${writeGuidance(actor)}`,
       inputSchema: fromJsonSchema({
         type: "object",
         properties: {
@@ -1889,6 +1915,7 @@ export function registerWriteTools(
         );
         return written(applied.summary, applied.revision, {
           time: applied.result.time,
+          ...(applied.result.clashesWith.length ? { clashesWith: applied.result.clashesWith } : {}),
           task: presentTask(applied.result.task),
         });
       } catch (error) {

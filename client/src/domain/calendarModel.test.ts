@@ -181,7 +181,7 @@ describe("calendar recurrence projections", () => {
     expect(hybridCalendar[0].timed).toEqual([]);
   });
 
-  it("shows ordinary self-chosen dates nowhere on the grid but keeps a real deadline time as a point marker", () => {
+  it("never counts a self-chosen time as booked, and keeps a real deadline time as a point marker", () => {
     const selfChosen = createTask({
       title: "Self-chosen date",
       deadline: DATE,
@@ -211,7 +211,7 @@ describe("calendar recurrence projections", () => {
           kind: "planned-date",
           title: "Self-chosen date",
           fixed: false,
-          label: "Planned date · not booked",
+          label: "Flexible · 10 am",
         }),
       expect.objectContaining({
         kind: "deadline",
@@ -259,7 +259,7 @@ describe("calendar recurrence projections", () => {
     expect(day.dateMarkers).toHaveLength(3);
   });
 
-  it("projects non-booked recurring tasks as date-only markers, never clock blocks", () => {
+  it("projects non-booked recurring tasks as markers and flexible times, never booked blocks", () => {
     const task = createTask({
       title: "Synthetic unbooked repeating task",
       schedule: {
@@ -283,9 +283,10 @@ describe("calendar recurrence projections", () => {
     expect(days.map(day => day.timed)).toEqual([[], []]);
     expect(days.map(day => day.allDay)).toEqual([[], []]);
     expect(days.map(day => day.dateMarkers.map(item => item.label))).toEqual([
-      ["Not booked · repeats"],
-      ["Not booked · repeats"],
+      ["Flexible · 10 am · repeats"],
+      ["Flexible · 10 am · repeats"],
     ]);
+    expect(days.map(day => day.flexible.map(item => item.start))).toEqual([[600], [600]]);
   });
 
   it("counts overlapping timed pairs but not adjacent blocks", () => {

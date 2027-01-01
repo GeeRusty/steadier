@@ -65,6 +65,8 @@ function kindLabel(kind: CalendarItemKind): string {
   switch (kind) {
     case "slot":
       return "Booked anchor";
+    case "flexible":
+      return "Flexible time";
     case "projected":
       return "Repeating booked anchor";
     case "allday":

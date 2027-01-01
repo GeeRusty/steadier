@@ -13550,3 +13550,18 @@ span.bk-tick { cursor: default; }
 .ts-quiet-switch { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; color: var(--tp-strong); }
 .nt-head { margin: 14px 0 2px; font-size: 15px; font-weight: 700; color: var(--tp-strong); }
 .app-shell.v2-shell { --ta-top: 60px; }
+
+/* Flexible: a time, not a booking. Lighter: outline only, full-strength text. */
+.timeline-column .time-block.kind-flexible, .v2-day-column .time-block.kind-flexible { background: transparent; border: 1px solid var(--tp-btn-line); text-align: left; font: inherit; cursor: pointer; z-index: 2; }
+.timeline-column .time-block.kind-flexible .block-title, .v2-day-column .time-block.kind-flexible .block-title { font-weight: 500; }
+.time-block.kind-flexible .block-time { color: var(--tp-strong); }
+.timeline-column .time-block.kind-flexible.imp, .v2-day-column .time-block.kind-flexible.imp { border-left: 4px solid var(--tp-green); }
+.bk-card--flex { background: transparent; }
+.bk-card--flex .bk-card-title { font-weight: 500; }
+/* Short flexible ones wrap instead of cutting off. */
+.timeline-column .time-block.time-block.kind-flexible .block-title, .v2-day-column .time-block.time-block.kind-flexible .block-title { display: block; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.v2-day-column .time-block.time-block.kind-flexible.one-line { padding: 1px 8px; }
+.v2-day-column .time-block.time-block.kind-flexible.one-line .block-title { flex: 1 1 auto; font-size: 13px; line-height: 1.15; }
+.v2-day-column .time-block.time-block.kind-flexible.one-line .block-time { flex: none; }
+.v2-day-column .time-block.time-block.kind-flexible .block-time-label { white-space: normal; overflow: visible; text-overflow: clip; }
+.timeline-column .time-block.time-block.kind-flexible:not(.v2-day-column *) .block-title { font-size: 12px; line-height: 1.1; }

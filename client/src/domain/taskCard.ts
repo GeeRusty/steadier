@@ -91,14 +91,15 @@ export function setUpReason(task: Task, all?: Task[]): string {
 }
 
 /**
- * Move a card task between "inbox" and "ready" to match its dots. Other states
+ * Move a card task from "inbox" to "ready" once it is set up. Other states
  * (waiting, blocked, done, someday) are the owner's and are left alone.
  */
 export function settleCardState(task: Task, all?: Task[]): Task {
   if (!isCardTask(task)) return task;
   if (task.state !== "inbox" && task.state !== "ready") return task;
-  const want = isSetUp(task, all) ? "ready" : "inbox";
-  return task.state === want ? task : { ...task, state: want };
+  // One way only (owner, 1 Jan 2027): a missing Why or First step never turns
+  // a ready task back.
+  return task.state === "inbox" && isSetUp(task, all) ? { ...task, state: "ready" } : task;
 }
 
 // ---------------------------------------------------------------------------

@@ -1,4 +1,5 @@
-import { isCardTask, isSetUp, settleCardState } from "../../client/src/domain/taskCard";
+import { buildCalendar } from "../../client/src/domain/calendarModel";
+import { isCardTask, settleCardState } from "../../client/src/domain/taskCard";
 import {
   addSubtask,
   releaseSubtasks,
@@ -25,7 +26,11 @@ import {
   DEFAULT_PLANNING,
   describeRepeat,
   emptyProjectSchedule,
+  emptyTaskSchedule,
   formatTime,
+  minutesToTime,
+  slotMinutes,
+  timeToMinutes,
   type ProjectSchedule,
   type TaskSchedule,
 } from "../../client/src/domain/time";
@@ -183,14 +188,36 @@ function defined<T extends object>(value: T): Partial<T> {
   ) as Partial<T>;
 }
 
+/** A day, and a start time and length, sent with a new task. */
+export interface TaskBooking {
+  plannedDate?: string;
+  plannedTime?: string;
+  plannedMinutes?: number;
+  /** Left out with a start time: booked. */
+  fixed?: boolean;
+}
+
+/** Bookings that share time with this one: "Comwireit 18:00–19:00". Flexible tasks never clash. */
+export function bookingClashes(workspace: Workspace, task: Task): string[] {
+  const { date, time, fixed } = task.schedule;
+  if (!date || !time || !fixed || task.state === "done") return [];
+  const start = timeToMinutes(time);
+  const end = start + slotMinutes(task);
+  const [day] = buildCalendar(workspace.tasks, workspace.projects, [date], date);
+  return day.timed
+    .filter(i => i.kind !== "deadline" && !i.done && i.taskId !== task.id && i.start! < end && start < i.start! + i.minutes!)
+    .map(i => `${i.title} ${minutesToTime(i.start!)}–${minutesToTime((i.start! + i.minutes!) % 1440)}`);
+}
+
 /** Create one task. Done is not a starting state; complete it with an update. */
 export function planCreateTask(
   workspace: Workspace,
-  fields: TaskFields & { title: string },
+  sent: TaskFields & { title: string } & TaskBooking,
   note: string | undefined,
   now: Date,
   actor: ConnectorActor = "claude"
-): ChangePlan<{ task: Task }> {
+): ChangePlan<{ task: Task; clashesWith: string[] }> {
+  const { plannedDate, plannedTime, plannedMinutes, fixed, ...fields } = sent;
   checkProjectLink(workspace, fields.projectId);
   if (fields.state === "done") {
     throw new ChangeError(
@@ -198,10 +225,31 @@ export function planCreateTask(
       "Create the task first, then mark it done with update_my_life_task."
     );
   }
+  if (!plannedDate && (plannedTime || plannedMinutes !== undefined || fixed !== undefined))
+    throw new ChangeError("INVALID_CHANGE", "A start time, length or fixed needs a plannedDate too; nothing was created.");
+  if (fixed === true && !plannedTime)
+    throw new ChangeError("INVALID_CHANGE", "A fixed booking needs a plannedTime; nothing was created.");
+  if (plannedDate && fields.state === "someday")
+    throw new ChangeError("INVALID_CHANGE", "An idea (someday) can't have a day; nothing was created.");
   const stamp = adelaideTimestamp(now);
   const input = defined(fields);
+  const length = plannedMinutes ?? (fields.estimate && fields.estimate >= 5 ? fields.estimate : 30);
   const task = createTask({
+    // Nothing optional holds a task back: ready unless another state is sent.
+    state: "ready",
     ...input,
+    ...(plannedTime && fields.estimate === undefined ? { estimate: length } : {}),
+    ...(plannedDate
+      ? {
+          schedule: {
+            ...emptyTaskSchedule(),
+            date: plannedDate,
+            time: plannedTime ?? null,
+            minutes: plannedTime ? length : (plannedMinutes ?? null),
+            fixed: plannedTime ? fixed !== false : false,
+          },
+        }
+      : {}),
     title: fields.title,
     ...(fields.role !== undefined || fields.pattern !== undefined
       ? { labelSource: "suggested" as const }
@@ -212,7 +260,7 @@ export function planCreateTask(
     createdAt: stamp,
     updatedAt: stamp,
     history: [
-      { at: stamp, text: connectorLine(actor, "Created this task.", note) },
+      { at: stamp, text: connectorLine(actor, plannedDate ? `Created this task for ${plannedDate}${plannedTime ? ` ${plannedTime}, ${length} min, ${fixed === false ? "flexible" : "booked"}` : ""}.` : "Created this task.", note) },
     ],
   });
   // A project link made by Claude is a suggestion until the owner confirms it.
@@ -220,11 +268,10 @@ export function planCreateTask(
     task.compass = { ...task.compass, projectSuggested: true };
   // Connector-made tasks: the owner confirms any suggested Why (nothing blocks the task).
   task.actionConfirmed = false;
-  if (task.state === "ready") task.state = "inbox";
   return {
     workspace: { ...workspace, tasks: [...workspace.tasks, task] },
     summary: `${connectorName(actor)}: created task ${quoted(task.title)}`,
-    result: { task },
+    result: { task, clashesWith: bookingClashes(workspace, task) },
   };
 }
 
@@ -323,21 +370,17 @@ export function planUpdateTask(
       },
     ],
   };
-  // A connector may suggest a title or first step, but never make a task
-  // ready: the owner re-confirms the card (see taskCard.ts).
+  // The state sent is the state saved (owner, 1 Jan 2027). New wording from a
+  // connector still shows as unconfirmed on the card.
   const wordingChanged =
     (patch.title !== undefined && patch.title !== task.title) ||
     (patch.nextAction !== undefined && patch.nextAction !== task.nextAction);
   const settled = (() => {
     if (updated.state !== "ready" && updated.state !== "inbox") return updated;
-    const before = isSetUp(task, workspace.tasks);
     const next: Task = wordingChanged || isCardTask(task) || updated.state !== task.state
       ? { ...updated, actionConfirmed: wordingChanged ? false : (task.actionConfirmed ?? true) }
       : updated;
-    const result = settleCardState(next, workspace.tasks);
-    // Never turn a not-ready task into a ready one.
-    if (!before && result.state === "ready") return { ...result, state: "inbox" as const };
-    return result;
+    return patch.state !== undefined ? next : settleCardState(next, workspace.tasks);
   })();
   let tasks = workspace.tasks.map(candidate =>
     candidate.id === taskId ? settled : candidate
@@ -705,7 +748,7 @@ export function planSetTaskTime(
   note: string | undefined,
   now: Date,
   actor: ConnectorActor = "claude"
-): ChangePlan<{ task: Task; time: string }> {
+): ChangePlan<{ task: Task; time: string; clashesWith: string[] }> {
   const task = requireTask(workspace, taskId);
   if (sameValue(task.schedule, schedule)) {
     throw new ChangeError(
@@ -787,7 +830,7 @@ export function planSetTaskTime(
       ),
     },
     summary: `${connectorName(actor)}: set time for ${quoted(task.title)} (${time})`,
-    result: { task: updated, time },
+    result: { task: updated, time, clashesWith: bookingClashes(workspace, updated) },
   };
 }
 
@@ -1313,6 +1356,7 @@ export function planAddSubtask(
     suggested: true,
     stamp,
     fields: {
+      state: "ready",
       ...(fields.nextAction !== undefined
         ? { nextAction: fields.nextAction }
         : {}),
@@ -1323,6 +1367,8 @@ export function planAddSubtask(
     throw new ChangeError("INVALID_CHANGE", added.error ?? "Could not add it.");
   const task: Task = {
     ...added.task,
+    // Keeps the quiet "Not set up" note, which holds nothing up.
+    actionConfirmed: false,
     history: [
       {
         at: stamp,

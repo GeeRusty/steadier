@@ -307,7 +307,8 @@ export default function TodayPlanView(p: Props) {
   );
   // Never twice: a task already under one of today's blocks isn't listed again in Any time today.
   const waiting = new Set(isToday ? [list.current, ...list.past, ...list.ahead].flatMap(e => (e?.kind === "block" ? e.tasks : [])).filter(t => t.start === null).map(t => t.taskId) : []);
-  const anyTime = plan.anyTime.filter(row => !waiting.has(row.task.id));
+  // A flexible one with a time is in the day list above, at its time.
+  const anyTime = plan.anyTime.filter(row => !waiting.has(row.task.id) && !(row.task.schedule.time && row.task.schedule.date === clock.date));
   /** In a wrap-up card: shown there and nowhere else. */
   const wrapped = useMemo(
     () => new Set(wrapUps(p.workspace, p.tasks, clock.date, clock.minutes, p.askingTaskId).flatMap(w => w.tasks.map(t => t.taskId))),

@@ -1,3 +1,4 @@
+import { settleCardState } from "./taskCard";
 import { describe, expect, it } from "vitest";
 import { createTask, derivedState } from "./engine";
 import { isUnplaced } from "./compass";
@@ -58,13 +59,14 @@ describe("task card dots", () => {
     expect(task.state).toBe("ready");
   });
 
-  it("goes back to faded when a dot is unlit", () => {
+  it("shows the quiet note again when a dot is unlit, and stays ready", () => {
     let task = cardTask();
     task = setPlace(task, { kind: "catch-all", catchAll: "life-admin" }, STAMP);
     task = titleIsStep(task, STAMP);
     expect(task.state).toBe("ready");
     task = setFirstStep(task, "", STAMP);
-    expect(task.state).toBe("inbox");
+    expect(task.state).toBe("ready");
+    expect(isFaded(task)).toBe(true);
   });
 
   it("places in a project and clears any catch-all", () => {
@@ -110,6 +112,14 @@ describe("task card dots", () => {
     const done = { ...cardTask("Done"), state: "done" as const };
     const dropped = { ...cardTask("Dropped"), droppedAt: STAMP };
     expect(notReadyTasks([faded, idea, done, dropped]).map(t => t.title)).toEqual(["Faded"]);
+  });
+});
+
+describe("ready stays ready", () => {
+  it("a missing Why or First step never turns it back; being set up still makes it ready", () => {
+    const ready = { ...createTask({ title: "Quote", state: "ready" }), actionConfirmed: true };
+    expect(settleCardState(ready).state).toBe("ready");
+    expect(isFaded(ready)).toBe(true);
   });
 });
 

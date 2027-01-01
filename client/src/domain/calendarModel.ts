@@ -22,6 +22,7 @@ import {
   daysBetween,
   weekdayOf,
   WEEKDAY_SHORT,
+  formatTime,
   slotMinutes,
   timeToMinutes,
   type TimeEntry,
@@ -29,6 +30,7 @@ import {
 
 export type CalendarItemKind =
   | "slot"
+  | "flexible"
   | "projected"
   | "allday"
   | "window"
@@ -68,12 +70,19 @@ export interface CalendarItem {
   /** Layout for overlapping timed items. */
   lane?: number;
   lanes?: number;
+  /** Flexible items only: a later turn of a repeat. */
+  later?: boolean;
   label?: string;
 }
 
 export interface CalendarDay {
   date: string;
   timed: CalendarItem[];
+  /**
+   * Flexible: a day and a start time, not booked. Shown at its time, but kept
+   * apart from `timed` so it never counts as booked time anywhere.
+   */
+  flexible: CalendarItem[];
   allDay: CalendarItem[];
   /** Date-only deadlines and project dates, outside booked clock geometry. */
   dateMarkers: CalendarItem[];
@@ -105,7 +114,7 @@ export function buildCalendar(
   const byDate = new Map<string, CalendarDay>(
     dates.map(date => [
       date,
-      { date, timed: [], allDay: [], dateMarkers: [], falldue: [], actual: [] },
+      { date, timed: [], flexible: [], allDay: [], dateMarkers: [], falldue: [], actual: [] },
     ])
   );
   const projectsById = new Map(projects.map(p => [p.id, p]));
@@ -154,9 +163,24 @@ export function buildCalendar(
           taskId: task.id,
           fixed: false,
           repeating: !!rule,
-          label: rule ? "Not booked · repeats" : "Planned date · not booked",
+          label: `${s.time ? `Flexible · ${formatTime(s.time)}` : rule ? "Not booked" : "Planned date · not booked"}${rule ? " · repeats" : ""}`,
         });
       }
+    }
+    if (s.date && s.time && !bookedAnchor && !s.flexibleWindow && task.state !== "someday" && !task.droppedAt) {
+      byDate.get(s.date)?.flexible.push({
+        id: `${task.id}:flexible`,
+        kind: "flexible",
+        date: s.date,
+        title: iconTitle(task),
+        taskId: task.id,
+        done,
+        fixed: false,
+        repeating: !!rule,
+        start: timeToMinutes(s.time),
+        minutes: slotMinutes(task),
+        label: "Flexible",
+      });
     }
     // Future booked occurrences occupy the clock; other future occurrences are
     // date-only informational markers and never reserve time.
@@ -192,10 +216,20 @@ export function buildCalendar(
             repeating: true,
             fixed: bookedAnchor,
             majorAnchor: bookedAnchor && s.majorAnchor === true,
-            label: bookedAnchor ? projectTitle : "Not booked · repeats",
+            label: bookedAnchor ? projectTitle : repeatTime ? `Flexible · ${formatTime(repeatTime)} · repeats` : "Not booked · repeats",
           };
           if (!bookedAnchor) {
             d.dateMarkers.push(item);
+            if (repeatTime && !task.droppedAt && task.state !== "someday")
+              d.flexible.push({
+                ...item,
+                id: `${task.id}:flexible:${date}`,
+                kind: "flexible",
+                later: true,
+                start: timeToMinutes(repeatTime),
+                minutes: slotMinutes(task),
+                label: "Flexible",
+              });
           } else if (repeatTime)
             d.timed.push({
               ...item,
@@ -433,6 +467,7 @@ export function buildCalendar(
     );
     day.allDay = day.allDay.filter(item => item.fixed === true);
     layoutLanes(day.timed);
+    layoutLanes(day.flexible);
     day.allDay.sort(
       (a, b) =>
         kindOrder(a.kind) - kindOrder(b.kind) || a.title.localeCompare(b.title)

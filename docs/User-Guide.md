@@ -61,7 +61,7 @@ Day, 3-day, week, month and **Board** views of your booked anchors (tasks with a
 - **Board** lists the day's bookings like a departure board: time · task · status. Status shows only when something is off: Done, Due, Now, Slipped, or the likely finish (e.g. "~10:55 · +10m") when it's 10 or more minutes late. It's red only if that runs into the next booking or a deadline.
 - This is where you **change a booked time**: open the task and change its day, time or length.
 - **Scrolling and moving (phone):** a swipe always scrolls, even when it starts on a block. To move a block, **press and hold** it until the phone buzzes, then drag it; it snaps to 15 minutes, and near the top or bottom edge the view scrolls. The green bar at the top shows the new time and the old one ("was …"); let go on that bar, or tap **Cancel**, to leave it where it was. After a move, **Undo** puts it back. Hold the bottom edge of a block the same way to change its length. In Month, hold an event and carry it to another day. **Day** runs from midnight to midnight and opens at the current time (other days at the start of your planned day). A **thumb strip** down the right edge scrolls the view when it's taller than the screen; while you hold it, it shows the hour you're at. Today's timeline doesn't move blocks.
-- Untimed tasks and flexible windows are not shown as blocks.
+- Untimed tasks and flexible windows are not shown as blocks. A flexible task with a start time shows as a light outline at that time; it isn't booked time.
 - **Month** shows whole calendar months in the same day boxes as Weeks: bookings with their time, flexible work, bills, renewals and birthdays. Choose **This month**, **This & next** or **Last & this** to compare two months (side by side on a computer); the arrows move a month at a time.
 - **Weeks** is for planning ahead: this week on top plus the next weeks (choose **1** to **8**; each device remembers, starting at 2 on a phone and 4 on a computer). The arrows move one week at a time and **Today** comes back. Each day is a box: bookings first with their time, then flexible work, then bills and birthdays. **Not on a day yet** holds flexible tasks with no day and upkeep due: press and hold one, carry it to a day and let go (with a mouse, just drag it; Undo is offered). Bookings and obligations stay put here; red only for two bookings that run into each other.
 
@@ -271,6 +271,10 @@ Add it from your home screen's Widgets list (app version 5 or later). To connect
 - It updates about every 15 minutes, and soon after you save something by voice or open the app. It shows "As of …" when the picture is over 20 minutes old.
 
 ## Claude connector
+
+Claude can add a task and book it in one go: say the day, start time and length. It's booked unless you say it's flexible, and shows on Today and the Calendar straight away. If it overlaps another booking it's still saved, and Claude tells you what it clashes with. New tasks are ready to do; a missing Why or First step holds nothing back.
+
+**Flexible** tasks with a time show at that time in a lighter outline marked "flexible". They don't count as booked, so other things can go over them.
 
 Claude can see your Front of Mind and which tasks are set up, and can suggest a Why or First step. A suggested Why stays dashed until you confirm it.
 

@@ -109,7 +109,7 @@ export default function DayListView(p: Props) {
 
   const row = (e: DayEntry) => {
     if (e.kind === "block") return blockCard(e);
-    if (e.kind === "task") return <ul key={e.task.taskId} className="bk-card bk-card--plain bk-card-tasks">{taskRow(e.task)}</ul>;
+    if (e.kind === "task") return <ul key={e.task.taskId} className={`bk-card bk-card--plain bk-card-tasks${e.task.booked ? "" : " bk-card--flex"}`}>{taskRow(e.task)}</ul>;
     const text = (
       <>
         <span>{spanText(e.start, e.end)}</span>

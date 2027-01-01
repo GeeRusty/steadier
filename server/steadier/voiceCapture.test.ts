@@ -124,7 +124,7 @@ describe("capture to a project by voice", () => {
       expect(saved.status).toBe(200);
       const tasks = changes.stored.workspace.tasks;
       expect(tasks.map(t => t.projectId)).toEqual(["p-king", "p-king"]);
-      expect(tasks.every(t => t.state === "inbox")).toBe(true);
+      expect(tasks.every(t => t.state === "ready")).toBe(true);
       expect(tasks[0].history.map(h => h.text)).toContain("Captured to Kingston shack (session)");
 
       const ended = await say("end capture");

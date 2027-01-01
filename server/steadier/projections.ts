@@ -189,9 +189,8 @@ function derivedTaskState(
   if (task.state === "waiting") return "waiting" as const;
   if (task.state === "blocked" && task.waitingFor.trim())
     return "blocked" as const;
-  if (task.state === "blocked")
-    return task.nextAction.trim() ? "ready" : "inbox";
-  return task.state;
+  // Nothing optional holds a task up, as in the app: no "inbox" here.
+  return "ready" as const;
 }
 
 export function deriveWorkspaceAvailability(
@@ -239,7 +238,7 @@ export function deriveWorkspaceAvailability(
     return {
       taskId: task.id,
       derivedState,
-      available: derivedState === "ready" || derivedState === "inbox",
+      available: derivedState === "ready",
       blockers,
       daysUntilDeadline,
       daysUntilReview,

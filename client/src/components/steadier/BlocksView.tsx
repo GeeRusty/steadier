@@ -449,7 +449,7 @@ export function freeWords(minutes: number): string {
 
 /** A task's time under its block: "10am–12pm · booked · repeats". */
 export function taskWhen(t: DayTask): string {
-  return [t.start === null ? "no time yet" : spanText(t.start, t.end!), t.done ? "done" : t.booked ? "booked" : "", t.repeating ? "repeats" : ""].filter(Boolean).join(" · ");
+  return [t.start === null ? "no time yet" : spanText(t.start, t.end!), t.done ? "done" : t.booked ? "booked" : t.start !== null ? "flexible" : "", t.repeating ? "repeats" : ""].filter(Boolean).join(" · ");
 }
 
 export function DoneCard({ name, minutes, reward, onNote, onClose }: { name: string; minutes: number; reward?: string; onNote: () => void; onClose: () => void }) {

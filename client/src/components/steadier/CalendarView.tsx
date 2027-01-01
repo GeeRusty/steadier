@@ -439,7 +439,7 @@ export default function CalendarView({
     };
   }
 
-  const allTimed = days.flatMap(d => d.timed);
+  const allTimed = days.flatMap(d => [...d.timed, ...d.flexible]);
 
   // Zones: faint bands in Day and 3d; the tray in Day.
   const blockStore = blocksOf(workspace);
@@ -458,7 +458,9 @@ export default function CalendarView({
     const from = anchor === today ? clock.minutes : trayBand.block.start;
     const at = adelaideTimestamp();
     const name = trayBand.block.block.name;
-    const next = placeFromTray(workspace, task.id, trayBand.block, anchor, spansOf(anchor), from, at);
+    // Around what's already placed too, so two don't land on the same spot.
+    const taken = (days.find(d => d.date === anchor)?.flexible ?? []).filter(i => !i.done && i.taskId !== task.id).map(i => ({ start: i.start!, minutes: i.minutes! }));
+    const next = placeFromTray(workspace, task.id, trayBand.block, anchor, [...spansOf(anchor), ...taken], from, at);
     if (!next) {
       setNote(`No free spot left in ${name} for ${task.title}. Drag something, or place it another day.`);
       return;
@@ -1314,14 +1316,22 @@ export default function CalendarView({
   }
 
   /** Where an event sits before it was lifted (the faint outline left behind). */
+  /** How much of the day's width it gets: a booking and a flexible task at the same time sit side by side. */
+  function shareOf(item: CalendarItem): number {
+    const day = days.find(d => d.date === item.date);
+    const others = (item.kind === "flexible" ? day?.timed.filter(i => i.kind !== "deadline") : day?.flexible) ?? [];
+    const meets = others.some(o => o.start! < item.start! + item.minutes! && item.start! < o.start! + (o.minutes ?? 0));
+    return !meets ? 100 : item.kind === "flexible" ? 42 : 58;
+  }
+
   function restingStyle(item: CalendarItem) {
     const lanes = item.lanes ?? 1;
     const lane = item.lane ?? 0;
     return {
       top: (item.start! - startHour * 60) * pxPerMinute,
       height: Math.max(18, item.minutes! * pxPerMinute - 2),
-      left: `calc(${(lane / lanes) * 100}% + ${mode === "day" ? 8 : 2}px)`,
-      width: `calc(${100 / lanes}% - ${mode === "day" ? 8 : 4}px)`,
+      left: `calc(${(lane / lanes) * shareOf(item)}% + ${mode === "day" ? 8 : 2}px)`,
+      width: `calc(${shareOf(item) / lanes}% - ${mode === "day" ? 8 : 4}px)`,
     } as const;
   }
 
@@ -1346,8 +1356,8 @@ export default function CalendarView({
     return {
       top: (start - startHour * 60) * pxPerMinute,
       height: Math.max(18, minutes * pxPerMinute - 2),
-      left: `calc(${(lane / lanes) * 100}% + ${mode === "day" ? 8 : 2}px + ${shiftCols * 100}%)`,
-      width: `calc(${100 / lanes}% - ${mode === "day" ? 8 : 4}px)`,
+      left: `calc(${(lane / lanes) * shareOf(item)}% + ${mode === "day" ? 8 : 2}px + ${shiftCols * 100}%)`,
+      width: `calc(${shareOf(item) / lanes}% - ${mode === "day" ? 8 : 4}px)`,
       zIndex: drag?.taskId === item.taskId ? 5 : 2,
     } as const;
   }
@@ -1715,6 +1725,8 @@ export default function CalendarView({
                 <div className="allday-list">
                   {day.dateMarkers
                     .filter(item => mode !== "day" || item.kind !== "deadline")
+                    // Drawn at its time below.
+                    .filter(item => item.kind !== "planned-date" || !day.flexible.some(f => f.taskId === item.taskId))
                     .map(item => (
                     <button
                       type="button"
@@ -1872,6 +1884,40 @@ export default function CalendarView({
                         aria-label="Now"
                       >{mode === "day" && <i aria-hidden="true" />}</span>
                     )}
+                    {day.flexible.map(item => {
+                      const task = item.taskId ? taskById.get(item.taskId) : undefined;
+                      const end = item.start! + item.minutes!;
+                      const share = shareOf(item);
+                      const lanes = item.lanes ?? 1;
+                      const times = `${formatTime(minutesToTime(item.start!))}–${formatTime(minutesToTime(end % (24 * 60)))}`;
+                      const tall = item.minutes! * pxPerMinute;
+                      return (
+                        <button
+                          type="button"
+                          key={item.id}
+                          className={`time-block kind-flexible${item.done ? " done" : ""}${mode === "3day" ? (tall < 46 ? " title-only" : "") : mode !== "day" || tall >= 64 ? "" : tall >= 46 ? " snug" : " one-line"}${task && effectiveTaskRole(task, workspace) === "direction" ? " imp" : ""}`}
+                          style={{
+                            ...restingStyle(item),
+                            left: `calc(${100 - share + ((item.lane ?? 0) / lanes) * share}% + ${mode === "day" ? 8 : 2}px)`,
+                            width: `calc(${share / lanes}% - ${mode === "day" ? 8 : 4}px)`,
+                          }}
+                          aria-label={`${item.title}, ${times}, flexible, not booked${item.repeating ? ", repeats" : ""}`}
+                          onClick={e => {
+                            e.stopPropagation();
+                            openItem(item);
+                          }}
+                        >
+                          <span className="block-title">{item.title}</span>
+                          {mode !== "week" && (tall >= 46 || share === 100) && (
+                            <span className="block-time">
+                              {/* A short one: its place on the clock says the time. */}
+                              <span className="block-time-label">{tall >= 46 ? `${times} · flexible` : "flexible"}</span>
+                              {item.repeating && <Repeat size={12} aria-label="repeats" />}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
                     {day.timed.map(item => {
                       const sourceTask = item.taskId
                         ? tasks.find(task => task.id === item.taskId)

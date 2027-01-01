@@ -185,6 +185,10 @@ No other colours carry meaning.
 - Heads-up and wrap-up are one-tap and then gone. No scores, streaks or attention colours.
 - Sounds are soft and different: rising = start, falling = end, one note = 5 minutes. Every one has a switch, all in Notifications & sounds.
 
+## Flexible times (1 Jan 2027)
+- Booked = a solid card. Flexible with a time = the same place on the clock, outline only, marked "flexible". Never counted as booked: no clash, no free time taken, no auto-start.
+- Tasks from a connector are saved in the state sent, ready if none. The quiet "Not set up" note stays and holds nothing up.
+
 ## Blocks (24 Dec 2026)
 - Job: time, with cues that work with Steadier closed, and the "where I was" note carried to the next start. Opens on its own page; adds nothing to Today.
 - A block is coming up, on now, or past. No slipped, overdue, missed, score, streak or count of misses, anywhere (the weekly line shows notes, which cues got an answer, and what you marked done, as words).

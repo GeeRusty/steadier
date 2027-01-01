@@ -26,7 +26,7 @@ The read-only permission exposes:
 
 The **Read and changes** permission also exposes:
 
-- `create_my_life_task` and `update_my_life_task`
+- `create_my_life_task` (can also set the day, start time, length, and fixed or flexible) and `update_my_life_task`
 - `set_my_life_task_time` for task dates, times, repeats and reminders
 - `set_my_life_project_time` for project dates, time budgets and milestones
 - `set_my_life_placement` for suggested Compass/Imperative placement and related fields

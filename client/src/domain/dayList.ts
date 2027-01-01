@@ -7,9 +7,9 @@ import { blocksOf, currentBlock, dayBlocks, phaseOf, type DayBlock } from "./blo
 import { buildCalendar } from "./calendarModel";
 import { freeGaps } from "./dayBarrel";
 import { iconTitle } from "./taskIcon";
-import { DEFAULT_PLANNING, minutesToTime, formatTime, slotMinutes, timeToMinutes } from "./time";
+import { DEFAULT_PLANNING, minutesToTime, formatTime, timeToMinutes } from "./time";
 import type { Task, Workspace } from "./types";
-import { freeMinutes, placedIn, trayFor, type TimedSpan } from "./zones";
+import { freeMinutes, trayFor, type TimedSpan } from "./zones";
 
 export interface DayTask {
   taskId: string;
@@ -102,14 +102,13 @@ export function dayList(workspace: Workspace, tasks: Task[], day: string, today:
     });
   }
 
-  // Placed from a block's tray: it has a time but isn't a booking, so the
-  // calendar list above leaves it out.
-  for (const b of blocks)
-    for (const t of placedIn(tasks, b, day)) {
-      if (timed.has(t.id)) continue;
-      const start = timeToMinutes(t.schedule.time!);
-      timed.set(t.id, { taskId: t.id, title: iconTitle(t), start, end: start + slotMinutes(t), done: false, booked: false, repeating: false, later: false });
-    }
+  // Flexible: at its time, never counted as booked. Includes what was placed
+  // from a block's tray.
+  for (const i of cal?.flexible ?? []) {
+    if (!i.taskId || timed.has(i.taskId)) continue;
+    const start = i.start!;
+    timed.set(i.taskId, { taskId: i.taskId, title: i.title, start, end: start + i.minutes!, done: !!i.done, booked: false, repeating: !!i.repeating, later: !!i.later });
+  }
 
   const under = new Map<string, DayTask[]>(blocks.map(b => [b.block.id, []]));
   const loose: DayEntry[] = [];
@@ -141,7 +140,7 @@ export function dayList(workspace: Workspace, tasks: Task[], day: string, today:
 
   const planning = workspace.planning ?? DEFAULT_PLANNING;
   if (day >= today) {
-    const busy = [...blocks.map(b => ({ start: b.start, end: b.end })), ...[...timed.values()].filter(t => !t.done)];
+    const busy = [...blocks.map(b => ({ start: b.start, end: b.end })), ...[...timed.values()].filter(t => !t.done && t.booked)];
     const from = timeToMinutes(planning.dayStart);
     for (const g of freeGaps(busy, isToday ? Math.max(from, Math.ceil(minute / 5) * 5) : from, timeToMinutes(planning.dayEnd)))
       entries.push({ kind: "free", start: g.start, end: g.start + g.minutes });

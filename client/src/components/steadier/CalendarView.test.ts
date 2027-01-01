@@ -14,7 +14,7 @@ import CalendarView from "./CalendarView";
 afterEach(() => vi.unstubAllGlobals());
 
 describe("CalendarView anchor-only grids", () => {
-  it("keeps a non-booked task visible by date without restoring its clock time", () => {
+  it("shows a flexible task once, at its time, marked flexible and never booked", () => {
     vi.stubGlobal("React", React);
     const today = adelaideClock().date;
     const task = createTask({
@@ -48,15 +48,11 @@ describe("CalendarView anchor-only grids", () => {
       })
     );
 
-    expect(markup).toContain("calendar-date-marker");
-    expect(markup).toContain("Planned date · not booked");
-    // Explanations live in the page menu's "How this calendar works" now.
-    expect(markup).not.toContain("To add a booked anchor, tap an empty time.");
-    expect(markup).toContain("Synthetic existing unbooked task");
-    expect(markup).not.toContain("Synthetic existing unbooked task · 09:00");
-    // Day runs midnight to midnight (2026-11-30): 09:00 sits 9 hours down.
-    expect(markup).toContain('style="top:450px">09:00</span>');
-    expect(markup).not.toContain("time-block");
+    expect(markup.match(/Synthetic existing unbooked task<\/span>/g)).toHaveLength(1);
+    expect(markup).toContain("time-block kind-flexible");
+    expect(markup).toContain("flexible, not booked");
+    expect(markup).not.toContain("calendar-date-marker kind-planned-date");
+    expect(markup).not.toContain("resize-handle");
   });
 
   it("shows date-only hard deadlines outside clock blocks", () => {

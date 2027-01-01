@@ -25,7 +25,7 @@ import type {
 } from "./service";
 import { emptyWorkspace } from "./validation";
 
-const FUTURE = "2027-01-01T00:00:00.000Z";
+const FUTURE = "2099-01-01T00:00:00.000Z";
 const PAST = "2020-01-01T00:00:00.000Z";
 const TOKEN_ONE = `stdr_${"a".repeat(43)}`;
 const TOKEN_TWO = `stdr_${"b".repeat(43)}`;

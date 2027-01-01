@@ -1,3 +1,4 @@
+import { dayList } from "../../client/src/domain/dayList";
 import { createServer, type Server } from "node:http";
 import {
   emptyProjectSchedule,
@@ -1704,29 +1705,107 @@ describe("Not linked up connector rules", () => {
 });
 
 describe("Task card and Ideas connector rules", () => {
-  it("creates tasks as faded cards and never lets Claude make one ready", async () => {
+  async function writer() {
     const store = new MemoryStore();
     store.addKey(WRITE_TOKEN, "steadier:read steadier:write");
     const client = await connect(store, WRITE_TOKEN);
-    const created = await client.callTool({
-      name: "create_my_life_task",
-      arguments: { title: "Book the rego check", nextAction: "Ring the garage", state: "ready" },
-    });
-    expect(created.isError).toBeFalsy();
-    const task = (created.structuredContent as { task: { id: string; state: string; actionConfirmed: boolean } }).task;
-    expect(task.state).toBe("inbox");
-    expect(task.actionConfirmed).toBe(false);
+    const call = async (name: string, args: Record<string, unknown>) => {
+      const reply = await client.callTool({ name, arguments: args });
+      return { error: !!reply.isError, data: reply.structuredContent as any };
+    };
+    const saved = (id: string) => store.stored!.workspace.tasks.find(t => t.id === id)!;
+    return { store, call, saved };
+  }
 
-    const forced = await client.callTool({
-      name: "update_my_life_task",
-      arguments: { taskId: task.id, state: "ready" },
-    });
-    const after = (forced.structuredContent as { task?: { state: string } } | undefined)?.task;
-    if (after) expect(after.state).toBe("inbox");
+  it("saves the state that's sent, on create and update; left out is ready", async () => {
+    const { call, saved } = await writer();
+    // Front of Mind in use, as live: without one, the first idea moves into it.
+    await call("add_my_life_front_of_mind", { text: "A thought" });
+    for (const state of [undefined, "ready", "inbox", "waiting", "blocked", "someday"]) {
+      const made = await call("create_my_life_task", { title: `State ${state}`, ...(state ? { state } : {}) });
+      expect(made.error).toBe(false);
+      expect(made.data.task.state).toBe(state ?? "ready");
+      expect(saved(made.data.task.id).state).toBe(state ?? "ready");
+    }
+    expect((await call("create_my_life_task", { title: "No", state: "done" })).error).toBe(true);
 
-    const setup = await client.callTool({ name: "read_my_life_task_setup", arguments: {} });
-    const rows = (setup.structuredContent as { tasks: { taskId: string; ready: boolean; missing: string[] }[] }).tasks;
-    expect(rows.find(r => r.taskId === task.id)).toMatchObject({ ready: false, missing: ["Why"] });
+    const { data } = await call("create_my_life_task", { title: "Book the rego check", nextAction: "Ring the garage", state: "inbox" });
+    const id = data.task.id;
+    await call("update_my_life_task", { taskId: id, state: "ready" });
+    expect(saved(id).state).toBe("ready");
+    // Editing it afterwards, still without a Why, doesn't turn it back.
+    await call("update_my_life_task", { taskId: id, title: "Book the rego" });
+    expect(saved(id).state).toBe("ready");
+    await call("update_my_life_task", { taskId: id, state: "inbox" });
+    expect(saved(id).state).toBe("inbox");
+    // The quiet note stays: what's missing is still listed.
+    const setup = await call("read_my_life_task_setup", {});
+    expect(setup.data.tasks.find((r: any) => r.taskId === id)).toMatchObject({ ready: false, missing: ["Why"] });
+  });
+
+  it("a new subtask is ready too", async () => {
+    const { call, saved } = await writer();
+    const parent = (await call("create_my_life_task", { title: "Fix the fence" })).data.task.id;
+    const sub = await call("add_my_life_subtask", { parentTaskId: parent, title: "Buy posts" });
+    expect(sub.error).toBe(false);
+    expect(saved(sub.data.task.id)).toMatchObject({ state: "ready", actionConfirmed: false, parent: { id: parent, suggested: true } });
+  });
+
+  it("books a task in one call: fixed by default, flexible when told, and it shows on Today and the Calendar", async () => {
+    const { store, call, saved } = await writer();
+    const D = "2027-03-03";
+    const fixed = (await call("create_my_life_task", { title: "Ring garage", plannedDate: D, plannedTime: "10:00", plannedMinutes: 45 })).data.task.id;
+    const flex = (await call("create_my_life_task", { title: "Sweep shed", plannedDate: D, plannedTime: "14:00", plannedMinutes: 20, fixed: false })).data.task.id;
+    const dayOnly = (await call("create_my_life_task", { title: "Water plants", plannedDate: D })).data.task.id;
+    const short = (await call("create_my_life_task", { title: "No length", plannedDate: D, plannedTime: "16:00" })).data.task.id;
+    expect(saved(fixed).schedule).toMatchObject({ date: D, time: "10:00", minutes: 45, fixed: true });
+    expect(saved(flex).schedule).toMatchObject({ date: D, time: "14:00", minutes: 20, fixed: false });
+    expect(saved(dayOnly).schedule).toMatchObject({ date: D, time: null, fixed: false });
+    expect(saved(short).schedule.minutes).toBe(30);
+
+    const w = store.stored!.workspace;
+    const list = dayList(w, w.tasks, D, D, 480);
+    const shown = [...list.past, ...list.ahead].flatMap(e => (e.kind === "task" ? [[e.task.title, e.task.booked]] : []));
+    expect(shown).toEqual([["Ring garage", true], ["Sweep shed", false], ["No length", true]]);
+    const cal = await call("get_my_life_calendar", { from: D, days: 1 });
+    expect(cal.data.days[0].timed.map((i: any) => i.title)).toEqual(["Ring garage", "No length"]);
+    expect(cal.data.days[0].flexible).toMatchObject([{ title: "Sweep shed", start: "14:00", minutes: 20 }]);
+  });
+
+  it("a clash still saves and says what it overlaps; flexible never clashes", async () => {
+    const { call, saved } = await writer();
+    const at = { plannedDate: "2027-03-03", plannedTime: "10:00", plannedMinutes: 60 };
+    expect((await call("create_my_life_task", { title: "First", ...at })).data.clashesWith).toBeUndefined();
+    const second = await call("create_my_life_task", { title: "Second", ...at, plannedTime: "10:30" });
+    expect(second.data.clashesWith).toEqual(["First 10:00–11:00"]);
+    expect(saved(second.data.task.id).schedule.time).toBe("10:30");
+    expect((await call("create_my_life_task", { title: "Third", ...at, fixed: false })).data.clashesWith).toBeUndefined();
+    expect((await call("create_my_life_task", { title: "After", ...at, plannedTime: "11:30" })).data.clashesWith).toBeUndefined();
+  });
+
+  it("refuses half a booking and saves nothing", async () => {
+    const { store, call } = await writer();
+    const before = store.stored!.workspace.tasks.length;
+    for (const bad of [
+      { plannedTime: "10:00" },
+      { plannedMinutes: 30 },
+      { plannedDate: "2027-03-03", fixed: true },
+      { plannedDate: "2027-02-30", plannedTime: "10:00" },
+      { plannedDate: "2027-03-03", plannedTime: "25:00" },
+      { plannedDate: "2027-03-03", state: "someday" },
+    ])
+      expect((await call("create_my_life_task", { title: "Bad", ...bad })).error).toBe(true);
+    expect(store.stored!.workspace.tasks.length).toBe(before);
+  });
+
+  it("setting a first start time books it too, unless told it's flexible", async () => {
+    const { call, saved } = await writer();
+    const id = (await call("create_my_life_task", { title: "Later" })).data.task.id;
+    await call("set_my_life_task_time", { taskId: id, plannedDate: "2027-03-03", plannedTime: "09:00" });
+    expect(saved(id).schedule.fixed).toBe(true);
+    await call("set_my_life_task_time", { taskId: id, fixed: false });
+    await call("set_my_life_task_time", { taskId: id, plannedTime: "09:30" });
+    expect(saved(id).schedule).toMatchObject({ time: "09:30", fixed: false });
   });
 
   it("Front of Mind: Claude adds (labelled), changes wording (History kept) and only suggests Let go, each with a backup first", async () => {
